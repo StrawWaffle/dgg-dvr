@@ -116,34 +116,51 @@ function between(a, b) { // messages with a < ts <= b, from loaded pieces
 }
 
 // ---------- rendering ----------
-function renderText(el, text) {
-  if (text.startsWith(">")) el.classList.add("green");
+// Lines are built the way destiny.gg's chat-gui builds them, so the site's emotes.css (which places
+// emotes over the line above, pairs neighbours and dresses combos) styles them exactly as on the site:
+//   li.msg-chat.msg-user.<flairs>[data-username] > span.features, a.user, span.ctrl, span.text > div.emote.NAME
+//   li.msg-chat.msg-emote[data-combo][data-combo-group] > span.text > div.emote, span.chat-combo
+function emoteEl(name) {
+  const d = document.createElement("div");
+  d.className = "emote " + name; d.title = name; d.textContent = name;
+  d.setAttribute("role", "img"); d.setAttribute("aria-label", name);
+  return d;
+}
+function renderText(text) {
+  const outer = document.createElement("span");
+  outer.className = "text";
+  let el = outer;
+  if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
   for (const [i, word] of text.split(/(\s+)/).entries()) {
     if (i % 2) { el.append(word); continue; }
     const em = emoteRe && emoteRe.exec(word);
-    if (em) {
-      const span = document.createElement("span"); // destiny.gg's emotes.css sizes and animates it
-      span.className = "emote " + em[1]; span.title = em[1];
-      span.setAttribute("role", "img"); span.setAttribute("aria-label", em[1]);
-      el.append(span);
-    } else if (/^https?:\/\/\S+$/i.test(word)) {
+    if (em) el.append(emoteEl(em[1]));
+    else if (/^https?:\/\/\S+$/i.test(word)) {
       const a = document.createElement("a");
-      a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      a.className = "externallink"; a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
       el.append(a);
     } else el.append(word);
   }
+  return outer;
+}
+function timeEl(m, li) {
+  const t = document.createElement("time");
+  const vt = videoAt(m.ts);
+  t.className = "time"; t.textContent = fmt(vt);
+  t.title = "Copy a link to this message";
+  t.onclick = () => copy(shareUrl(Math.ceil(vt), li.dataset.key), "Message link copied");
+  return t;
 }
 
 function line(m) {
   const li = document.createElement("li");
   li.dataset.key = `${m.ts}-${m.nick}`;
-  const t = document.createElement("time");
-  const vt = videoAt(m.ts);
-  t.textContent = fmt(vt);
-  t.title = "Copy a link to this message";
-  t.onclick = () => copy(shareUrl(Math.ceil(vt), li.dataset.key), "Message link copied");
-  li.append(t);
+  li.dataset.username = m.nick.toLowerCase();
+  li.className = ["msg-chat", "msg-user", ...m.flairs.filter((f) => /^[\w-]+$/.test(f))].join(" ");
+  li.append(timeEl(m, li));
   let color = null, best = Infinity;
+  const features = document.createElement("span");
+  features.className = "features";
   for (const name of m.flairs) {
     const f = flairs.get(name);
     if (!f) continue;
@@ -151,17 +168,59 @@ function line(m) {
     if (!f.hidden && f.image && f.image[0]) {
       const img = new Image();
       img.src = f.image[0].url; img.alt = ""; img.title = f.label; img.className = "flair";
-      li.append(img);
+      features.append(img);
     }
   }
-  const nick = document.createElement("span");
-  nick.className = "nick"; nick.textContent = m.nick;
-  if (color) nick.style.color = color;
-  const msg = document.createElement("span");
-  renderText(msg, m.text);
-  li.append(nick, ": ", msg);
+  const user = document.createElement("a");
+  user.className = "user"; user.textContent = m.nick;
+  if (color) user.style.color = color;
+  const ctrl = document.createElement("span");
+  ctrl.className = "ctrl"; ctrl.textContent = ": ";
+  li.append(features, user, ctrl, renderText(m.text));
   if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
   return li;
+}
+
+// Combos: the same lone emote from several messages in a row folds into one line that counts up,
+// "N X HITS", then "C-C-C-COMBO" once a different message breaks it (as chat-gui does).
+const loneEmote = (text) => { const w = text.trim(); const em = !/\s/.test(w) && emoteRe && emoteRe.exec(w); return em ? em[1] : null; };
+const comboGroup = (n) => (n >= 50 ? "x50" : n >= 30 ? "x30" : n >= 20 ? "x20" : n >= 10 ? "x10" : n >= 5 ? "x5" : "x2");
+let combo = null, lastLone = null;
+function drawCombo(c) {
+  const g = comboGroup(c.count);
+  c.li.className = "msg-chat msg-emote" + (c.li.classList.contains("hl") ? " hl" : "");
+  c.li.dataset.combo = c.count; c.li.dataset.comboGroup = g;
+  const text = document.createElement("span");
+  text.className = "text"; text.append(emoteEl(c.emote));
+  const tag = document.createElement("span");
+  tag.className = `chat-combo ${g}${c.done ? " combo-complete" : ""}`;
+  for (const [cls, t] of [["count", c.count], ["x", "X"], ["hit", "Hits"], ["combo", "C-C-C-COMBO"]]) {
+    const i = document.createElement("i"); i.className = cls; i.textContent = t; tag.append(i);
+  }
+  c.li.replaceChildren(c.time, text, tag);
+}
+function endCombo() { if (combo && !combo.done) { combo.done = true; drawCombo(combo); } combo = null; }
+
+function append(msgs, reset) {
+  if (reset) { lines.textContent = ""; combo = null; lastLone = null; }
+  const frag = document.createDocumentFragment();
+  for (const m of msgs) {
+    const lone = loneEmote(m.text);
+    if (lone && combo && combo.emote === lone) { combo.count++; drawCombo(combo); continue; }
+    if (lone && lastLone && lastLone.emote === lone) {
+      combo = { emote: lone, li: lastLone.li, time: lastLone.li.querySelector("time"), count: 2, done: false };
+      drawCombo(combo); lastLone = null; continue;
+    }
+    endCombo();
+    const li = line(m);
+    frag.append(li);
+    lastLone = lone ? { emote: lone, li } : null;
+  }
+  lines.append(frag);
+  if (pinned) while (lines.children.length > KEEP) lines.firstElementChild.remove();
+  if (pinned) lines.scrollTop = lines.scrollHeight;
+  const hl = state.focus && lines.querySelector("li.hl");
+  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = false; }
 }
 
 const lines = $("lines");
@@ -172,16 +231,6 @@ lines.addEventListener("scroll", () => {
 });
 $("resume").onclick = () => { pinned = true; lines.scrollTop = lines.scrollHeight; $("resume").hidden = true; };
 
-function append(msgs, reset) {
-  if (reset) lines.textContent = "";
-  const frag = document.createDocumentFragment();
-  for (const m of msgs) frag.append(line(m));
-  lines.append(frag);
-  if (pinned) while (lines.children.length > KEEP) lines.firstElementChild.remove();
-  if (pinned) lines.scrollTop = lines.scrollHeight;
-  const hl = state.focus && lines.querySelector("li.hl");
-  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = false; }
-}
 
 function note(text) {
   const li = document.createElement("li");
@@ -249,7 +298,7 @@ function drawHeat(t) {
   const head = Math.floor(t / per);
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.amber;
-    if (y === 0) return marks.has(x) ? VFD.amber : VFD.amberDim;
+    if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white, so amber means only "you are here"
     const on = Math.ceil(Math.sqrt(level[x] / max) * (HEAT_ROWS - 1));
     return HEAT_ROWS - y <= on ? VFD.lit : VFD.dim;
   });
@@ -320,6 +369,22 @@ $("delay-down").onclick = () => setDelay(state.delay - 1); $("delay-up").onclick
 $("copy").onclick = () => state.ready && copy(shareUrl(state.player.getCurrentTime()), "Link copied");
 $("vod").onchange = () => open($("vod").value, 0, null);
 
+// Chapters: a list to jump to, kept on the one playing.
+function fillChapters() {
+  const sel = $("chapters"), ch = state.vod.chapters;
+  sel.textContent = "";
+  sel.hidden = $("chapters-sep").hidden = !ch.length;
+  ch.forEach(([t, label], i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${fmt(t)}  ${label}`; sel.append(o); });
+}
+$("chapters").onchange = () => { const c = state.vod.chapters[+$("chapters").value]; if (c && state.ready) state.player.seekTo(c[0] + 1, true); $("chapters").blur(); };
+function syncChapter(t) {
+  const sel = $("chapters");
+  if (sel.hidden || document.activeElement === sel) return;
+  let i = -1;
+  state.vod.chapters.forEach(([c], j) => { if (c <= t) i = j; });
+  if (i >= 0 && sel.selectedIndex !== i) sel.selectedIndex = i;
+}
+
 // The display: mode, counter, and the chapter (or the tape's title) on the dot matrix.
 const counter = new Matrix($("counter"), 3, "right"), title = new Matrix($("title"), 3);
 let shownMode = null;
@@ -332,6 +397,7 @@ function drawDisplay(t) {
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
   counter.set(fmt(t));
+  syncChapter(t);
   const ch = state.vod.chapters.filter(([c]) => c <= t).pop();
   title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));
 }
@@ -375,6 +441,7 @@ function open(id, t, msg, start) {
   }
   state.vod = vod; state.focus = msg; state.pieces = new Map(); state.last = null;
   $("vod").value = id;
+  fillChapters();
   resetHeat();
   history.replaceState(null, "", shareUrl(t || 0, msg));
   const ready = () => { state.ready = true; if (vod.custom) fillPasted(t); };

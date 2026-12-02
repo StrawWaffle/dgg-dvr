@@ -75,6 +75,12 @@ main { flex: 1; display: flex; min-height: 0; }
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+#keys-row .sep[hidden], #chapters[hidden] { display: none; }
+#chapters {
+  flex: 1 1 220px; min-width: 0; max-width: 460px; height: 30px; padding: 0 8px;
+  background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px;
+  font: 12px var(--mono); color-scheme: dark;
+}
 .group-label { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
 
 /* Credits under the deck. */
@@ -96,16 +102,36 @@ main { flex: 1; display: flex; min-height: 0; }
   list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; overflow-x: hidden; flex: 1;
   overflow-wrap: anywhere; font: 14px/1.45 Roboto, system-ui, sans-serif;
 }
-#lines li { padding: 2px 10px; }
+#lines li { padding: 3px 10px; line-height: 1.6; }
 #lines li.hl { background: #2c2716; box-shadow: inset 2px 0 var(--amber); }
 #lines time { color: var(--muted); font: 11px var(--mono); margin-right: 6px; cursor: pointer; }
 #lines time:hover { color: var(--vfd); text-decoration: underline; }
-#lines .nick { font-weight: 600; }
+#lines .user { font-weight: 600; color: #dcdcdc; }
 #lines .flair { height: 16px; vertical-align: -3px; margin-right: 3px; }
-/* emotes.css sizes and animates these; its effects (::before, ::after) are placed inside the emote. */
-#lines .emote { display: inline-block; position: relative; vertical-align: middle; background-repeat: no-repeat; overflow: hidden; }
-#lines .green { color: var(--green); }
-#lines a { color: #8fb8de; }
+/* As chat-gui: no vertical-align, so emotes.css's own margin-top/top for .msg-chat .emote.NAME lift
+   tall emotes over the line above, as on the site. Its ::before/::after effects stay inside the emote. */
+#lines .emote { display: inline-block; position: relative; overflow: hidden; text-indent: -999em; }
+#lines .greentext { color: var(--green); }
+#lines a.externallink { color: #8fb8de; }
+/* Combos: "N X HITS" while counting, "C-C-C-COMBO" once broken; bigger with the count. */
+#lines .chat-combo { display: inline-block; position: relative; padding-left: .6em; line-height: 2em; color: #dedede; }
+#lines .chat-combo i { display: inline-block; vertical-align: middle; font-style: normal; margin-right: .2em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+#lines .chat-combo .count { font-size: 1.15em; font-weight: 700; letter-spacing: -.05em; }
+#lines .chat-combo.x5 .count { font-size: 150%; }
+#lines .chat-combo.x10 .count { font-size: 200%; }
+#lines .chat-combo.x20 .count { font-size: 300%; }
+#lines .chat-combo.x30 .count { font-size: 400%; }
+#lines .chat-combo.x50 .count { font-size: 500%; }
+#lines .chat-combo .hit { color: #fff7f9; font-style: italic; text-transform: uppercase; letter-spacing: .05em; animation: dvr-hit 600ms 1; }
+#lines .chat-combo .combo { display: none; color: #fff7f9; }
+#lines .chat-combo.combo-complete .hit { display: none; }
+#lines .chat-combo.combo-complete .combo { display: inline-block; animation: dvr-combo-in 900ms 1; }
+#lines .chat-combo.combo-complete:is(.x10, .x20, .x30, .x50) { filter: grayscale(1); animation: dvr-greyout 3s 1; }
+#lines .chat-combo:is(.x10, .x20, .x30, .x50) .combo { font-weight: 700; }
+@keyframes dvr-hit { 0%, 4% { color: #b91010; } 2% { color: #fff7f9; } 100% { color: #fff7f9; } }
+@keyframes dvr-combo-in { 0% { transform: translateX(-10px); opacity: 0; } 5% { transform: translateX(8px); opacity: 1; } 100% { transform: none; } }
+@keyframes dvr-greyout { 0%, 75% { filter: grayscale(0); } 100% { filter: grayscale(1); } }
+@media (prefers-reduced-motion: reduce) { #lines .chat-combo, #lines .chat-combo i { animation: none !important; } }
 #lines .note { color: var(--muted); font-family: var(--mono); }
 #resume {
   position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
