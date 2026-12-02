@@ -1,5 +1,6 @@
 "use strict";
 // The guide: every stream's Last Week on Destiny breakdown laid out on one page.
+// Boring mode (the default): every stream as a thumbnail, newest first.
 // Clock view: one row per day in the viewer's time zone, 00:00 to 24:00, with what chat
 // watched in between (mitchdev.net). Stream view: one row per stream, from its start.
 
@@ -23,7 +24,7 @@ const guide = $("guide"), tip = $("gtip");
 const prefs = (() => { try { return JSON.parse(localStorage.getItem("dvr:guide") || "{}"); } catch { return {}; } })();
 const state = {
   vods: [], embeds: [], positions: {},
-  view: prefs.view === "stream" ? "stream" : "clock",
+  view: ["clock", "stream"].includes(prefs.view) ? prefs.view : "list",
   showEmbeds: prefs.embeds !== false,
   tz: prefs.tz || "", // "" = the browser's own zone
   kind: null, query: "", rows: [], sel: -1,
@@ -120,7 +121,7 @@ function clockRows() {
 
 // ---------- drawing ----------
 const PLATFORM = { kick: "K", youtube: "YT", twitch: "TTV", rumble: "R", angelthump: "AT", facebook: "FB", vimeo: "V" };
-function render() {
+function renderGuide() {
   const { rows, span, ticks } = state.view === "clock" ? clockRows() : streamRows();
   state.rows = rows;
   $("ticks").innerHTML = ticks.map(([t, l]) => `<span style="left:${t / span * 100}%">${l}</span>`).join("");
@@ -174,14 +175,66 @@ function render() {
   guide.textContent = "";
   if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "No streams yet."; frag.append(p); }
   guide.append(frag);
+  return shown;
+}
+
+// Boring mode: a grid of thumbnails by month. Search and the legend narrow it to the
+// streams with a matching segment, and each tile then opens at that segment.
+function renderList() {
+  state.rows = [];
+  const filtering = state.query || state.kind !== null;
+  const frag = document.createDocumentFragment();
+  let month = null, grid = null;
+  for (const v of state.vods) {
+    const segs = segments(v);
+    const hit = filtering ? segs.find((s) => matches(s, v)) : null;
+    if (filtering && !hit) continue;
+    const p = zoneParts(v.start, state.tz);
+    if (p.y * 12 + p.m !== month) {
+      month = p.y * 12 + p.m;
+      const h = document.createElement("div");
+      h.className = "month"; h.textContent = `${MONTH[p.m - 1]} ${p.y}`;
+      grid = document.createElement("div"); grid.className = "tiles";
+      frag.append(h, grid);
+    }
+    const i = state.rows.length, pos = state.positions[v.id];
+    state.rows.push({ vods: [v] });
+    const a = document.createElement("a");
+    a.className = "tile" + (i === state.sel ? " sel" : ""); a.dataset.i = i;
+    a.href = watchUrl(v.id, hit ? hit.a : pos ? pos.t : 0);
+    const strip = segs.map((s) => `<i style="width:${(s.e - s.a) / v.duration * 100}%;background:${s.kind >= 0 ? KINDS[s.kind][1] : "#2a3330"}"></i>`).join("");
+    const prog = pos ? `<span class="prog" style="width:${Math.min(100, pos.t / v.duration * 100)}%"></span>` : "";
+    a.innerHTML = `<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg">`
+      + `<span class="len">${hm(v.duration)}</span>${prog}<div class="strip">${strip}</div></div>`
+      + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(v.start)}</span></div>`
+      + `<div class="ti"></div>`;
+    a.querySelector(".ti").textContent = cleanTitle(v.title);
+    if (hit) {
+      const h = document.createElement("div");
+      h.className = "hit"; h.textContent = `${hms(hit.a)} ${hit.text.replace(/^[^:]{1,30}:\s*/, "")}`;
+      a.append(h);
+    }
+    grid.append(a);
+  }
+  guide.textContent = "";
+  if (!state.rows.length) { const e = document.createElement("p"); e.className = "empty"; e.textContent = filtering ? "No streams match." : "No streams yet."; frag.append(e); }
+  guide.append(frag);
+  return state.rows.length;
+}
+
+function render() {
+  document.body.dataset.view = state.view;
+  const shown = state.view === "list" ? renderList() : renderGuide();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   $("count").textContent = state.query || state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
+  $("view-list").setAttribute("aria-pressed", state.view === "list");
   $("view-clock").setAttribute("aria-pressed", state.view === "clock");
   $("view-stream").setAttribute("aria-pressed", state.view === "stream");
   $("embeds").setAttribute("aria-pressed", state.showEmbeds && state.view === "clock");
   $("embeds").disabled = state.view !== "clock";
+  $("legend-note").textContent = state.view === "list" ? "↑↓ ENTER" : "CLICK A SEGMENT TO PLAY FROM THERE · ↑↓ ENTER";
   [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", state.kind === i));
 }
 
@@ -227,8 +280,8 @@ function select(i) {
   const rows = state.rows;
   if (!rows.length) return;
   state.sel = Math.max(0, Math.min(rows.length - 1, i));
-  guide.querySelectorAll(".row.sel").forEach((r) => r.classList.remove("sel"));
-  const row = guide.querySelector(`.row[data-i="${state.sel}"]`);
+  guide.querySelectorAll(".sel").forEach((r) => r.classList.remove("sel"));
+  const row = guide.querySelector(`[data-i="${state.sel}"]`);
   if (row) { row.classList.add("sel"); row.scrollIntoView({ block: "nearest" }); }
 }
 document.addEventListener("keydown", (e) => {
@@ -253,6 +306,7 @@ const zoneShort = () => new Intl.DateTimeFormat("en-US", { timeZone: zoneName(st
   sel.value = state.tz;
   sel.onchange = () => { state.tz = sel.value; savePrefs(); render(); };
 })();
+$("view-list").onclick = () => { state.view = "list"; state.sel = -1; savePrefs(); render(); };
 $("view-clock").onclick = () => { state.view = "clock"; state.sel = -1; savePrefs(); render(); };
 $("view-stream").onclick = () => { state.view = "stream"; state.sel = -1; savePrefs(); render(); };
 $("embeds").onclick = () => { state.showEmbeds = !state.showEmbeds; savePrefs(); render(); };
@@ -275,7 +329,7 @@ KINDS.forEach(([name, color], i) => {
   b.onclick = () => { state.kind = state.kind === i ? null : i; render(); };
   $("legend").append(b);
 });
-$("legend").insertAdjacentHTML("beforeend", `<span class="note">CLICK A SEGMENT TO PLAY FROM THERE · ↑↓ ENTER</span>`);
+$("legend").insertAdjacentHTML("beforeend", `<span class="note" id="legend-note"></span>`);
 new ResizeObserver(() => document.body.style.setProperty("--bar-h", $("bar").offsetHeight + "px")).observe($("bar"));
 
 (async () => {
