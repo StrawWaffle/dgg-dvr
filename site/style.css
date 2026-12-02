@@ -124,3 +124,33 @@ main { flex: 1; display: flex; min-height: 0; }
   #mode { width: 60px; }
   #chat { width: auto; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
 }
+
+/* Paste a link: header form on both pages. */
+.paste { display: flex; }
+.paste input {
+  width: 220px; max-width: 40vw; height: 28px; padding: 0 10px;
+  background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono);
+}
+.paste input:focus { outline: none; border-color: var(--vfd-dim); }
+
+/* "When did this stream start?" */
+#when {
+  max-width: 420px; padding: 16px 18px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 6px; font: 14px/1.45 var(--mono);
+}
+#when::backdrop { background: rgba(0, 0, 0, .6); }
+#when h2 { margin: 0 0 8px; font: 22px/1 var(--display); color: var(--vfd); font-weight: 400; letter-spacing: .04em; }
+#when p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+#when label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+#when input {
+  height: 32px; padding: 0 8px; color: var(--text); background: var(--glass);
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); color-scheme: dark;
+}
+#when .when-tz { margin-top: 6px; font-size: 12px; }
+.when-keys { display: flex; justify-content: flex-end; gap: 8px; }
+.when-keys button {
+  height: 30px; padding: 0 12px; background: var(--raised); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer;
+}
+.when-keys button[type="submit"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
+#status button.change { margin-left: 6px; padding: 0; background: none; border: 0; color: var(--vfd); font: inherit; text-decoration: underline; cursor: pointer; }

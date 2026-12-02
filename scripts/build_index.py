@@ -19,6 +19,8 @@ sys.path.insert(0, __import__("os").path.dirname(__file__))
 from common import ROOT, get, load_json
 import sync_check
 
+# OmniBased also archives other channels; their titles carry their handle after the date.
+OTHER_CHANNELS = {"dariusirl", "hasanabi", "connorpoints", "faetheewell", "radiantsol"}
 LAG = 5  # chat's echoes start this many seconds after the frame (measured on Kick-timed VODs: +4, +6)
 STRONG = 20  # an hour's own answer counts as a correction from this strength up
 
@@ -65,7 +67,7 @@ def main():
         elif v["kick"] and not seen[key]["kick"]:
             unique[unique.index(seen[key])] = v
             seen[key] = v
-    vods = unique
+    vods = [v for v in unique if (re.match(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(\S+)", v["title"]) or [None, ""])[1].lower() not in OTHER_CHANNELS]
     kick_from = min((v["date"] for v in vods if v["kick"]), default="9999")
     out = []
     for v in vods:

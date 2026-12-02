@@ -192,6 +192,7 @@ function note(text) {
 async function tick() {
   if (!state.ready || !state.vod) return;
   const t = state.player.getCurrentTime() || 0;
+  if (!state.vod.start || !state.vod.duration) { drawDisplay(t); return; } // a pasted video still waiting for its start time
   const now = wallAt(t);
   const jumped = state.last === null || now < state.last - 1 || now > state.last + 60;
   const need = jumped ? [pieceOf(now - 120), pieceOf(now)] : [pieceOf(now)];
@@ -272,6 +273,7 @@ function shareUrl(t, msg) {
   u.search = "";
   u.searchParams.set("v", state.vod.id);
   u.searchParams.set("t", linkTime(t));
+  if (state.vod.custom && state.vod.start) u.searchParams.set("start", state.vod.start); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
 }
@@ -285,10 +287,24 @@ function flash(text) {
 }
 function status() {
   if (!state.vod || flashing) return;
+  const el = $("status");
+  if (state.vod.custom) {
+    el.textContent = state.vod.start ? `STARTED ${stamp(state.vod.start)} · SET BY HAND` : "WAITING FOR A START TIME";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "change"; b.textContent = state.vod.start ? "CHANGE" : "SET";
+    b.onclick = askStart;
+    el.append(" ", b);
+    if (!state.vod.start) return;
+  } else {
+    el.textContent = `${state.vod.date} · ${state.vod.source === "kick" ? "TIMED BY KICK" : "TIMED FROM CHAT"}`;
+  }
   const n = Math.ceil(state.vod.duration / PIECE) + 1;
   const got = [...Array(n).keys()].filter(loaded).length;
-  $("status").textContent = `${state.vod.date} · ${state.vod.source === "kick" ? "TIMED BY KICK" : "TIMED FROM CHAT"} · CHAT ${got}/${n}`;
+  el.append(` · CHAT ${got}/${n}`);
 }
+const pad2 = (n) => String(n).padStart(2, "0");
+// Times shown in the zone picked on the guide (the browser's own when none is).
+const stamp = (u) => { const p = zoneParts(u, prefZone()); return `${p.y}-${pad2(p.m)}-${pad2(p.d)} ${pad2(p.h)}:${pad2(p.mi)}`; };
 function setDelay(d) {
   state.delay = d; state.last = null; resetHeat();
   $("delay-read").textContent = `CHAT DELAY ${d >= 0 ? "+" : ""}${d}S`;
@@ -338,22 +354,81 @@ function resetHeat() {
   for (const list of state.pieces.values()) if (Array.isArray(list)) addToHeat(list);
 }
 
-function open(id, t, msg) {
-  const vod = state.vods.find((v) => v.id === id);
-  if (!vod) { lines.textContent = ""; note("No start time for this video yet."); return; }
-  state.vod = vod; state.pieces = new Map(); state.last = null; state.focus = msg; state.loadGen++;
-  $("vod").value = id;
+// Chat for the current tape: from where the video is now, then the rest in the background.
+function beginChat(t) {
+  state.pieces = new Map(); state.last = null; state.loadGen++;
   resetHeat();
-  history.replaceState(null, "", shareUrl(t || 0, msg));
-  if (state.player && state.ready) state.player.loadVideoById({ videoId: id, startSeconds: t || 0 });
-  else state.player = new YT.Player("player", {
-    videoId: id,
-    playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 },
-    events: { onReady: () => { state.ready = true; } },
-  });
+  if (state.vod.start < 1654041600) note("vyneer.me's chat logs start in 2022, so there may be no chat for this stream.");
   piece(pieceOf(wallAt(t || 0))).finally(() => loadAll(state.loadGen));
   status();
 }
+
+function open(id, t, msg, start) {
+  let vod = state.vods.find((v) => v.id === id);
+  if (!vod) {
+    // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
+    vod = { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual" };
+    if (!$("vod").querySelector(`option[value="${id}"]`)) {
+      const o = document.createElement("option");
+      o.value = id; o.textContent = "Pasted video"; $("vod").prepend(o);
+    }
+  }
+  state.vod = vod; state.focus = msg; state.pieces = new Map(); state.last = null;
+  $("vod").value = id;
+  resetHeat();
+  history.replaceState(null, "", shareUrl(t || 0, msg));
+  const ready = () => { state.ready = true; if (vod.custom) fillPasted(t); };
+  if (state.player && state.ready) { state.player.loadVideoById({ videoId: id, startSeconds: t || 0 }); if (vod.custom) fillPasted(t); }
+  else state.player = new YT.Player("player", {
+    videoId: id,
+    playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 },
+    events: {
+      onReady: ready,
+      onError: (e) => { lines.textContent = ""; note(`YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`); },
+    },
+  });
+  if (vod.custom) { status(); return; }
+  beginChat(t);
+}
+
+// A pasted video: its title and length come from the player once it has them.
+function fillPasted(t) {
+  const vod = state.vod;
+  const d = state.player.getDuration && state.player.getDuration();
+  if (!d) { setTimeout(() => state.vod === vod && fillPasted(t), 400); return; }
+  const data = state.player.getVideoData ? state.player.getVideoData() : {};
+  vod.duration = Math.floor(d); vod.title = data.title || vod.id; vod.author = data.author || "";
+  const o = $("vod").querySelector(`option[value="${vod.id}"]`);
+  if (o) o.textContent = `Pasted: ${vod.title}`;
+  if (vod.start) beginChat(t); else { resetHeat(); askStart(); }
+}
+
+// Asks when the pasted stream went live, in the viewer's time zone.
+function askStart() {
+  const vod = state.vod, dlg = $("when"), at = $("when-at");
+  const omni = /omnibased/i.test(vod.author || "") || /^\d{4}[- ]\d\d[- ]\d\d\s+destiny\b/i.test(vod.title); // OmniBased titles: "2026-12-01 destiny …"
+  const titled = (vod.title.match(/^(\d{4})[- ](\d\d)[- ](\d\d)/) || []);
+  $("when-note").textContent = omni
+    ? "This OmniBased upload isn't in the guide yet, and its upload time is hours after the stream. The stream's date is in its title; enter when it went live."
+    : "DGG DVR doesn't know when this stream went live. YouTube shows the date under the video (\"Streamed live on …\"). Enter the time it started; the DELAY buttons fine-tune it after.";
+  $("when-tz").textContent = `Time zone: ${zoneName(prefZone())}${prefZone() ? " (picked on the guide)" : ""}`;
+  if (vod.start) { const p = zoneParts(vod.start, prefZone()); at.value = `${stamp(vod.start).replace(" ", "T")}:${pad2(p.s)}`; }
+  else if (titled[1]) at.value = `${titled[1]}-${titled[2]}-${titled[3]}T12:00:00`;
+  dlg.showModal();
+  at.focus();
+}
+$("when-cancel").onclick = () => $("when").close();
+$("when-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const m = $("when-at").value.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/);
+  if (!m) return;
+  $("when").close();
+  state.vod.start = zoneTime(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] || 0), prefZone()); // read in the chosen zone
+  const t = state.ready ? state.player.getCurrentTime() : 0;
+  history.replaceState(null, "", shareUrl(t, null));
+  beginChat(t);
+});
+pasteBox($("paste-form"), $("paste"));
 
 window.onYouTubeIframeAPIReady = async () => {
   await loadStatic();
@@ -366,8 +441,12 @@ window.onYouTubeIframeAPIReady = async () => {
   const msg = q.get("m");
   let t = parseTime(q.get("t"));
   const id = q.get("v") || state.vods[0].id;
-  if (t === null && msg) { state.vod = state.vods.find((v) => v.id === id); if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0])); }
+  const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start") : null;
+  if (t === null && msg) {
+    state.vod = state.vods.find((v) => v.id === id) || (start && { start, fixes: [] });
+    if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0]));
+  }
   setDelay(0);
-  open(id, t || 0, msg);
+  open(id, t || 0, msg, start);
   setInterval(tick, 250);
 };

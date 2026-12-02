@@ -17,6 +17,7 @@
   <label id="tape-label">TAPE
     <select id="vod" aria-label="Stream"></select>
   </label>
+  <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube link" aria-label="Paste a YouTube link" autocomplete="off"></form>
 </header>
 <main>
   <section id="video">
@@ -59,6 +60,16 @@
   </section>
   <section id="chat"><ol id="lines"></ol><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
 </main>
+<dialog id="when" aria-labelledby="when-h">
+  <form id="when-form" method="dialog">
+    <h2 id="when-h">WHEN DID THIS STREAM START?</h2>
+    <p id="when-note"></p>
+    <label>Went live at <input id="when-at" type="datetime-local" step="1" required></label>
+    <p class="when-tz" id="when-tz"></p>
+    <div class="when-keys"><button type="button" id="when-cancel">CANCEL</button><button type="submit" id="when-ok">REPLAY CHAT</button></div>
+  </form>
+</dialog>
+<script src="link.js"></script>
 <script src="display.js"></script>
 <script src="app.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>

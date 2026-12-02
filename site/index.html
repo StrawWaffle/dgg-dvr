@@ -22,8 +22,10 @@
     <button type="button" id="view-clock" title="Each row is a day in your time zone">24 H CLOCK</button>
     <button type="button" id="view-stream" title="Each row is a stream, from its start">STREAM TIME</button>
   </div>
+  <select id="tz" aria-label="Time zone" title="Time zone for the 24-hour view and every time shown"></select>
   <button type="button" id="embeds" class="toggle" title="Between streams, the embed most of chat was watching (from mitchdev.net)">EMBEDS</button>
   <input id="search" type="search" placeholder="Search chapters and titles" aria-label="Search chapters and titles" autocomplete="off">
+  <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube link" aria-label="Paste a YouTube link" autocomplete="off"></form>
   <span id="count"></span>
 </header>
 <div id="legend" role="group" aria-label="Show one kind of segment"></div>
@@ -42,6 +44,7 @@
   </ul>
   <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
 </footer>
+<script src="link.js"></script>
 <script src="guide.js"></script>
 </body>
 </html>

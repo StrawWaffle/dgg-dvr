@@ -1,0 +1,65 @@
+"use strict";
+// A pasted YouTube link (or bare video id) as { id, t } for watch.html, or null.
+function parseVideoLink(text) {
+  text = String(text || "").trim();
+  if (/^[\w-]{11}$/.test(text)) return { id: text, t: null };
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  let id = null;
+  if (host === "youtu.be") id = u.pathname.slice(1, 12);
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = u.searchParams.get("v") || (u.pathname.match(/^\/(?:live|shorts|embed|v)\/([\w-]{11})/) || [])[1] || null;
+  }
+  if (!id || !/^[\w-]{11}$/.test(id)) return null;
+  const t = u.searchParams.get("t") || u.searchParams.get("start");
+  return { id, t: t && /^(\d+|(\d+h)?(\d+m)?(\d+s)?)$/.test(t) ? t : null };
+}
+
+// Wires a <form> holding an <input> to open the pasted video in the player.
+function pasteBox(form, input) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = parseVideoLink(input.value);
+    if (!v) { input.setCustomValidity("That doesn't look like a YouTube link"); input.reportValidity(); return; }
+    location.href = `watch.html?v=${encodeURIComponent(v.id)}${v.t ? "&t=" + encodeURIComponent(v.t) : ""}`;
+  });
+  input.addEventListener("input", () => input.setCustomValidity(""));
+}
+
+// ---------- time zones ----------
+// The viewer's chosen zone ("" = the browser's own), kept in localStorage with the guide's other settings.
+function prefZone() {
+  try { return JSON.parse(localStorage.getItem("dvr:guide") || "{}").tz || ""; } catch { return ""; }
+}
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zoneName = (tz) => tz || browserZone();
+const zoneFormats = new Map();
+// Calendar parts of a unix time in a zone: { y, m, d, h, mi, s, dow }.
+function zoneParts(unix, tz) {
+  const zone = zoneName(tz);
+  if (!zoneFormats.has(zone)) {
+    zoneFormats.set(zone, new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }));
+  }
+  const p = {};
+  for (const { type, value } of zoneFormats.get(zone).formatToParts(new Date(unix * 1000))) p[type] = +value;
+  const parts = { y: p.year, m: p.month, d: p.day, h: p.hour % 24, mi: p.minute, s: p.second };
+  parts.dow = new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay();
+  return parts;
+}
+// Unix time of a wall-clock moment (y, m 1-12, d, h, mi, s) in a zone; DST-safe.
+function zoneTime(y, m, d, h = 0, mi = 0, s = 0, tz) {
+  const want = Date.UTC(y, m - 1, d, h, mi, s) / 1000;
+  let guess = want;
+  for (let i = 0; i < 2; i++) {
+    const p = zoneParts(guess, tz);
+    guess += want - Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) / 1000;
+  }
+  return guess;
+}
+// Zones for a picker: common ones first, then every zone the browser knows.
+function zoneOptions() {
+  const common = [["America/New_York", "US Eastern"], ["America/Chicago", "US Central"], ["America/Los_Angeles", "US Pacific"], ["UTC", "UTC"], ["Europe/London", "London"], ["Europe/Berlin", "Central Europe"]];
+  const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  return { common, all: all.filter((z) => !common.some(([c]) => c === z)) };
+}

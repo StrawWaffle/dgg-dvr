@@ -25,14 +25,16 @@ const state = {
   vods: [], embeds: [], positions: {},
   view: prefs.view === "stream" ? "stream" : "clock",
   showEmbeds: prefs.embeds !== false,
+  tz: prefs.tz || "", // "" = the browser's own zone
   kind: null, query: "", rows: [], sel: -1,
 };
-const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embeds: state.showEmbeds })); } catch { /* fine */ } };
+const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embeds: state.showEmbeds, tz: state.tz })); } catch { /* fine */ } };
 
 const pad = (n) => String(n).padStart(2, "0");
 const hms = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 const hm = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}`; };
-const clock = (u) => { const d = new Date(u * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const clock = (u) => { const p = zoneParts(u, state.tz); return `${pad(p.h)}:${pad(p.mi)}`; };
+const dayLabel = (p) => `${DAY[p.dow]} ${pad(p.m)}/${pad(p.d)}`;
 const linkTime = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + "h" : "") + (h || m ? m + "m" : "") + (s % 60) + "s"; };
 const watchUrl = (id, t) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
 const cleanTitle = (t) => t.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, "") || t;
@@ -61,9 +63,9 @@ function streamRows() {
   const span = Math.max(12, Math.ceil(Math.max(...state.vods.map((v) => v.duration)) / 7200) * 2) * 3600;
   const rows = [];
   for (const v of state.vods) {
-    const d = new Date(v.start * 1000);
+    const p = zoneParts(v.start, state.tz);
     rows.push({
-      month: d.getFullYear() * 12 + d.getMonth(), date: d, label: `${DAY[d.getDay()]} ${pad(d.getMonth() + 1)}/${pad(d.getDate())}`,
+      month: p.y * 12 + p.m - 1, y: p.y, m: p.m, label: dayLabel(p), weekend: p.dow === 0 || p.dow === 6,
       sub: `${hm(v.duration)} ${cleanTitle(v.title)}`, span, vods: [v],
       blocks: segments(v).map((s) => ({ ...s, x: s.a, w: s.e - s.a, v, at: s.a })),
       marks: state.positions[v.id] ? [state.positions[v.id].t] : [],
@@ -77,12 +79,15 @@ function clockRows() {
   if (!state.vods.length) return { rows, span, ticks: [] };
   const newest = Math.max(Date.now() / 1000, ...state.vods.map((v) => v.start + v.duration));
   const oldest = Math.min(...state.vods.map((v) => v.start));
-  const day = new Date(newest * 1000); day.setHours(0, 0, 0, 0);
-  const first = new Date(oldest * 1000); first.setHours(0, 0, 0, 0);
+  // Days in the chosen zone, newest first; each runs from its local midnight to the next (23 or 25 h across DST).
+  const top = zoneParts(newest, state.tz), bottom = zoneParts(oldest, state.tz);
+  const firstDay = Date.UTC(bottom.y, bottom.m - 1, bottom.d);
   const streams = state.vods.map((v) => [v.start, v.start + v.duration, v]);
-  for (; day >= first; day.setDate(day.getDate() - 1)) {
-    const d0 = day.getTime() / 1000;
-    const d1 = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime() / 1000; // DST-safe
+  for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
+    const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
+    const d0 = zoneTime(y, m, dd, 0, 0, 0, state.tz);
+    const next = new Date(day + 86400000);
+    const d1 = zoneTime(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, 0, state.tz);
     const blocks = [], vods = [], marks = [], cover = [];
     for (const [s0, s1, v] of streams) {
       if (s1 <= d0 || s0 >= d1) continue;
@@ -103,10 +108,10 @@ function clockRows() {
         for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e });
       }
     }
-    const date = new Date(day);
+    const dow = cal.getUTCDay();
     rows.push({
-      month: date.getFullYear() * 12 + date.getMonth(), date, label: `${DAY[date.getDay()]} ${pad(date.getMonth() + 1)}/${pad(date.getDate())}`,
-      weekend: date.getDay() === 0 || date.getDay() === 6, span, vods, blocks, marks,
+      month: y * 12 + m - 1, y, m, label: dayLabel({ dow, m, d: dd }),
+      weekend: dow === 0 || dow === 6, span, vods, blocks, marks,
       now: Date.now() / 1000 >= d0 && Date.now() / 1000 < d1 ? (Date.now() / 1000 - d0) / (d1 - d0) * span : null,
     });
   }
@@ -126,7 +131,7 @@ function render() {
     if (r.month !== month) {
       month = r.month;
       const h = document.createElement("div");
-      h.className = "month"; h.textContent = `${MONTH[r.date.getMonth()]} ${r.date.getFullYear()}`;
+      h.className = "month"; h.textContent = `${MONTH[r.m - 1]} ${r.y}`;
       frag.append(h);
     }
     const row = document.createElement("div");
@@ -186,13 +191,13 @@ function tipText(b) {
   const line = (cls, text) => { const s = document.createElement("div"); if (cls) s.className = cls; s.textContent = text; f.append(s); };
   if (b.emb) {
     line("k", `Top embed · ${b.platform} · ${b.text}`);
-    line("m", `${clock(b.abs)}–${clock(b.end)} your time, while Destiny was offline`);
+    line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
   } else {
     const kind = b.kind >= 0 ? KINDS[b.kind][0] : "Stream";
     line("k", `${kind} · ${hms(b.a)}–${hms(b.e)}`);
     line("", b.text.replace(/^[^:]{1,30}:\s*/, ""));
-    const d = new Date(b.v.start * 1000);
-    line("m", `${DAY[d.getDay()]} ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} · started ${clock(b.v.start)} · ${cleanTitle(b.v.title)}`);
+    const p = zoneParts(b.v.start, state.tz);
+    line("m", `${DAY[p.dow]} ${p.y}-${pad(p.m)}-${pad(p.d)} · started ${clock(b.v.start)} · ${cleanTitle(b.v.title)}`);
   }
   return f;
 }
@@ -232,6 +237,18 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "/") { e.preventDefault(); $("search").focus(); }
 });
 
+// Time zone: the browser's own by default, or one the viewer picks.
+const zoneShort = () => new Intl.DateTimeFormat("en-US", { timeZone: zoneName(state.tz), timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName").value;
+(() => {
+  const sel = $("tz"), { common, all } = zoneOptions();
+  const opt = (value, text, parent) => { const o = document.createElement("option"); o.value = value; o.textContent = text; parent.append(o); };
+  opt("", `Auto (${browserZone()})`, sel);
+  const g1 = document.createElement("optgroup"); g1.label = "Common"; common.forEach(([z, n]) => opt(z, `${n} (${z})`, g1)); sel.append(g1);
+  if (all.length) { const g2 = document.createElement("optgroup"); g2.label = "All zones"; all.forEach((z) => opt(z, z.replace(/_/g, " "), g2)); sel.append(g2); }
+  if (state.tz && ![...sel.options].some((o) => o.value === state.tz)) opt(state.tz, state.tz, sel);
+  sel.value = state.tz;
+  sel.onchange = () => { state.tz = sel.value; savePrefs(); render(); };
+})();
 $("view-clock").onclick = () => { state.view = "clock"; state.sel = -1; savePrefs(); render(); };
 $("view-stream").onclick = () => { state.view = "stream"; state.sel = -1; savePrefs(); render(); };
 $("embeds").onclick = () => { state.showEmbeds = !state.showEmbeds; savePrefs(); render(); };
@@ -269,3 +286,4 @@ new ResizeObserver(() => document.body.style.setProperty("--bar-h", $("bar").off
   if (q) { $("search").value = q; state.query = q.toLowerCase(); }
   render();
 })();
+pasteBox($("paste-form"), $("paste"));
