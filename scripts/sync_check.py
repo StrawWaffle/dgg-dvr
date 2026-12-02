@@ -37,7 +37,12 @@ REACT = 20  # seconds after something is said that chat's echoes are counted
 
 
 def chat(start, end):
-    """[(unix, set(words))] for start..end, fetched in 6 h pieces aligned to 6 h."""
+    """[(unix, set(words))] for start..end: from the owner's archive when ARCHIVE_URL is set,
+    else from vyneer.me in 6 h pieces aligned to 6 h."""
+    if os.environ.get("ARCHIVE_URL"):
+        import archive
+        return [(s, {w for w in WORD.findall(text.lower()) if len(w) >= 4})
+                for s, nick, text in archive.messages(start, end) if nick != "Bot"]
     out = []
     t = start - start % 21600
     while t < end:

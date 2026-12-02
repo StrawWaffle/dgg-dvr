@@ -26,9 +26,14 @@ STRONG = 20
 OCR_LAG = 6  # the on-screen chat shows a message this long after it was sent (Kick-timed streams: 3-8 s, mostly 6)  # an hour's own answer counts as a correction from this strength up
 
 
+SHEET = load_json(ROOT / "data" / "lwod.json", {})  # scripts/lwod_sheet.py
+
+
 def chapters(video):
-    """The LWOD breakdown: vyneer.me's copy of the sheet when it has this video, else
-    the chapters OmniBased writes into the description (from the same sheet)."""
+    """The LWOD breakdown: from the sheet itself (lwod_sheet.py), else vyneer.me's copy of it,
+    else the chapters OmniBased writes into the description (from the same sheet)."""
+    if SHEET.get(video):
+        return SHEET[video]
     try:
         rows = json.loads(get(f"https://vyneer.me/tools/lwod?v={video}", pace=3))
     except Exception:
@@ -79,7 +84,7 @@ def main():
         if has_captions and vid not in timing and (every or vid in wanted or (not wanted and v["date"] >= kick_from)):
             print("timing", vid, v["title"][:50], file=sys.stderr, flush=True)
             try:
-                timing[vid] = sync_check.measure(vid, kick)
+                timing[vid] = sync_check.measure(vid, kick or v.get("broadcast"))
             except Exception as e:  # one bad video shouldn't stop the run
                 print("  failed:", e, file=sys.stderr, flush=True)
                 continue

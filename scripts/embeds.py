@@ -11,6 +11,11 @@ this file, so visitors never call mitchdev's API.
 The file is an archive: each run keeps what it already holds from before the
 first poll in this response and replaces the rest, so days that have dropped
 out of mitchdev's window stay.
+
+From 3 Dec 2026 the owner's dgg-archive records the embed list itself
+(GET /embeds): with ARCHIVE_URL set, the runs from its first record on come
+from there, weighted by how many chat users embedded each one and for how long.
+mitchdev's history (2 Nov to 3 Dec) stays as saved. `--mitchdev` forces the old source.
 """
 import json
 import sys
@@ -25,7 +30,78 @@ SINCE = 1793491200  # 2026-11-01; the history starts a few days later
 STEP = 900
 
 
+def merge(fresh, fresh_from):
+    """Keep the saved runs that end by fresh_from, then the fresh ones; write the file."""
+    out = ROOT / "site" / "data" / "embeds.json"
+    kept = [r for r in (json.loads(out.read_text(encoding="utf8")) if out.exists() else []) if r[1] <= fresh_from]
+    runs = kept + [r for r in fresh if r[0] >= fresh_from]
+    out.write_text(json.dumps(runs, separators=(",", ":")), encoding="utf8")
+    return kept, runs, out
+
+
+def runs_from(votes):
+    runs = []
+    for b in sorted(votes):
+        if not votes[b]:
+            continue
+        (platform, name), _ = votes[b].most_common(1)[0]
+        a = b * STEP
+        if runs and runs[-1][2:] == [platform, name] and runs[-1][1] == a:
+            runs[-1][1] = a + STEP
+        else:
+            runs.append([a, a + STEP, platform, name])
+    return runs
+
+
+def from_archive():
+    import archive
+    out = ROOT / "site" / "data" / "embeds.json"
+    saved = json.loads(out.read_text(encoding="utf8")) if out.exists() else []
+    now = int(time.time())
+    lo = max(SINCE, (saved[-1][1] if saved else now) - 2 * 86400)
+    changes, gaps = archive.embeds(lo, now)
+    if not changes:
+        print("archive: no embed records yet")
+        return
+    # Destiny's own channels: his Kick name and any YouTube stream id the archive saw him use.
+    own = {("kick", "destiny")}
+    for st in archive.streams(lo, now):
+        for platform, p in (st.get("platforms") or {}).items():
+            if p and p.get("id"):
+                own.add((platform, str(p["id"]).lower()))
+    holes = []
+    for g in gaps:
+        a = g.get("from") or g.get("start") if isinstance(g, dict) else g[0]
+        b = g.get("to") or g.get("end") if isinstance(g, dict) else g[1]
+        holes.append((archive.unix(a) if isinstance(a, str) else a, archive.unix(b) if isinstance(b, str) else (b or now)))
+    votes = defaultdict(Counter)
+    times = [archive.unix(c["at"]) for c in changes] + [now]
+    for c, a, e in zip(changes, times, times[1:]):
+        for x0, x1 in holes:  # nothing is known while the recorder was away
+            if x0 < e and x1 > a:
+                e = min(e, x0) if x0 > a else a
+        t = a
+        while t < e:
+            b = t // STEP
+            step = min(e, (b + 1) * STEP) - t
+            for m in c["embeds"]:
+                key = (m["platform"], str(m["id"]).lower())
+                if key in own or "destiny" in (str(m["id"]).lower(), (m.get("title") or "").lower()):
+                    continue
+                # A channel's name, as mitchdev gave it; a YouTube video has only its title.
+                name = (m.get("title") or m["id"]) if m["platform"] == "youtube" else m["id"]
+                votes[b][(m["platform"], name)] += (m.get("count") or 0) * step
+            t += step
+    fresh_from = times[0] // STEP * STEP
+    kept, runs, out = merge(runs_from(votes), fresh_from)
+    print(f"archive: {len(kept)} kept from before {time.strftime('%Y-%m-%d %H:%M', time.gmtime(fresh_from))}; {len(runs)} runs, {out.stat().st_size // 1024} KB")
+
+
 def main():
+    import os
+    if os.environ.get("ARCHIVE_URL") and "--mitchdev" not in sys.argv:
+        from_archive()
+        return
     now = int(time.time())
     body = json.loads(get(f"{API}?from={SINCE * 1000}&to={now * 1000}", cache=False))
     channels, t = body["ch"], body["t0"]

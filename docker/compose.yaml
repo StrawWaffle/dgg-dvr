@@ -1,0 +1,26 @@
+# DGG DVR updater on the home server, as its own stack beside dgg-archive.
+# Put GITHUB_TOKEN (and optionally EVENT_TOKEN) in a .env file next to this one.
+services:
+  dvr:
+    build: .
+    restart: unless-stopped
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?a StrawWaffle token with Contents read/write on dgg-dvr}
+      EVENT_TOKEN: ${EVENT_TOKEN:-}
+      ARCHIVE_URL: ${ARCHIVE_URL:-http://api:8000}
+      DVR_PUSH: ${DVR_PUSH:-1}
+      RUN_EVERY_HOURS: ${RUN_EVERY_HOURS:-6}
+    volumes:
+      - repo:/repo
+    networks:
+      - dgg-archive
+    # No published port: dgg-archive's live-recorder reaches it on the shared network as
+    # http://dvr:8080/event (set LIVE_WEBHOOK_URLS to that). Uncomment to reach /health from the LAN.
+    # ports:
+    #   - "8792:8080"
+volumes:
+  repo:
+networks:
+  dgg-archive:
+    name: dgg-archive_default
+    external: true

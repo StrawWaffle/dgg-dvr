@@ -1,0 +1,188 @@
+"""One update of the index: new uploads, their start times, chapters, embeds; then publish.
+
+    python -I scripts/update.py [--no-push]
+
+1. New OmniBased uploads from the channel's feed (lengths from the watch page,
+   15 s apart), added to data/vods.json.
+2. Start times from the owner's dgg-archive (GET /streams): a session whose
+   length matches the video to 3 s gives the exact start (from Kick's VOD list
+   or destiny.gg's live feed). A session known only from chat's "Destiny is
+   live" broadcast narrows the search for chat timing.
+3. Captions for videos still without a start (a few per run), for chat timing.
+4. Chapters from the LWOD sheet (scripts/lwod_sheet.py).
+5. Embeds from the archive (scripts/embeds.py).
+6. site/data/vods.json (scripts/build_index.py), then commit and push as
+   StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
+
+Each step logs and carries on if it fails; the next run tries again.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(__file__))
+from common import ROOT, get, load_json, title_date
+import archive
+import captions
+
+CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
+OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
+VODS = ROOT / "data" / "vods.json"
+CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
+PUBLISHED = ["data/vods.json", "data/timing.json", "data/lwod.json", "data/lwod-months.json",
+             "site/data/vods.json", "site/data/embeds.json", "site/data/emotes.json", "site/data/flairs.json"]
+
+
+def log(*a):
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
+
+
+def git(*args, check=True):
+    env = dict(os.environ, GIT_AUTHOR_NAME="StrawWaffle", GIT_COMMITTER_NAME="StrawWaffle",
+               GIT_AUTHOR_EMAIL=os.environ.get("GIT_EMAIL", "355859478+StrawWaffle@users.noreply.github.com"))
+    env["GIT_COMMITTER_EMAIL"] = env["GIT_AUTHOR_EMAIL"]
+    helper = []
+    if os.environ.get("GITHUB_TOKEN"):  # the token stays in the environment, never in .git/config
+        helper = ["-c", "credential.helper=", "-c",
+                  'credential.helper=!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f']
+    return subprocess.run(["git", *helper, *args], cwd=ROOT, env=env, capture_output=True, text=True, check=check)
+
+
+def new_uploads(vods):
+    have = {v["youtube"] for v in vods}
+    feed = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL}", cache=False))
+    ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    added = []
+    for e in feed.findall("a:entry", ns):
+        vid, title = e.find("yt:videoId", ns).text, e.find("a:title", ns).text
+        date = title_date(title)
+        if vid in have or not date:
+            continue
+        page = get(f"https://www.youtube.com/watch?v={vid}", pace=15, cache=False).decode("utf8", "replace")
+        m = re.search(r'"lengthSeconds":"(\d+)"', page)
+        if not m or int(m[1]) == 0:
+            continue  # still processing (or live); next run
+        v = {"youtube": vid, "title": title, "date": date, "duration": int(m[1]), "kick": None, "ambiguous": False}
+        vods.append(v)
+        added.append(v)
+        log("new upload", vid, date, title[:60])
+    return added
+
+
+def match_sessions(vods):
+    """Start times from the archive's sessions, for videos that don't have one yet."""
+    todo = [v for v in vods if not v.get("kick") and not OTHER.match(v["title"])]
+    if not todo:
+        return 0
+    day = lambda v: datetime.strptime(v["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    lo = int((min(day(v) for v in todo) - timedelta(days=2)).timestamp())
+    sessions = archive.streams(lo, int(time.time()))
+    found = 0
+    for v in todo:
+        d = day(v)
+        near = []
+        for s in sessions:
+            a, e = archive.unix(s["start"]), archive.unix(s["end"])
+            if not a or not e or not (d - timedelta(days=1)).timestamp() <= a <= (d + timedelta(days=2)).timestamp():
+                continue
+            near.append((abs((e - a) - v["duration"]), a, e, s))
+        exact = [x for x in near if x[3].get("precision") == "exact" and x[0] <= 3]
+        if len(exact) == 1:
+            _, a, e, s = exact[0]
+            v["kick"] = {"start": datetime.fromtimestamp(a, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                         "duration": e - a, "uuid": (s.get("kick_vod") or {}).get("id"), "from": "archive"}
+            found += 1
+            log("start from archive", v["youtube"], v["date"], v["kick"]["start"])
+        elif not v.get("broadcast"):
+            # Known only to the minute (chat's live broadcast): the window chat timing searches.
+            close = sorted(x for x in near if x[0] <= 900)
+            if len(close) == 1 or (len(close) > 1 and close[0][0] * 3 < close[1][0]):
+                v["broadcast"] = close[0][1]
+                log("broadcast start", v["youtube"], v["date"], close[0][1])
+    return found
+
+
+def fetch_captions(vods):
+    timing = load_json(ROOT / "data" / "timing.json", {})
+    want = [v for v in sorted(vods, key=lambda v: v["date"], reverse=True)
+            if not v.get("kick") and not OTHER.match(v["title"]) and v["youtube"] not in timing
+            and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists()
+            and not (captions.CAPTIONS / f"{v['youtube']}.en.missing.json").exists()]
+    for v in want[:CAPTIONS_PER_RUN]:
+        try:
+            ok = captions.fetch(v["youtube"])
+            log("captions", v["youtube"], "saved" if ok else "none")
+        except captions.Blocked as e:
+            log("YouTube refused (stopping captions for this run):", e)
+            return
+        except Exception as e:
+            log("captions failed", v["youtube"], str(e)[:160])
+
+
+def step(name, fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:
+        log(f"{name} failed:", repr(e)[:300])
+        return None
+
+
+def script(name, *args):
+    out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / name), *args], cwd=ROOT, capture_output=True, text=True)
+    for line in (out.stdout + out.stderr).strip().splitlines()[-8:]:
+        log(f"  {name}:", line)
+    if out.returncode:
+        log(f"{name} exited {out.returncode}")
+
+
+def publish(push):
+    changed = [l[3:] for l in git("status", "--porcelain", "--", *PUBLISHED).stdout.splitlines() if l.strip()]
+    if not changed:
+        log("nothing changed")
+        return
+    log("changed:", " ".join(changed))
+    if not push:
+        log("not pushing (--no-push)")
+        return
+    git("add", "--", *PUBLISHED)
+    vods = len(load_json(ROOT / "site" / "data" / "vods.json", []))
+    git("commit", "-q", "-m", f"Data: update index ({vods} streams)")
+    r = git("pull", "-q", "--rebase", check=False)
+    if r.returncode:
+        log("pull failed:", r.stderr.strip()[-300:])
+        git("rebase", "--abort", check=False)
+        return
+    r = git("push", "-q", check=False)
+    log("pushed" if r.returncode == 0 else "push failed: " + r.stderr.strip()[-300:])
+
+
+def main():
+    push = "--no-push" not in sys.argv and os.environ.get("DVR_PUSH", "1") != "0"
+    log("update starts")
+    if push:
+        r = git("pull", "-q", "--rebase", "--autostash", check=False)
+        if r.returncode:
+            log("pull failed:", r.stderr.strip()[-300:])
+    vods = load_json(VODS, [])
+    step("new uploads", new_uploads, vods)
+    if archive.available():
+        step("sessions", match_sessions, vods)
+    else:
+        log("archive not reachable at", archive.ARCHIVE)
+    vods.sort(key=lambda v: (v["date"], v["youtube"]))
+    VODS.write_text(json.dumps(vods, indent=1), encoding="utf8")
+    step("captions", fetch_captions, vods)
+    script("lwod_sheet.py")
+    script("embeds.py")
+    script("build_index.py")
+    publish(push)
+    log("update done")
+
+
+if __name__ == "__main__":
+    main()
