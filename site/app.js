@@ -211,6 +211,19 @@ async function tick() {
   }
   drawHeat(t);
   drawDisplay(t);
+  savePosition(t);
+}
+
+// Where each tape was left, in this browser only, for the shelf's reels and its resume links.
+let lastSave = 0;
+function savePosition(t) {
+  if (!playing() || Date.now() - lastSave < 5000) return;
+  lastSave = Date.now();
+  try {
+    const all = JSON.parse(localStorage.getItem("dvr:positions") || "{}");
+    all[state.vod.id] = { t: Math.floor(t), at: Date.now() };
+    localStorage.setItem("dvr:positions", JSON.stringify(all));
+  } catch { /* storage off: nothing to remember */ }
 }
 
 // ---------- activity strip ----------

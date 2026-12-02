@@ -43,7 +43,7 @@ def chat(start, end):
     while t < end:
         a = datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         b = datetime.fromtimestamp(t + 21600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        body = json.loads(get(f"https://vyneer.me/tools/logs?from={a}&to={b}", pace=2) or b"{}")
+        body = json.loads(get(f"https://vyneer.me/tools/logs?from={a}&to={b}", pace=3) or b"{}")
         for sec, msgs in body.items():
             s = int(sec)
             if start <= s < end:

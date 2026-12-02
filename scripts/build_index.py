@@ -1,11 +1,13 @@
 """Build site/data/vods.json (and copies of destiny.gg's emote and flair lists).
 
-    python -I scripts/build_index.py [video id ...]
+    python -I scripts/build_index.py [--all] [video id ...]
 
 Takes data/vods.json from match.py. A video gets its start time from Kick when
 its length matched a Kick VOD to the second, otherwise from chat (sync_check)
 when it has captions. Videos named on the command line are timed from chat
-even without a Kick match; with no names, only those inside Kick's window are.
+even without a Kick match; with --all every video with captions is; with no
+names, only those inside Kick's window are. Re-uploads of the same stream (same
+date, length within 3 s) are listed once.
 Chat timings are kept in data/timing.json so each video is measured once.
 """
 import json
@@ -38,16 +40,32 @@ def main():
     vods = load_json(ROOT / "data" / "vods.json")
     timing_path = ROOT / "data" / "timing.json"
     timing = load_json(timing_path, {})
-    wanted = set(sys.argv[1:])
+    every = "--all" in sys.argv
+    wanted = {a for a in sys.argv[1:] if not a.startswith("--")}
+    seen = {}
+    unique = []
+    for v in vods:  # one per stream: OmniBased re-uploaded some streams
+        key = next((k for k in seen if k[0] == v["date"] and abs(k[1] - v["duration"]) <= 3), None)
+        if key is None:
+            seen[(v["date"], v["duration"])] = v
+            unique.append(v)
+        elif v["kick"] and not seen[key]["kick"]:
+            unique[unique.index(seen[key])] = v
+            seen[key] = v
+    vods = unique
     kick_from = min((v["date"] for v in vods if v["kick"]), default="9999")
     out = []
     for v in vods:
         vid = v["youtube"]
         has_captions = (sync_check.CAPTIONS / f"{vid}.en.json").exists()
         kick = int(datetime.fromisoformat(v["kick"]["start"].replace("Z", "+00:00")).timestamp()) if v["kick"] else None
-        if has_captions and vid not in timing and (vid in wanted or (not wanted and v["date"] >= kick_from)):
+        if has_captions and vid not in timing and (every or vid in wanted or (not wanted and v["date"] >= kick_from)):
             print("timing", vid, v["title"][:50], file=sys.stderr, flush=True)
-            timing[vid] = sync_check.measure(vid, kick)
+            try:
+                timing[vid] = sync_check.measure(vid, kick)
+            except Exception as e:  # one bad video shouldn't stop the run
+                print("  failed:", e, file=sys.stderr, flush=True)
+                continue
             timing_path.write_text(json.dumps(timing, indent=1), encoding="utf8")
         t = timing.get(vid)
         if kick:

@@ -5,61 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>DGG DVR</title>
+<script>
+  // Old links (/dgg-dvr/?v=…) open the player, as they did before the shelf existed.
+  if (/[?&](v|m)=/.test(location.search)) location.replace("watch.html" + location.search);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
-<link rel="stylesheet" href="https://cdn.destiny.gg/emotes/emotes.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Share+Tech+Mono&family=VT323&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shelf.css">
 </head>
-<body>
+<body class="shelf-page">
 <header id="bar">
-  <span id="brand">DGG DVR</span>
-  <label id="tape-label">TAPE
-    <select id="vod" aria-label="Stream"></select>
-  </label>
+  <a id="brand" href="./">DGG DVR</a>
+  <input id="search" type="search" placeholder="Search titles and chapters" aria-label="Search titles and chapters" autocomplete="off">
+  <span id="count"></span>
 </header>
-<main>
-  <section id="video">
-    <div id="player-wrap"><div id="player"></div></div>
-    <div id="deck">
-      <div id="display">
-        <div id="display-top">
-          <span id="mode" aria-live="polite"></span>
-          <div class="dots" id="counter-box"><canvas id="counter" aria-hidden="true"></canvas></div>
-          <div class="dots" id="title-box"><canvas id="title" aria-hidden="true"></canvas></div>
-        </div>
-        <div id="display-sub"><span id="status"></span><span id="delay-read"></span></div>
-        <div id="strip" title="Chat activity per minute. Click to jump.">
-          <canvas id="heat"></canvas>
-          <div id="tip" hidden></div>
-        </div>
-      </div>
-      <div id="keys-row">
-        <button type="button" id="back" title="Back 10 s (j)"></button>
-        <button type="button" id="play" title="Play or pause (space, k)"></button>
-        <button type="button" id="fwd" title="Forward 10 s (l)"></button>
-        <span class="sep"></span>
-        <span class="group-label">DELAY</span>
-        <button type="button" id="delay-down" title="Chat 1 s earlier ([)"></button>
-        <button type="button" id="delay-up" title="Chat 1 s later (])"></button>
-        <span class="sep"></span>
-        <button type="button" id="copy" title="Copy a link to this moment (c)"><span class="lbl">COPY LINK</span></button>
-      </div>
-    </div>
-    <footer id="credits">
-      <h2>CREDITS</h2>
-      <ul>
-        <li><b>Chat logs</b> <a href="https://vyneer.me/" rel="noopener">vyneer.me</a> by vyneer, who keeps destiny.gg's chat logged and lets this page read it. Thank you.</li>
-        <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
-        <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
-        <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
-      </ul>
-      <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
-    </footer>
-  </section>
-  <section id="chat"><ol id="lines"></ol><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
-</main>
-<script src="display.js"></script>
-<script src="app.js"></script>
-<script src="https://www.youtube.com/iframe_api"></script>
+<main id="shelf"></main>
+<footer id="credits" class="shelf-credits">
+  <h2>CREDITS</h2>
+  <ul>
+    <li><b>Chat logs</b> <a href="https://vyneer.me/" rel="noopener">vyneer.me</a> by vyneer, who keeps destiny.gg's chat logged and lets this page read it. Thank you.</li>
+    <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
+    <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
+    <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
+  </ul>
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
+</footer>
+<script src="shelf.js"></script>
 </body>
 </html>
