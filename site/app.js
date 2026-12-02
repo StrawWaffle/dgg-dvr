@@ -406,10 +406,25 @@ $("vod").onchange = () => open($("vod").value, 0, null);
 function fillChapters() {
   const sel = $("chapters"), ch = state.vod.chapters;
   sel.textContent = "";
-  sel.hidden = $("chapters-sep").hidden = !ch.length;
+  sel.hidden = $("chapters-sep").hidden = $("ch-prev").hidden = $("ch-next").hidden = !ch.length;
   ch.forEach(([t, label], i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${fmt(t)}  ${label}`; sel.append(o); });
 }
 $("chapters").onchange = () => { const c = state.vod.chapters[+$("chapters").value]; if (c && state.ready) state.player.seekTo(c[0] + 1, true); $("chapters").blur(); };
+// Chapter skip: back goes to the start of this chapter, or to the one before when within
+// 3 s of its start (like a CD player); forward goes to the next chapter's start.
+function chapterJump(dir) {
+  const ch = state.vod && state.vod.chapters;
+  if (!state.ready || !ch || !ch.length) return;
+  const t = state.player.getCurrentTime() || 0;
+  let i = -1;
+  ch.forEach(([c], j) => { if (c <= t + 0.5) i = j; });
+  press(dir < 0 ? "ch-prev" : "ch-next");
+  if (dir > 0 && i + 1 >= ch.length) { osd("LAST CHAPTER"); return; }
+  const to = dir > 0 ? ch[i + 1][0] : i >= 0 && t - ch[i][0] > 3 ? ch[i][0] : ch[Math.max(0, i - 1)][0];
+  state.player.seekTo(to, true);
+}
+$("ch-prev").innerHTML = icon("prev"); $("ch-next").innerHTML = icon("next");
+$("ch-prev").onclick = () => chapterJump(-1); $("ch-next").onclick = () => chapterJump(1);
 function syncChapter(t) {
   const sel = $("chapters");
   if (sel.hidden || document.activeElement === sel) return;
@@ -442,7 +457,7 @@ document.addEventListener("keydown", (e) => {
   const keys = {
     " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
     j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
-    ArrowLeft: () => skip(-5), ArrowRight: () => skip(5),
+    ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-5)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(5)),
     "[": earlier, "]": later, "\\": inSync,
     c: () => $("copy").click(),
   };

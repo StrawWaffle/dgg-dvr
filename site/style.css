@@ -94,7 +94,7 @@ main { flex: 1; display: flex; min-height: 0; }
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
-#keys-row .sep[hidden], #chapters[hidden] { display: none; }
+#keys-row .sep[hidden], #chapters[hidden], #keys-row button[hidden] { display: none; }
 #chapters {
   flex: 1 1 220px; min-width: 0; max-width: 460px; height: 30px; padding: 0 8px;
   background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px;
