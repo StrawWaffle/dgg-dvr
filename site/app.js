@@ -485,7 +485,10 @@ async function lookupStart(vod) {
   try { const hit = JSON.parse(localStorage.getItem(key) || "null"); if (hit) return hit.start; } catch { /* no storage */ }
   if (!window.DVR_YT_KEY) return null;
   try {
-    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(vod.id)}&key=${window.DVR_YT_KEY}`);
+    // The key is restricted to strawwaffle.dev/dgg-dvr/*, so the full page address must go as referrer
+    // (by default browsers send only the origin to other sites).
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(vod.id)}&key=${window.DVR_YT_KEY}`,
+      { referrerPolicy: "no-referrer-when-downgrade" });
     if (!r.ok) return null; // quota used up or blocked: the viewer types it instead
     const live = (await r.json()).items?.[0]?.liveStreamingDetails;
     const start = live && live.actualStartTime ? Math.floor(Date.parse(live.actualStartTime) / 1000) : null;
