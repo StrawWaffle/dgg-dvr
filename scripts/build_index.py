@@ -1,0 +1,79 @@
+"""Build site/data/vods.json (and copies of destiny.gg's emote and flair lists).
+
+    python -I scripts/build_index.py [video id ...]
+
+Takes data/vods.json from match.py. A video gets its start time from Kick when
+its length matched a Kick VOD to the second, otherwise from chat (sync_check)
+when it has captions. Videos named on the command line are timed from chat
+even without a Kick match; with no names, only those inside Kick's window are.
+Chat timings are kept in data/timing.json so each video is measured once.
+"""
+import json
+import re
+import sys
+from datetime import datetime
+
+sys.path.insert(0, __import__("os").path.dirname(__file__))
+from common import ROOT, get, load_json
+import sync_check
+
+LAG = 5  # chat's echoes start this many seconds after the frame (measured on Kick-timed VODs: +4, +6)
+STRONG = 20  # an hour's own answer counts as a correction from this strength up
+
+
+def chapters(video):
+    p = sync_check.CAPTIONS / f"{video}.en.json"
+    if not p.exists():
+        p = sync_check.CAPTIONS / f"{video}.en.missing.json"
+    info = (load_json(p) or {}).get("info") or {}
+    out = []
+    for line in (info.get("description") or "").splitlines():
+        m = re.match(r"(?:(\d+):)?(\d+):(\d\d)\s+(.+)", line.strip())
+        if m:
+            out.append([int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3]), m[4]])
+    return out
+
+
+def main():
+    vods = load_json(ROOT / "data" / "vods.json")
+    timing_path = ROOT / "data" / "timing.json"
+    timing = load_json(timing_path, {})
+    wanted = set(sys.argv[1:])
+    kick_from = min((v["date"] for v in vods if v["kick"]), default="9999")
+    out = []
+    for v in vods:
+        vid = v["youtube"]
+        has_captions = (sync_check.CAPTIONS / f"{vid}.en.json").exists()
+        kick = int(datetime.fromisoformat(v["kick"]["start"].replace("Z", "+00:00")).timestamp()) if v["kick"] else None
+        if has_captions and vid not in timing and (vid in wanted or (not wanted and v["date"] >= kick_from)):
+            print("timing", vid, v["title"][:50], file=sys.stderr, flush=True)
+            timing[vid] = sync_check.measure(vid, kick)
+            timing_path.write_text(json.dumps(timing, indent=1), encoding="utf8")
+        t = timing.get(vid)
+        if kick:
+            start, source = kick, "kick"
+        elif t and t["z"] >= 50:
+            start, source = t["onset"] - LAG, "chat"
+        else:
+            continue
+        # Drift and cuts: each strong hour's own answer, as seconds to add at that point of the video.
+        fixes = []
+        if t:
+            base = t["onset"] - LAG - start
+            fixes = [[h * 3600 + 1800, base + o] for h, o, z in t["hours"] if o is not None and z >= STRONG]
+        out.append({"id": vid, "title": v["title"], "date": v["date"], "duration": v["duration"],
+                    "start": start, "source": source, "fixes": fixes, "chapters": chapters(vid)})
+    out.sort(key=lambda x: -x["start"])
+    site = ROOT / "site" / "data"
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "vods.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf8")
+    for name in ("emotes", "flairs"):
+        (site / f"{name}.json").write_bytes(get(f"https://cdn.destiny.gg/{name}/{name}.json", cache=False))
+    print(f"{len(out)} videos with a start time ({sum(1 for x in out if x['source'] == 'kick')} from Kick, "
+          f"{sum(1 for x in out if x['source'] == 'chat')} from chat)")
+    for x in out:
+        print(f"  {x['date']} {x['id']} {x['source']:4} fixes={[f[1] for f in x['fixes']]}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,360 @@
+"use strict";
+// DGG DVR: a YouTube VOD with destiny.gg chat replayed beside it.
+// Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json.
+
+const LOGS = "https://vyneer.me/tools/logs";
+const PIECE = 1800; // seconds of chat per request
+const KEEP = 400; // lines kept in the chat list
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  vods: [], vod: null, player: null, ready: false,
+  pieces: new Map(), // piece index -> [{ts, nick, flairs, text}] | Promise
+  last: null, delay: 0, focus: null, minutes: [], loadGen: 0,
+};
+let emotes = new Map(), flairs = new Map(), emoteRe = null;
+
+// ---------- time helpers ----------
+const fmt = (s) => {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+};
+const linkTime = (s) => {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + "h" : "") + (h || m ? m + "m" : "") + x + "s";
+};
+const parseTime = (v) => {
+  if (!v) return null;
+  if (/^\d+$/.test(v)) return +v;
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);
+  return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null;
+};
+const iso = (u) => new Date(u * 1000).toISOString().replace(".000", "");
+
+// Corrections measured per hour of video (cuts, dropped pieces), median of three to drop strays.
+function fixAt(t) {
+  const f = state.vod.fixes;
+  if (!f.length) return 0;
+  const sm = f.map((p, i) => {
+    const near = [f[i - 1], p, f[i + 1]].filter(Boolean).map((q) => q[1]).sort((a, b) => a - b);
+    return [p[0], near[Math.floor(near.length / 2)]];
+  });
+  if (t <= sm[0][0]) return sm[0][1];
+  for (let i = 1; i < sm.length; i++) {
+    if (t <= sm[i][0]) {
+      const [t0, a] = sm[i - 1], [t1, b] = sm[i];
+      return a + ((b - a) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return sm[sm.length - 1][1];
+}
+const wallAt = (t) => state.vod.start + t + fixAt(t) - state.delay;
+const videoAt = (ts) => { // inverse of wallAt, two rounds are plenty
+  let t = ts - state.vod.start + state.delay;
+  t = ts - state.vod.start - fixAt(t) + state.delay;
+  return t;
+};
+
+// ---------- data ----------
+async function loadStatic() {
+  const [vods, em, fl] = await Promise.all(["vods", "emotes", "flairs"].map((n) => fetch(`data/${n}.json`).then((r) => r.json())));
+  state.vods = vods;
+  for (const e of em) if (e.image && e.image[0]) emotes.set(e.prefix, e.image[0]);
+  const names = [...emotes.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  emoteRe = new RegExp(`^(${names.join("|")})(?::\\w+)*$`);
+  for (const f of fl) flairs.set(f.name, f);
+}
+
+function piece(i) {
+  if (state.pieces.has(i)) return state.pieces.get(i);
+  const from = state.vod.start + i * PIECE, to = from + PIECE;
+  const p = fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .then((body) => {
+      const list = [];
+      for (const [sec, msgs] of Object.entries(body)) {
+        const ts = +sec;
+        if (ts < from || ts >= to) continue;
+        msgs.forEach((m, n) => list.push({
+          ts, n, nick: m.username, text: m.message,
+          flairs: (m.features || "").replace(/[{}[\]"]/g, "").split(",").filter(Boolean),
+        }));
+      }
+      list.sort((a, b) => a.ts - b.ts || a.n - b.n);
+      state.pieces.set(i, list);
+      addToHeat(list);
+      return list;
+    })
+    .catch((e) => { state.pieces.delete(i); throw e; });
+  state.pieces.set(i, p);
+  return p;
+}
+const pieceOf = (ts) => Math.floor((ts - state.vod.start) / PIECE);
+const loaded = (i) => Array.isArray(state.pieces.get(i));
+
+// Everything, one piece at a time, for the activity strip.
+async function loadAll(gen) {
+  const n = Math.ceil(state.vod.duration / PIECE) + 1;
+  for (let i = 0; i < n && gen === state.loadGen; i++) {
+    if (loaded(i)) continue;
+    try { await piece(i); } catch { /* retried when playback reaches it */ }
+    status();
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+function between(a, b) { // messages with a < ts <= b, from loaded pieces
+  const out = [];
+  for (let i = pieceOf(a + 1); i <= pieceOf(b); i++) {
+    const list = state.pieces.get(i);
+    if (!Array.isArray(list)) continue;
+    for (const m of list) if (m.ts > a && m.ts <= b) out.push(m);
+  }
+  return out;
+}
+
+// ---------- rendering ----------
+function renderText(el, text) {
+  if (text.startsWith(">")) el.classList.add("green");
+  for (const [i, word] of text.split(/(\s+)/).entries()) {
+    if (i % 2) { el.append(word); continue; }
+    const em = emoteRe && emoteRe.exec(word);
+    if (em) {
+      const span = document.createElement("span"); // destiny.gg's emotes.css sizes and animates it
+      span.className = "emote " + em[1]; span.title = em[1];
+      span.setAttribute("role", "img"); span.setAttribute("aria-label", em[1]);
+      el.append(span);
+    } else if (/^https?:\/\/\S+$/i.test(word)) {
+      const a = document.createElement("a");
+      a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      el.append(a);
+    } else el.append(word);
+  }
+}
+
+function line(m) {
+  const li = document.createElement("li");
+  li.dataset.key = `${m.ts}-${m.nick}`;
+  const t = document.createElement("time");
+  const vt = videoAt(m.ts);
+  t.textContent = fmt(vt);
+  t.title = "Copy a link to this message";
+  t.onclick = () => copy(shareUrl(Math.ceil(vt), li.dataset.key), "Message link copied");
+  li.append(t);
+  let color = null, best = Infinity;
+  for (const name of m.flairs) {
+    const f = flairs.get(name);
+    if (!f) continue;
+    if (f.color && f.priority < best) { best = f.priority; color = f.color; }
+    if (!f.hidden && f.image && f.image[0]) {
+      const img = new Image();
+      img.src = f.image[0].url; img.alt = ""; img.title = f.label; img.className = "flair";
+      li.append(img);
+    }
+  }
+  const nick = document.createElement("span");
+  nick.className = "nick"; nick.textContent = m.nick;
+  if (color) nick.style.color = color;
+  const msg = document.createElement("span");
+  renderText(msg, m.text);
+  li.append(nick, ": ", msg);
+  if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
+  return li;
+}
+
+const lines = $("lines");
+let pinned = true;
+lines.addEventListener("scroll", () => {
+  pinned = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
+  $("resume").hidden = pinned;
+});
+$("resume").onclick = () => { pinned = true; lines.scrollTop = lines.scrollHeight; $("resume").hidden = true; };
+
+function append(msgs, reset) {
+  if (reset) lines.textContent = "";
+  const frag = document.createDocumentFragment();
+  for (const m of msgs) frag.append(line(m));
+  lines.append(frag);
+  if (pinned) while (lines.children.length > KEEP) lines.firstElementChild.remove();
+  if (pinned) lines.scrollTop = lines.scrollHeight;
+  const hl = state.focus && lines.querySelector("li.hl");
+  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = false; }
+}
+
+function note(text) {
+  const li = document.createElement("li");
+  li.className = "note"; li.textContent = text;
+  lines.append(li);
+}
+
+async function tick() {
+  if (!state.ready || !state.vod) return;
+  const t = state.player.getCurrentTime() || 0;
+  const now = wallAt(t);
+  const jumped = state.last === null || now < state.last - 1 || now > state.last + 60;
+  const need = jumped ? [pieceOf(now - 120), pieceOf(now)] : [pieceOf(now)];
+  const missing = need.filter((i) => i >= 0 && !loaded(i));
+  if (missing.length) {
+    if (missing.some((i) => !state.pieces.has(i))) {
+      lines.textContent = ""; note("Loading chat…");
+      for (const i of missing) piece(i).catch(() => note("Couldn't load chat for this part. Retrying when you seek."));
+    }
+    state.last = null;
+  } else if (state.last === null || now < state.last - 1 || now > state.last + 60) {
+    append(between(now - 120, now).slice(-150), true); // jumped: show what came just before
+    state.last = now;
+  } else if (now > state.last) {
+    append(between(state.last, now), false);
+    state.last = now;
+  }
+  drawHeat(t);
+  drawDisplay(t);
+}
+
+// ---------- activity strip ----------
+const heat = $("heat");
+function addToHeat(list) {
+  for (const m of list) {
+    const k = Math.floor(videoAt(m.ts) / 60);
+    if (k >= 0 && k < state.minutes.length) state.minutes[k]++;
+  }
+}
+const HEAT_PITCH = 3, HEAT_ROWS = 8;
+function drawHeat(t) {
+  const d = state.vod.duration, mins = state.minutes;
+  const width = Math.max(1, Math.floor(heat.parentElement.clientWidth / HEAT_PITCH));
+  const per = d / width, level = new Array(width).fill(0), marks = new Set();
+  for (let x = 0; x < width; x++) {
+    const a = Math.floor((x * per) / 60), b = Math.max(a + 1, Math.ceil(((x + 1) * per) / 60));
+    for (let k = a; k < b && k < mins.length; k++) level[x] = Math.max(level[x], mins[k]);
+  }
+  const max = Math.max(1, ...level);
+  for (const [c] of state.vod.chapters) marks.add(Math.floor(c / per));
+  const head = Math.floor(t / per);
+  paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
+    if (x === head) return VFD.amber;
+    if (y === 0) return marks.has(x) ? VFD.amber : VFD.amberDim;
+    const on = Math.ceil(Math.sqrt(level[x] / max) * (HEAT_ROWS - 1));
+    return HEAT_ROWS - y <= on ? VFD.lit : VFD.dim;
+  });
+}
+const stripTime = (e) => Math.min(1, Math.max(0, (e.clientX - heat.getBoundingClientRect().left) / heat.clientWidth)) * state.vod.duration;
+$("strip").addEventListener("click", (e) => { if (state.ready) state.player.seekTo(stripTime(e), true); });
+$("strip").addEventListener("mousemove", (e) => {
+  if (!state.vod) return;
+  const s = stripTime(e), tip = $("tip");
+  const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
+  const n = state.minutes[Math.floor(s / 60)] || 0;
+  tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}`;
+  tip.style.left = Math.min(Math.max(e.clientX - heat.getBoundingClientRect().left, 140), heat.clientWidth - 140) + "px";
+  tip.hidden = false;
+});
+$("strip").addEventListener("mouseleave", () => ($("tip").hidden = true));
+
+// ---------- links, controls ----------
+function shareUrl(t, msg) {
+  const u = new URL(location.href);
+  u.search = "";
+  u.searchParams.set("v", state.vod.id);
+  u.searchParams.set("t", linkTime(t));
+  if (msg) u.searchParams.set("m", msg);
+  return u.toString();
+}
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); flash(done); } catch { prompt("Copy this link:", text); }
+}
+let flashTimer, flashing = false;
+function flash(text) {
+  flashing = true; $("status").textContent = text.toUpperCase();
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashing = false; status(); }, 2000);
+}
+function status() {
+  if (!state.vod || flashing) return;
+  const n = Math.ceil(state.vod.duration / PIECE) + 1;
+  const got = [...Array(n).keys()].filter(loaded).length;
+  $("status").textContent = `${state.vod.date} · ${state.vod.source === "kick" ? "TIMED BY KICK" : "TIMED FROM CHAT"} · CHAT ${got}/${n}`;
+}
+function setDelay(d) {
+  state.delay = d; state.last = null; resetHeat();
+  $("delay-read").textContent = `CHAT DELAY ${d >= 0 ? "+" : ""}${d}S`;
+}
+const playing = () => state.ready && state.player.getPlayerState() === 1;
+const toggle = () => state.ready && (playing() ? state.player.pauseVideo() : state.player.playVideo());
+const skip = (s) => state.ready && state.player.seekTo(Math.max(0, state.player.getCurrentTime() + s), true);
+$("back").innerHTML = icon("back") + "10"; $("fwd").innerHTML = "10" + icon("fwd");
+$("delay-down").innerHTML = icon("minus"); $("delay-up").innerHTML = icon("plus");
+$("copy").insertAdjacentHTML("afterbegin", icon("link"));
+$("back").onclick = () => skip(-10); $("fwd").onclick = () => skip(10); $("play").onclick = toggle;
+$("delay-down").onclick = () => setDelay(state.delay - 1); $("delay-up").onclick = () => setDelay(state.delay + 1);
+$("copy").onclick = () => state.ready && copy(shareUrl(state.player.getCurrentTime()), "Link copied");
+$("vod").onchange = () => open($("vod").value, 0, null);
+
+// The display: mode, counter, and the chapter (or the tape's title) on the dot matrix.
+const counter = new Matrix($("counter"), 3, "right"), title = new Matrix($("title"), 3);
+let shownMode = null;
+function drawDisplay(t) {
+  const ps = state.ready ? state.player.getPlayerState() : -1;
+  const mode = ps === 1 ? "play" : ps === 3 || ps === -1 ? "load" : "pause";
+  if (mode !== shownMode) {
+    shownMode = mode;
+    $("mode").innerHTML = icon(mode) + (mode === "play" ? "PLAY" : mode === "load" ? "LOAD" : "PAUSE");
+    $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
+  }
+  counter.set(fmt(t));
+  const ch = state.vod.chapters.filter(([c]) => c <= t).pop();
+  title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));
+}
+
+document.addEventListener("keydown", (e) => {
+  if (!state.ready || e.target.closest("select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+  const keys = {
+    " ": toggle, k: toggle, j: () => skip(-10), l: () => skip(10),
+    ArrowLeft: () => skip(-5), ArrowRight: () => skip(5),
+    "[": () => setDelay(state.delay - 1), "]": () => setDelay(state.delay + 1),
+    c: () => $("copy").click(),
+  };
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
+
+function resetHeat() {
+  if (!state.vod) return;
+  state.minutes = new Array(Math.ceil(state.vod.duration / 60)).fill(0);
+  for (const list of state.pieces.values()) if (Array.isArray(list)) addToHeat(list);
+}
+
+function open(id, t, msg) {
+  const vod = state.vods.find((v) => v.id === id);
+  if (!vod) { lines.textContent = ""; note("No start time for this video yet."); return; }
+  state.vod = vod; state.pieces = new Map(); state.last = null; state.focus = msg; state.loadGen++;
+  $("vod").value = id;
+  resetHeat();
+  history.replaceState(null, "", shareUrl(t || 0, msg));
+  if (state.player && state.ready) state.player.loadVideoById({ videoId: id, startSeconds: t || 0 });
+  else state.player = new YT.Player("player", {
+    videoId: id,
+    playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 },
+    events: { onReady: () => { state.ready = true; } },
+  });
+  piece(pieceOf(wallAt(t || 0))).finally(() => loadAll(state.loadGen));
+  status();
+}
+
+window.onYouTubeIframeAPIReady = async () => {
+  await loadStatic();
+  for (const v of state.vods) {
+    const o = document.createElement("option");
+    o.value = v.id; o.textContent = v.title;
+    $("vod").append(o);
+  }
+  const q = new URLSearchParams(location.search);
+  const msg = q.get("m");
+  let t = parseTime(q.get("t"));
+  const id = q.get("v") || state.vods[0].id;
+  if (t === null && msg) { state.vod = state.vods.find((v) => v.id === id); if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0])); }
+  setDelay(0);
+  open(id, t || 0, msg);
+  setInterval(tick, 250);
+};

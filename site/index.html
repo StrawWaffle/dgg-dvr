@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DGG DVR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
+<link rel="stylesheet" href="https://cdn.destiny.gg/emotes/emotes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <span id="brand">DGG DVR</span>
+  <label id="tape-label">TAPE
+    <select id="vod" aria-label="Stream"></select>
+  </label>
+</header>
+<main>
+  <section id="video">
+    <div id="player-wrap"><div id="player"></div></div>
+    <div id="deck">
+      <div id="display">
+        <div id="display-top">
+          <span id="mode" aria-live="polite"></span>
+          <div class="dots" id="counter-box"><canvas id="counter" aria-hidden="true"></canvas></div>
+          <div class="dots" id="title-box"><canvas id="title" aria-hidden="true"></canvas></div>
+        </div>
+        <div id="display-sub"><span id="status"></span><span id="delay-read"></span></div>
+        <div id="strip" title="Chat activity per minute. Click to jump.">
+          <canvas id="heat"></canvas>
+          <div id="tip" hidden></div>
+        </div>
+      </div>
+      <div id="keys-row">
+        <button type="button" id="back" title="Back 10 s (j)"></button>
+        <button type="button" id="play" title="Play or pause (space, k)"></button>
+        <button type="button" id="fwd" title="Forward 10 s (l)"></button>
+        <span class="sep"></span>
+        <span class="group-label">DELAY</span>
+        <button type="button" id="delay-down" title="Chat 1 s earlier ([)"></button>
+        <button type="button" id="delay-up" title="Chat 1 s later (])"></button>
+        <span class="sep"></span>
+        <button type="button" id="copy" title="Copy a link to this moment (c)"><span class="lbl">COPY LINK</span></button>
+      </div>
+    </div>
+  </section>
+  <section id="chat"><ol id="lines"></ol><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+</main>
+<script src="display.js"></script>
+<script src="app.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

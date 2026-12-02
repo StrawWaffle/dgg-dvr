@@ -1,0 +1,63 @@
+# DGG DVR
+
+Tests for a replacement of vyneer.me/vods: Destiny's streams with destiny.gg chat
+replayed beside them. Test build at https://strawwaffle.dev/dgg-dvr/ (noindex,
+not linked from strawwaffle.dev yet), published from `site/` by `.github/workflows/pages.yml`.
+
+## How it fits together
+
+- Video: OmniBased's YouTube uploads (channel `UClt_id2lCH-wIFjiMWSMCWA`),
+  full Kick VODs re-uploaded automatically, embedded with the YouTube player.
+- Chat: `vyneer.me/tools/logs?from=…&to=…` (CORS `*`), fetched by the page in
+  30-minute pieces.
+- Start times: `site/data/vods.json`, built ahead of time. No server needed;
+  a daily GitHub Action would run the two scripts below.
+
+## Scripts (`python -I scripts/<name>.py`)
+
+- `match.py [videos.tsv]`: OmniBased uploads (a TSV index of earlier uploads plus
+  the RSS feed) matched to Kick's VOD list by date and length (±3 s). Writes
+  `data/vods.json`.
+- `sync_check.py <id> [--around ISO]`: times a video from chat alone. Rare
+  words in its captions are matched to chat messages using the same word; the
+  gaps pile up at the start time plus chat's reaction lag. Also answers per hour
+  of video, to catch cuts and drift. Captions are read from `$CAPTIONS_DIR`.
+- `build_index.py [ids…]`: `site/data/vods.json` plus copies of destiny.gg's
+  `emotes.json` and `flairs.json` (their CORS only allows destiny.gg).
+
+`site/` is plain static files (no build step): GitHub Pages serves it as is. To try it
+locally any static server will do, e.g. `python -I -m http.server 8791 --bind 127.0.0.1`
+in `site/` (the YouTube player won't run from `file://`).
+
+Look: a tape deck after the DGG Radio card in Glorp's userscript: flat 1px lines,
+VT323 and Share Tech Mono, a dot-matrix display (`display.js`, the radio card's 5x7
+font) with the counter and the current chapter, the activity strip as dot columns
+(amber: playhead and chapter starts), pixel icons on a 12x12 grid.
+
+## Results (2 Dec 2026)
+
+- Kick's list covers only the last 23 VODs (back to 3 Nov); `?page=` is ignored.
+  13 of 17 OmniBased uploads in that window match a Kick VOD to the second.
+- Chat timing, checked against Kick: chat's echoes start 4–6 s after Kick's
+  start time and stay within ±5 s through all 9 hours. Searched blind across
+  two days, it lands on the same second.
+- Chat timing on 9 older videos (Jan–Oct): all found, 250–650x the noise.
+- Titles sometimes carry the upload date, not the stream date (17 Oct's
+  "catching up" video started 01:51 UTC on the 17th, the evening of the 16th
+  in the US). The search starts at noon UTC the day before.
+- OmniBased doesn't always upload the whole VOD: 17 Nov is cut by 861 s at the
+  start (chat found +864 s); 28 Nov loses pieces along the way (+6 s at the
+  start, +14 s by hour 4). Per-hour corrections (`fixes`) handle both.
+- No English captions yet for the newest uploads (1 Dec) and none for 19 Nov
+  "Blue Wave"; those need Kick or must wait for captions.
+- Page: chat follows the video, emotes through destiny.gg's own `emotes.css`
+  (sprite animations included), message links (`?v=…&m=<unix>-<nick>`) open
+  at the message and highlight it, activity strip with chapters, shortcuts.
+
+## Open
+
+- Time the rest of 2026 (about 260 videos, one chat fetch per 6 h of the
+  window, 2 s apart) and older years if OmniBased has them.
+- Ask vyneer about relying on `/tools/logs`.
+- Videos without captions and without a Kick match.
+- Later: links inside the replayed chat open in the player.
