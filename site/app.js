@@ -345,7 +345,7 @@ function status() {
     el.append(" ", b);
     if (!state.vod.start) return;
   } else {
-    el.textContent = `${state.vod.date} · ${state.vod.source === "kick" ? "TIMED BY KICK" : "TIMED FROM CHAT"}`;
+    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT" })[state.vod.source] || "TIMED FROM CHAT"}`;
   }
   const n = Math.ceil(state.vod.duration / PIECE) + 1;
   const got = [...Array(n).keys()].filter(loaded).length;

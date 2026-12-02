@@ -22,7 +22,8 @@ import sync_check
 # OmniBased also archives other channels; their titles carry their handle after the date.
 OTHER_CHANNELS = {"dariusirl", "hasanabi", "connorpoints", "faetheewell", "radiantsol"}
 LAG = 5  # chat's echoes start this many seconds after the frame (measured on Kick-timed VODs: +4, +6)
-STRONG = 20  # an hour's own answer counts as a correction from this strength up
+STRONG = 20
+OCR_LAG = 6  # the on-screen chat shows a message this long after it was sent (Kick-timed streams: 3-8 s, mostly 6)  # an hour's own answer counts as a correction from this strength up
 
 
 def chapters(video):
@@ -55,6 +56,7 @@ def main():
     vods = load_json(ROOT / "data" / "vods.json")
     timing_path = ROOT / "data" / "timing.json"
     timing = load_json(timing_path, {})
+    screen = load_json(ROOT / "data" / "ocr_timing.json", {})  # scripts/ocr_time.py, for videos with no captions
     every = "--all" in sys.argv
     wanted = {a for a in sys.argv[1:] if not a.startswith("--")}
     seen = {}
@@ -87,15 +89,27 @@ def main():
             start, source = kick, "kick"
         elif t and t["z"] >= 50:
             start, source = t["onset"] - LAG, "chat"
+        elif screen.get(vid, {}).get("start"):
+            start, source = int(screen[vid]["start"] + OCR_LAG), "screen"
         else:
             continue
         # Drift and cuts: each strong hour's own answer, as seconds to add at that point of the video.
         fixes = []
-        if t:
+        if source == "screen":
+            fixes = [[p["t"], int(p["start"] + OCR_LAG - start)] for p in screen[vid]["points"]]
+        elif t:
             base = t["onset"] - LAG - start
             fixes = [[h * 3600 + 1800, base + o] for h, o, z in t["hours"] if o is not None and z >= STRONG]
         out.append({"id": vid, "title": v["title"], "date": v["date"], "duration": v["duration"],
                     "start": start, "source": source, "fixes": fixes, "chapters": chapters(vid)})
+    # Re-uploads and parts of a stream: once timed, a video that lies inside a longer one (within
+    # 10 min at each end) is the same stream again. Keep the longest; on a tie Kick, then chat, then screen.
+    rank = {"kick": 0, "chat": 1, "screen": 2}
+    kept = []
+    for x in sorted(out, key=lambda x: (-x["duration"], rank[x["source"]])):
+        if not any(k["start"] - 600 <= x["start"] and x["start"] + x["duration"] <= k["start"] + k["duration"] + 600 for k in kept):
+            kept.append(x)
+    out = kept
     out.sort(key=lambda x: -x["start"])
     site = ROOT / "site" / "data"
     site.mkdir(parents=True, exist_ok=True)

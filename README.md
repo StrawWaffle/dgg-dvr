@@ -22,6 +22,14 @@ not linked from strawwaffle.dev yet), published from `site/` by `.github/workflo
   words in its captions are matched to chat messages using the same word; the
   gaps pile up at the start time plus chat's reaction lag. Also answers per hour
   of video, to catch cuts and drift. Captions are read from `$CAPTIONS_DIR`.
+- `ocr_time.py [ids… | --missing]`: for videos with no captions. Grabs three
+  1080p frames per video (`frames.py`: the MP4's index, then only the bytes of
+  the fragment holding each time, ~10 s a frame), reads them with Windows'
+  built-in OCR (`ocr.ps1`) and finds the on-screen destiny.gg chat lines in
+  vyneer.me's logs (`ocr_match.py`); the newest line on screen dates the frame.
+  On five Kick-timed streams it lands 3-8 s early (the overlay's delay), so the
+  index adds 6 s (`OCR_LAG`). Frames where chat isn't on screen (games, AFK)
+  give nothing. Results in `data/ocr_timing.json`.
 - `build_index.py [ids…]`: `site/data/vods.json` plus copies of destiny.gg's
   `emotes.json` and `flairs.json` (their CORS only allows destiny.gg).
 
