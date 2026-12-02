@@ -78,7 +78,19 @@ main { flex: 1; display: flex; min-height: 0; }
   background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
 }
 #keys-row button:hover { border-color: var(--hover-line); }
-#keys-row button:active { background: var(--surface); }
+#keys-row button:active, #keys-row button.hit { background: var(--vfd-dim); border-color: var(--vfd); color: var(--glass); }
+#keys-row button.hit svg path { fill: var(--glass); }
+.stepper { display: inline-flex; }
+#keys-row .stepper button { border-radius: 0; }
+#keys-row .stepper button:first-child { border-radius: 4px 0 0 4px; }
+#keys-row .stepper button:last-child { border-radius: 0 4px 4px 0; }
+#keys-row #delay-val {
+  min-width: 56px; border-left: 0; border-right: 0; background: var(--glass);
+  color: var(--vfd-dim); font: 22px/1 var(--display); padding: 0 8px;
+}
+#keys-row #delay-val.off { color: var(--amber); }
+#keys-row #delay-val.hit { background: var(--vfd-dim); color: var(--glass); }
+#delay-read { color: var(--amber); }
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }

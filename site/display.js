@@ -90,9 +90,10 @@ class Matrix {
     this.still = matchMedia("(prefers-reduced-motion: reduce)");
     new ResizeObserver(() => this.draw()).observe(canvas.parentElement);
   }
-  set(text) {
-    if (text === this.text) return;
-    this.text = text; this.off = 0;
+  set(text, lit = VFD.lit) {
+    if (text === this.text && lit === this.lit) return;
+    if (text !== this.text) this.off = 0;
+    this.text = text; this.lit = lit;
     this.cols = strip(text);
     this.draw();
   }
@@ -107,7 +108,7 @@ class Matrix {
     const lead = !long && this.align === "right" ? width - (this.cols.length - 1) : 0;
     paintDots(this.canvas, 7, this.pitch, (x, y) => {
       const i = long && !this.still.matches ? (x + this.off) % shown.length : x - lead;
-      return (shown[i] >> y) & 1 ? VFD.lit : VFD.dim;
+      return (shown[i] >> y) & 1 ? this.lit || VFD.lit : VFD.dim;
     });
     const run = long && !this.still.matches && !document.hidden;
     if (run && !this.timer) this.timer = setInterval(() => { this.off = (this.off + 1) % shown.length; this.draw(); }, 90);

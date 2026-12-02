@@ -262,6 +262,20 @@ async function tick() {
   drawHeat(t);
   drawDisplay(t);
   savePosition(t);
+  followUrl(t);
+}
+
+// The address bar follows playback (each whole second, replacing rather than adding history),
+// so a refresh or a copied address resumes here. A message link's m= stays until the
+// video moves on from where it opened.
+let urlSecond = -1, urlMsg = null, urlVod = null;
+function followUrl(t) {
+  if (urlVod !== state.vod) { urlVod = state.vod; urlMsg = state.focus; urlSecond = -1; }
+  const s = Math.floor(t);
+  if (s === urlSecond) return;
+  if (urlSecond >= 0) urlMsg = null; // it played on or was moved: the moment is the link now
+  urlSecond = s;
+  history.replaceState(null, "", shareUrl(s, urlMsg));
 }
 
 // Where each tape was left, in this browser only, for the shelf's reels and its resume links.
@@ -327,7 +341,7 @@ function shareUrl(t, msg) {
   return u.toString();
 }
 async function copy(text, done) {
-  try { await navigator.clipboard.writeText(text); flash(done); } catch { prompt("Copy this link:", text); }
+  try { await navigator.clipboard.writeText(text); flash(done); osd(done.toUpperCase()); } catch { prompt("Copy this link:", text); }
 }
 let flashTimer, flashing = false;
 function flash(text) {
@@ -347,16 +361,32 @@ function status() {
   } else {
     el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT" })[state.vod.source] || "TIMED FROM CHAT"}`;
   }
-  const n = Math.ceil(state.vod.duration / PIECE) + 1;
-  const got = [...Array(n).keys()].filter(loaded).length;
-  el.append(` · CHAT ${got}/${n}`);
 }
 const pad2 = (n) => String(n).padStart(2, "0");
 // Times shown in the zone picked on the guide (the browser's own when none is).
 const stamp = (u) => { const p = zoneParts(u, prefZone()); return `${p.y}-${pad2(p.m)}-${pad2(p.d)} ${pad2(p.h)}:${pad2(p.mi)}`; };
-function setDelay(d) {
+// Chat sync: a viewer's own offset, in whole seconds (positive = chat later). Remembered in
+// this browser, never put in links. Each change shows on the dot matrix for a moment.
+function setDelay(d, announce = true) {
   state.delay = d; state.last = null; resetHeat();
-  $("delay-read").textContent = `CHAT DELAY ${d >= 0 ? "+" : ""}${d}S`;
+  const s = `${d > 0 ? "+" : ""}${d}`;
+  $("delay-val").textContent = s + "s";
+  $("delay-val").classList.toggle("off", d !== 0);
+  $("delay-read").textContent = d ? `CHAT ${s}S` : "";
+  try { if (d) localStorage.setItem("dvr:delay", d); else localStorage.removeItem("dvr:delay"); } catch { /* fine */ }
+  if (announce) osd(d === 0 ? "CHAT IN SYNC" : `CHAT ${s}S · ${d > 0 ? "LATER" : "EARLIER"}`);
+}
+// The on-screen display: a short amber message over the chapter title, like a VCR's.
+let osdText = null, osdUntil = 0;
+function osd(text) {
+  osdText = text; osdUntil = Date.now() + 1500;
+  if (state.vod) drawDisplay(state.ready ? state.player.getCurrentTime() || 0 : 0);
+}
+// A key lights up when it's pressed, by mouse or keyboard.
+function press(id) {
+  const b = $(id);
+  b.classList.add("hit");
+  clearTimeout(b._hit); b._hit = setTimeout(() => b.classList.remove("hit"), 160);
 }
 const playing = () => state.ready && state.player.getPlayerState() === 1;
 const toggle = () => state.ready && (playing() ? state.player.pauseVideo() : state.player.playVideo());
@@ -365,7 +395,10 @@ $("back").innerHTML = icon("back") + "10"; $("fwd").innerHTML = "10" + icon("fwd
 $("delay-down").innerHTML = icon("minus"); $("delay-up").innerHTML = icon("plus");
 $("copy").insertAdjacentHTML("afterbegin", icon("link"));
 $("back").onclick = () => skip(-10); $("fwd").onclick = () => skip(10); $("play").onclick = toggle;
-$("delay-down").onclick = () => setDelay(state.delay - 1); $("delay-up").onclick = () => setDelay(state.delay + 1);
+const earlier = () => { press("delay-down"); setDelay(state.delay - 1); };
+const later = () => { press("delay-up"); setDelay(state.delay + 1); };
+const inSync = () => { press("delay-val"); setDelay(0); };
+$("delay-down").onclick = earlier; $("delay-up").onclick = later; $("delay-val").onclick = inSync;
 $("copy").onclick = () => state.ready && copy(shareUrl(state.player.getCurrentTime()), "Link copied");
 $("vod").onchange = () => open($("vod").value, 0, null);
 
@@ -399,16 +432,18 @@ function drawDisplay(t) {
   counter.set(fmt(t));
   syncChapter(t);
   const ch = state.vod.chapters.filter(([c]) => c <= t).pop();
-  title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));
+  if (Date.now() < osdUntil) title.set(osdText, VFD.amber);
+  else title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));
 }
 
 document.addEventListener("keydown", (e) => {
   if (!state.ready || e.target.closest("select") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
   const keys = {
-    " ": toggle, k: toggle, j: () => skip(-10), l: () => skip(10),
+    " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
+    j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
     ArrowLeft: () => skip(-5), ArrowRight: () => skip(5),
-    "[": () => setDelay(state.delay - 1), "]": () => setDelay(state.delay + 1),
+    "[": earlier, "]": later, "\\": inSync,
     c: () => $("copy").click(),
   };
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
@@ -541,7 +576,9 @@ window.onYouTubeIframeAPIReady = async () => {
     state.vod = state.vods.find((v) => v.id === id) || (start && { start, fixes: [] });
     if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0]));
   }
-  setDelay(0);
+  let saved = 0;
+  try { saved = parseInt(localStorage.getItem("dvr:delay"), 10) || 0; } catch { /* fine */ }
+  setDelay(saved, false);
   open(id, t || 0, msg, start);
   setInterval(tick, 250);
 };
