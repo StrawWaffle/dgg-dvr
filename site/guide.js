@@ -205,9 +205,13 @@ guide.addEventListener("mousemove", (e) => {
   const el = e.target.closest(".blk");
   if (!el) { tip.hidden = true; return; }
   tip.textContent = ""; tip.append(tipText(el._b)); tip.hidden = false;
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.min(e.clientX + 12, innerWidth - w - 8) + "px";
-  tip.style.top = (e.clientY + 16 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 16) + "px";
+  // Measure at the top-left, where it has its full width, then keep it inside the window.
+  tip.style.left = "0px"; tip.style.top = "0px";
+  const w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  const x = e.clientX + 12 + w + 8 > vw ? e.clientX - w - 12 : e.clientX + 12;
+  const y = e.clientY + 16 + h + 8 > vh ? e.clientY - h - 10 : e.clientY + 16;
+  tip.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(y, vh - h - 8)) + "px";
 });
 guide.addEventListener("mouseleave", () => (tip.hidden = true));
 guide.addEventListener("click", (e) => {
