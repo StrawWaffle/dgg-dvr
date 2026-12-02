@@ -77,6 +77,16 @@ main { flex: 1; display: flex; min-height: 0; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
 .group-label { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
 
+/* Credits under the deck. */
+#credits { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 2px 8px; }
+#credits h2 { margin: 0 0 4px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+#credits ul { list-style: none; margin: 0 0 6px; padding: 0; }
+#credits li { margin: 0 0 2px; }
+#credits b { color: var(--text); font-weight: 400; margin-right: 4px; }
+#credits p { margin: 0; }
+#credits a { color: var(--vfd-dim); }
+#credits a:hover { color: var(--vfd); }
+
 /* Chat: as close to destiny.gg's own as plain CSS gets. */
 #chat {
   width: 380px; flex: none; border-left: 1px solid var(--line); background: var(--surface);
@@ -107,7 +117,7 @@ main { flex: 1; display: flex; min-height: 0; }
   main { flex-direction: column; overflow-y: auto; }
   #video { padding: 0; overflow: visible; }
   #player-wrap { max-height: none; border: 0; }
-  #deck { margin: 0 8px; }
+  #deck, #credits { margin: 0 8px; }
   #counter-box { width: 126px; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
