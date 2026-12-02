@@ -297,8 +297,8 @@ function drawHeat(t) {
   for (const [c] of state.vod.chapters) marks.add(Math.floor(c / per));
   const head = Math.floor(t / per);
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
-    if (x === head) return VFD.amber;
-    if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white, so amber means only "you are here"
+    if (x === head) return VFD.head; // the playhead: red, the one dot that moves
+    if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white; the playhead is red
     const on = Math.ceil(Math.sqrt(level[x] / max) * (HEAT_ROWS - 1));
     return HEAT_ROWS - y <= on ? VFD.lit : VFD.dim;
   });

@@ -31,7 +31,7 @@ const GLYPH_MISSING = "00000111111000110001100011111100000";
 const FONT_ALIAS = { "–": "-", "—": "-", "−": "-", "‘": "'", "’": "'", "‚": ",", "“": '"', "”": '"',
   "…": "...", "×": "X", "•": "·", "ß": "SS", "Æ": "AE", "Œ": "OE", "Ø": "O", "Ł": "L" };
 
-const VFD = { lit: "#6ef2c9", dim: "#10241f", amber: "#ffc53d", amberDim: "#2a2210", mark: "#e6e8eb", markDim: "#1d1f22" };
+const VFD = { lit: "#6ef2c9", dim: "#10241f", amber: "#ffc53d", amberDim: "#2a2210", mark: "#e6e8eb", markDim: "#1d1f22", head: "#ff4d4d" };
 
 /** Text as the display can show it: capitals, accents dropped, look-alike punctuation swapped. */
 function displayText(s) {
