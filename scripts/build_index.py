@@ -27,6 +27,9 @@ OCR_LAG = 6  # the on-screen chat shows a message this long after it was sent (K
 
 
 SHEET = load_json(ROOT / "data" / "lwod.json", {})  # scripts/lwod_sheet.py
+# What was published last time: chapters taken from caption files that a later run may not have
+# (the updater container has no copy of the older captions) stay as they were.
+PREVIOUS = {v["id"]: v["chapters"] for v in load_json(ROOT / "site" / "data" / "vods.json", [])}
 
 
 def chapters(video):
@@ -54,7 +57,7 @@ def chapters(video):
         m = re.match(r"(?:(\d+):)?(\d+):(\d\d)\s+(.+)", line.strip())
         if m:
             out.append([int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3]), m[4]])
-    return out
+    return out or PREVIOUS.get(video, [])
 
 
 def main():

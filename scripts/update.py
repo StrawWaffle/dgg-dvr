@@ -180,7 +180,7 @@ def main():
     script("lwod_sheet.py")
     script("embeds.py")
     script("build_index.py")
-    publish(push)
+    step("publish", publish, push)
     log("update done")
 
 

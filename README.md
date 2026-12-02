@@ -42,6 +42,29 @@ VT323 and Share Tech Mono, a dot-matrix display (`display.js`, the radio card's 
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 
+## Keeping it up to date (`docker/`)
+
+A container on the home server, as its own stack beside dgg-archive (on the
+`dgg-archive_default` network, reaching its API at `http://api:8000`). It runs
+`scripts/update.py` every 6 hours, and after dgg-archive's live-recorder posts
+`stream.offline` to `http://dvr:8080/event` (set `LIVE_WEBHOOK_URLS` to that), every
+30 minutes for 12 hours until the new upload is in. Each update:
+
+- adds new OmniBased uploads from the channel feed;
+- takes start times from the archive's `/streams` (exact sessions come from Kick's VOD
+  list and destiny.gg's live feed; sessions known only from chat's "Destiny is live"
+  broadcast narrow chat timing, which reads the archive's `/messages`);
+- reads chapters from the LWOD sheet itself (`scripts/lwod_sheet.py`, the public
+  .xlsx export of each month, no account), the newest two months every time;
+- reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
+- rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
+  StrawWaffle; Pages then publishes it.
+
+Setup: `cd docker`, copy `.env.example` to `.env` and put in a fine-grained
+StrawWaffle token (dgg-dvr only, Contents read/write), then `docker compose up -d`.
+`GET /health` reports the last run; `POST /run` runs one now. `DVR_PUSH=0` is a dry run.
+The site's own chat replay still reads vyneer.me.
+
 ## Results (2 Dec 2026)
 
 - Kick's list covers only the last 23 VODs (back to 3 Nov); `?page=` is ignored.

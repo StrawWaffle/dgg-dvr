@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir "yt-dlp[default]==2026.8.19"
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && useradd -m -u 1000 dvr && mkdir /repo && chown dvr /repo
 USER dvr
+# The volume may be owned by another uid (a bind mount, a restored backup): trust it.
+RUN git config --global --add safe.directory /repo
 ENV PYTHONUNBUFFERED=1 CAPTIONS_DIR=/repo/data/captions PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["/entrypoint.sh"]
