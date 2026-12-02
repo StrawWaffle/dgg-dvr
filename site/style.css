@@ -152,6 +152,95 @@ main { flex: 1; display: flex; min-height: 0; }
 @keyframes dvr-greyout { 0%, 75% { filter: grayscale(0); } 100% { filter: grayscale(1); } }
 @media (prefers-reduced-motion: reduce) { #lines .chat-combo, #lines .chat-combo i { animation: none !important; } }
 #lines .note { color: var(--muted); font-family: var(--mono); }
+/* The side panel's tabs, and the chapter list. */
+#side-tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
+#side-tabs[hidden], #lines[hidden], #chap-list[hidden] { display: none; }
+#side-tabs button {
+  flex: 1; height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); font: 13px var(--mono); letter-spacing: .06em; cursor: pointer;
+}
+#side-tabs button:hover { color: var(--text); }
+#side-tabs button[aria-selected="true"] { color: var(--vfd); border-bottom-color: var(--vfd); }
+#chap-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; font-size: 13px; }
+#chap-list button {
+  display: grid; grid-template-columns: 58px 8px 1fr; gap: 8px; align-items: start; width: 100%;
+  padding: 5px 10px; background: none; border: 0; text-align: left; color: var(--text); font: inherit; cursor: pointer;
+}
+#chap-list button:hover { background: #1f2d29; }
+#chap-list .t { color: var(--vfd-dim); text-align: right; font-variant-numeric: tabular-nums; }
+#chap-list i { width: 8px; height: 8px; margin-top: 6px; }
+#chap-list .body { min-width: 0; }
+#chap-list .k { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+#chap-list .x { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+#chap-list li.now button { background: #1f2d29; box-shadow: inset 2px 0 var(--vfd); }
+#chap-list li.now .t { color: var(--vfd); }
+#chap-list li.skip .x, #chap-list li.skip .t { opacity: .45; }
+#chap-list li.skip .k::after { content: " · SKIPPED"; color: var(--amber); }
+
+/* Skip menu. */
+.skip-wrap { position: relative; display: inline-flex; }
+#keys-row #skip.on { color: var(--amber); border-color: #6b5a24; }
+#skip-menu {
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; width: 300px; padding: 10px 12px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
+}
+#skip-menu[hidden] { display: none; }
+#skip-menu .h { margin: 0 0 8px; color: var(--vfd); letter-spacing: .06em; }
+#skip-menu .presets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+#skip-menu .presets button {
+  height: 24px; padding: 0 8px; background: var(--raised); color: var(--muted); border: 1px solid var(--line-strong);
+  border-radius: 3px; font: 11px var(--mono); cursor: pointer;
+}
+#skip-menu .presets button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
+#skip-menu .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+#skip-menu label { display: flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
+#skip-menu label input { margin: 0; accent-color: var(--amber); }
+#skip-menu label i { width: 9px; height: 9px; }
+#skip-menu .note { margin: 8px 0 0; color: var(--muted); line-height: 1.4; }
+
+/* A note over the bottom of the player (what was skipped, and a way back). */
+#toast {
+  position: absolute; left: 12px; bottom: 60px; z-index: 3; max-width: calc(100% - 24px);
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px;
+  background: var(--glass); color: var(--text); border: 1px solid #6b5a24; border-left: 3px solid var(--amber);
+  border-radius: 4px; font-size: 13px;
+}
+#toast[hidden] { display: none; }
+#toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#toast button {
+  flex: none; height: 26px; padding: 0 10px; background: var(--amber); color: var(--glass); border: 0;
+  border-radius: 3px; font: 12px var(--mono); cursor: pointer;
+}
+#toast button.x { background: none; color: var(--muted); padding: 0 4px; font-size: 18px; }
+#toast button.x:hover { color: var(--text); }
+
+/* The end card: recent streams over YouTube's own end screen. */
+#endcard {
+  position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding: 14px 16px;
+  background: rgba(6, 9, 8, .96); display: flex; flex-direction: column; gap: 10px;
+}
+#endcard[hidden] { display: none; }
+#endcard .head { display: flex; justify-content: space-between; align-items: center; color: var(--vfd); font: 26px/1 var(--display); letter-spacing: .04em; }
+#endcard .keys { display: flex; gap: 6px; }
+#endcard .keys button {
+  height: 28px; padding: 0 10px; background: var(--raised); color: var(--text); border: 1px solid var(--line-strong);
+  border-radius: 4px; font: 12px var(--mono); cursor: pointer;
+}
+#endcard .keys button:hover { border-color: var(--vfd); }
+#endcard .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#endcard .card { display: block; min-width: 0; color: var(--text); text-decoration: none; }
+#endcard .card .th { position: relative; display: block; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); overflow: hidden; }
+#endcard .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#endcard .card .len { position: absolute; right: 4px; bottom: 4px; padding: 1px 4px; background: var(--glass); color: var(--vfd); font: 16px/1 var(--display); }
+#endcard .card .meta { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+#endcard .card.next .meta { color: var(--amber); }
+#endcard .card.next .th { border-color: var(--amber); }
+#endcard .card .ti { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#endcard .card:hover .th { border-color: var(--vfd); }
+#endcard .card:hover .ti { color: var(--vfd); }
+#endcard .more { align-self: flex-end; color: var(--vfd-dim); font-size: 12px; text-decoration: none; }
+#endcard .more:hover { color: var(--vfd); }
+
 #resume {
   position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
   background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong);
@@ -168,6 +257,10 @@ main { flex: 1; display: flex; min-height: 0; }
   #status { white-space: normal; }
   #mode { width: 60px; }
   #chat { width: auto; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
+  #endcard .cards { grid-template-columns: repeat(2, 1fr); }
+  #endcard .card:nth-child(n+5) { display: none; }
+  #toast { bottom: 48px; left: 8px; max-width: calc(100% - 16px); }
+  #skip-menu { right: auto; left: 0; }
 }
 
 /* Paste a link: header form on both pages. */

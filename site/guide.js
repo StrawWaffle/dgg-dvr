@@ -4,18 +4,6 @@
 // Clock view: one row per day in the viewer's time zone, 00:00 to 24:00, with what chat
 // watched in between (mitchdev.net). Stream view: one row per stream, from its start.
 
-const KINDS = [
-  ["Watching", "#5f9ea0", /^(watching|ipad|meme|media)/i],
-  ["Links", "#c8794a", /^(clicking links|links|r\/lsf|reddit)/i],
-  ["Talking", "#6fbf8e", /^(talking w|convo w|call-ins|call ins)/i],
-  ["Event", "#d9b44a", /^(events?|debate)/i],
-  ["Gaming", "#8fb34a", /^"?gaming/i],
-  ["Reading", "#9a86c8", /^(research|reading)/i],
-  ["Slop", "#c46a8c", /slop/i],
-  ["Chatting", "#8a9098", /^(chatting|tangent|\?\?\?)/i],
-  ["AFK", "#4a4e55", /^afk/i],
-  ["Other", "#b0a57f", /./],
-];
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
 const $ = (id) => document.getElementById(id);
@@ -39,10 +27,6 @@ const dayLabel = (p) => `${DAY[p.dow]} ${pad(p.m)}/${pad(p.d)}`;
 const linkTime = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + "h" : "") + (h || m ? m + "m" : "") + (s % 60) + "s"; };
 const watchUrl = (id, t) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
 const cleanTitle = (t) => t.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, "") || t;
-const kindOf = (label) => {
-  const p = (label.match(/^([^:]{1,30}):/) || [, ""])[1].trim();
-  return KINDS.findIndex((k) => k[2].test(p));
-};
 
 // A stream as segments [start, end) in seconds of video, each with its kind and text.
 function segments(v) {

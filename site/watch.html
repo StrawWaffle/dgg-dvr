@@ -21,7 +21,7 @@
 </header>
 <main>
   <section id="video">
-    <div id="player-wrap"><div id="player"></div></div>
+    <div id="player-wrap"><div id="player"></div><div id="toast" role="status" hidden></div><div id="endcard" hidden></div></div>
     <div id="deck">
       <div id="display">
         <div id="display-top">
@@ -52,6 +52,7 @@
         <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←)" hidden></button>
         <select id="chapters" aria-label="Jump to a chapter" title="Jump to a chapter" hidden></select>
         <button type="button" id="ch-next" title="Next chapter (Shift+→)" hidden></button>
+        <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Kinds of chapter to skip while playing"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
       </div>
     </div>
     <footer id="credits">
@@ -66,7 +67,7 @@
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
     </footer>
   </section>
-  <section id="chat"><ol id="lines"></ol><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <section id="chat"><div id="side-tabs" role="tablist" hidden><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
 </main>
 <dialog id="when" aria-labelledby="when-h">
   <form id="when-form" method="dialog">
@@ -81,6 +82,7 @@
 <script src="link.js"></script>
 <script src="display.js"></script>
 <script src="app.js"></script>
+<script src="chapters.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>

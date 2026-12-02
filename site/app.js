@@ -220,7 +220,7 @@ function append(msgs, reset) {
   if (pinned) while (lines.children.length > KEEP) lines.firstElementChild.remove();
   if (pinned) lines.scrollTop = lines.scrollHeight;
   const hl = state.focus && lines.querySelector("li.hl");
-  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = false; }
+  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = lines.hidden; }
 }
 
 const lines = $("lines");
@@ -261,6 +261,7 @@ async function tick() {
   }
   drawHeat(t);
   drawDisplay(t);
+  chapterTick(t);
   savePosition(t);
   followUrl(t);
 }
@@ -310,21 +311,23 @@ function drawHeat(t) {
   const max = Math.max(1, ...level);
   for (const [c] of state.vod.chapters) marks.add(Math.floor(c / per));
   const head = Math.floor(t / per);
+  const skipped = state.vod.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i >= 0 && isSkipped(i); }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
     if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white; the playhead is red
     const on = Math.ceil(Math.sqrt(level[x] / max) * (HEAT_ROWS - 1));
-    return HEAT_ROWS - y <= on ? VFD.lit : VFD.dim;
+    return HEAT_ROWS - y <= on ? (skipped[x] ? VFD.skip : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });
 }
 const stripTime = (e) => Math.min(1, Math.max(0, (e.clientX - heat.getBoundingClientRect().left) / heat.clientWidth)) * state.vod.duration;
-$("strip").addEventListener("click", (e) => { if (state.ready) state.player.seekTo(stripTime(e), true); });
+$("strip").addEventListener("click", (e) => { if (state.ready) state.player.seekTo(snapTime(stripTime(e)), true); });
 $("strip").addEventListener("mousemove", (e) => {
   if (!state.vod) return;
   const s = stripTime(e), tip = $("tip");
   const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
   const n = state.minutes[Math.floor(s / 60)] || 0;
-  tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}`;
+  const i = chapterAt(s);
+  tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : ""}`;
   tip.style.left = Math.min(Math.max(e.clientX - heat.getBoundingClientRect().left, 140), heat.clientWidth - 140) + "px";
   tip.hidden = false;
 });
@@ -452,7 +455,7 @@ function drawDisplay(t) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (!state.ready || e.target.closest("select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!state.ready || e.target.closest("select, input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
   const keys = {
     " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
@@ -492,6 +495,7 @@ function open(id, t, msg, start) {
   state.vod = vod; state.focus = msg; state.pieces = new Map(); state.last = null;
   $("vod").value = id;
   fillChapters();
+  chaptersOpened();
   resetHeat();
   history.replaceState(null, "", shareUrl(t || 0, msg));
   const ready = () => { state.ready = true; if (vod.custom) fillPasted(t); };
@@ -501,6 +505,7 @@ function open(id, t, msg, start) {
     playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 },
     events: {
       onReady: ready,
+      onStateChange: (e) => onPlayerState(e.data),
       onError: (e) => { lines.textContent = ""; note(`YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`); },
     },
   });
