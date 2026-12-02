@@ -6,31 +6,41 @@
 <meta name="robots" content="noindex">
 <title>DGG DVR</title>
 <script>
-  // Old links (/dgg-dvr/?v=…) open the player, as they did before the shelf existed.
+  // Old links (/dgg-dvr/?v=…) open the player, as they did before the guide existed.
   if (/[?&](v|m)=/.test(location.search)) location.replace("watch.html" + location.search);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Share+Tech+Mono&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="shelf.css">
+<link rel="stylesheet" href="guide.css">
 </head>
-<body class="shelf-page">
+<body class="guide-page">
 <header id="bar">
   <a id="brand" href="./">DGG DVR</a>
-  <input id="search" type="search" placeholder="Search titles and chapters" aria-label="Search titles and chapters" autocomplete="off">
+  <div class="seg" role="group" aria-label="Timeline">
+    <button type="button" id="view-clock" title="Each row is a day in your time zone">24 H CLOCK</button>
+    <button type="button" id="view-stream" title="Each row is a stream, from its start">STREAM TIME</button>
+  </div>
+  <button type="button" id="embeds" class="toggle" title="Between streams, the embed most of chat was watching (from mitchdev.net)">EMBEDS</button>
+  <input id="search" type="search" placeholder="Search chapters and titles" aria-label="Search chapters and titles" autocomplete="off">
   <span id="count"></span>
 </header>
-<main id="shelf"></main>
-<footer id="credits" class="shelf-credits">
+<div id="legend" role="group" aria-label="Show one kind of segment"></div>
+<div id="ruler"><div></div><div id="ticks"></div></div>
+<main id="guide" tabindex="-1"></main>
+<div id="gtip" hidden></div>
+<footer id="credits" class="guide-credits">
   <h2>CREDITS</h2>
   <ul>
     <li><b>Chat logs</b> <a href="https://vyneer.me/" rel="noopener">vyneer.me</a> by vyneer, who keeps destiny.gg's chat logged and lets this page read it. Thank you.</li>
+    <li><b>Breakdown</b> Last Week on Destiny's community timestamps, via vyneer.me and OmniBased's descriptions.</li>
+    <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube.</li>
+    <li><b>Embeds</b> <a href="https://mitchdev.net/dgg/embeds/" rel="noopener">mitchdev.net</a>'s record of what chat watched.</li>
     <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
-    <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
     <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
   </ul>
   <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
 </footer>
-<script src="shelf.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>

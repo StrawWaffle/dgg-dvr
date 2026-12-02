@@ -24,6 +24,19 @@ STRONG = 20  # an hour's own answer counts as a correction from this strength up
 
 
 def chapters(video):
+    """The LWOD breakdown: vyneer.me's copy of the sheet when it has this video, else
+    the chapters OmniBased writes into the description (from the same sheet)."""
+    try:
+        rows = json.loads(get(f"https://vyneer.me/tools/lwod?v={video}", pace=3))
+    except Exception:
+        rows = []
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        subject, topic = (r.get("subject") or "").strip(), (r.get("topic") or "").strip()
+        if "time" in r and (subject or topic):
+            out.append([int(r["time"]), f"{subject}: {topic}" if subject and topic else subject or topic])
+    if out:
+        return sorted(out)
     p = sync_check.CAPTIONS / f"{video}.en.json"
     if not p.exists():
         p = sync_check.CAPTIONS / f"{video}.en.missing.json"
