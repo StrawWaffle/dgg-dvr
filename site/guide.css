@@ -47,6 +47,11 @@ body.guide-page { display: block; min-height: 100%; --label: 132px; --row: 19px;
 .month { color: var(--vfd); font: 20px/1 var(--display); letter-spacing: .04em; padding: 10px 0 4px; border-bottom: 1px solid var(--line); }
 .row { display: grid; grid-template-columns: var(--label) 1fr; height: var(--row); border-bottom: 1px solid var(--line); }
 .row.sel { box-shadow: inset 0 0 0 1px var(--vfd); position: relative; z-index: 1; }
+/* The row under the pointer: the whole day (or stream) lights up. */
+.row:hover { background-color: #1f2d29; box-shadow: inset 0 1px #3f8f78, inset 0 -1px #3f8f78; }
+.row:hover .who .d { color: var(--text); }
+.row:hover .who .t { color: var(--text); }
+.row.sel:hover { box-shadow: inset 0 0 0 1px var(--vfd); }
 .row.off .who { opacity: .45; }
 .who { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 8px; font-size: 12px; white-space: nowrap; overflow: hidden; }
 .who .d { color: var(--vfd); flex: none; }

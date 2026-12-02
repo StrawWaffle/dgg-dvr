@@ -16,6 +16,13 @@
   --mono: "Share Tech Mono", ui-monospace, "Cascadia Mono", monospace;
 }
 * { box-sizing: border-box; }
+/* Thin, dark scrollbars everywhere (the player's columns and the guide scroll on their own). */
+* { scrollbar-width: thin; scrollbar-color: #3a3d42 transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #3a3d42; border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #5c626a; }
+::-webkit-scrollbar-corner { background: transparent; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
