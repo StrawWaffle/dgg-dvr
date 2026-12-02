@@ -1,3 +1,4 @@
 data/cache/
 data/captions/
 __pycache__/
+site/config.js

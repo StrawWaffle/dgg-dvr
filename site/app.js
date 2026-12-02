@@ -338,7 +338,7 @@ function status() {
   if (!state.vod || flashing) return;
   const el = $("status");
   if (state.vod.custom) {
-    el.textContent = state.vod.start ? `STARTED ${stamp(state.vod.start)} · SET BY HAND` : "WAITING FOR A START TIME";
+    el.textContent = state.vod.start ? `STARTED ${stamp(state.vod.start)} · ${state.vod.startFrom === "youtube" ? "FROM YOUTUBE" : "SET BY HAND"}` : "WAITING FOR A START TIME";
     const b = document.createElement("button");
     b.type = "button"; b.className = "change"; b.textContent = state.vod.start ? "CHANGE" : "SET";
     b.onclick = askStart;
@@ -467,7 +467,31 @@ function fillPasted(t) {
   vod.duration = Math.floor(d); vod.title = data.title || vod.id; vod.author = data.author || "";
   const o = $("vod").querySelector(`option[value="${vod.id}"]`);
   if (o) o.textContent = `Pasted: ${vod.title}`;
-  if (vod.start) beginChat(t); else { resetHeat(); askStart(); }
+  if (vod.start) { beginChat(t); return; }
+  resetHeat();
+  lookupStart(vod).then((start) => {
+    if (state.vod !== vod) return;
+    if (!start) { askStart(); return; }
+    vod.start = start; vod.startFrom = "youtube";
+    history.replaceState(null, "", shareUrl(state.player.getCurrentTime() || t || 0, state.focus));
+    beginChat(state.player.getCurrentTime() || t || 0);
+  });
+}
+
+// When a pasted YouTube livestream went live, from the YouTube Data API (key restricted to this
+// site, written in at deploy). Remembered per browser; shared links carry it as &start= anyway.
+async function lookupStart(vod) {
+  const key = `dvr:yt:${vod.id}`;
+  try { const hit = JSON.parse(localStorage.getItem(key) || "null"); if (hit) return hit.start; } catch { /* no storage */ }
+  if (!window.DVR_YT_KEY) return null;
+  try {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(vod.id)}&key=${window.DVR_YT_KEY}`);
+    if (!r.ok) return null; // quota used up or blocked: the viewer types it instead
+    const live = (await r.json()).items?.[0]?.liveStreamingDetails;
+    const start = live && live.actualStartTime ? Math.floor(Date.parse(live.actualStartTime) / 1000) : null;
+    if (start) try { localStorage.setItem(key, JSON.stringify({ start })); } catch { /* fine */ }
+    return start;
+  } catch { return null; }
 }
 
 // Asks when the pasted stream went live, in the viewer's time zone.
@@ -491,6 +515,7 @@ $("when-form").addEventListener("submit", (e) => {
   if (!m) return;
   $("when").close();
   state.vod.start = zoneTime(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] || 0), prefZone()); // read in the chosen zone
+  state.vod.startFrom = "hand";
   const t = state.ready ? state.player.getCurrentTime() : 0;
   history.replaceState(null, "", shareUrl(t, null));
   beginChat(t);

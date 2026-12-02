@@ -22,6 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The YouTube Data API key (an Actions variable, restricted to strawwaffle.dev) goes into
+      # the page at deploy time only, so it is never in the repo.
+      - name: Write config.js
+        env:
+          YT_API_KEY: ${{ vars.YT_API_KEY }}
+        run: printf 'window.DVR_YT_KEY = "%s";
+' "$YT_API_KEY" > site/config.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
