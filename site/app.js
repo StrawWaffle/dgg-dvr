@@ -454,6 +454,21 @@ function drawDisplay(t) {
   else title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));
 }
 
+// Full screen: the player, the deck and chat together, so the keys below keep working
+// (YouTube's own full screen takes only its frame).
+function fullScreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.querySelector("main").requestFullscreen().catch(() => {});
+}
+$("full").innerHTML = icon("full");
+$("full").onclick = fullScreen;
+// Keys stay with the page. A click in the video moves focus into YouTube's frame, where neither
+// these keys nor YouTube's speed keys reach (the embed has none), so focus comes straight back.
+window.addEventListener("blur", () => setTimeout(() => {
+  const a = document.activeElement;
+  if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) a.blur();
+}, 0));
+
 document.addEventListener("keydown", (e) => {
   if (!state.ready || e.target.closest("select, input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
@@ -464,6 +479,8 @@ document.addEventListener("keydown", (e) => {
     ">": () => stepRate(1), "<": () => stepRate(-1),
     "[": earlier, "]": later, "\\": inSync,
     c: () => $("copy").click(),
+    f: () => { press("full"); fullScreen(); },
+    m: () => { if (state.player.isMuted()) { state.player.unMute(); osd("SOUND ON"); } else { state.player.mute(); osd("MUTED"); } },
   };
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
 });
