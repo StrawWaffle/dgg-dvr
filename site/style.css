@@ -426,6 +426,16 @@ body.resizing iframe { pointer-events: none; }
 #clip-status:empty { display: none; }
 #clip-video { width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); }
 #clip-panel .fine { font-size: 11px; }
+#keys-row #clip-panel button.mine { justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--vfd); letter-spacing: .06em; }
+#clip-uploads { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+#clip-uploads .up { display: flex; gap: 8px; align-items: flex-start; }
+#clip-uploads img { width: 64px; flex: none; border: 1px solid var(--line); }
+#clip-uploads .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 11px; }
+#clip-uploads .info a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#clip-uploads .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+#keys-row #clip-uploads .acts button { height: 22px; padding: 0 8px; font-size: 11px; }
+#keys-row #clip-uploads .acts button.warn { color: var(--amber); border-color: #6b5a24; }
+#clip-uploads .bad { color: var(--amber); }
 #clip-panel a { color: var(--vfd); }
 
 /* Kick: the quality key and its menu. */

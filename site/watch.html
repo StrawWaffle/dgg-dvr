@@ -67,7 +67,7 @@
               </div>
               <p id="clip-len"></p>
               <div class="row"><label>QUALITY <select id="clip-q"></select></label>
-                <label class="tick" title="Encode the picture again so the clip starts exactly at IN (slower). Unticked, it starts at the key frame at or before IN, a few seconds early at most, and is made much faster"><input type="checkbox" id="clip-exact"> EXACT</label></div>
+                <label class="tick" title="Unticked (fast, full quality): the video is copied as it is, and the file tells players to start at IN, as ffmpeg's own cuts do. Browsers and Apple's players follow that; some other players show a few seconds before IN first. Ticked: the picture is encoded again so the file itself starts at IN, for any player (slower, about real time, and slightly softer)"><input type="checkbox" id="clip-encode"> MAX COMPATIBILITY</label></div>
               <button type="button" id="clip-make" class="go">MAKE CLIP</button>
               <p id="clip-status" aria-live="polite"></p>
               <div id="clip-result" hidden>
@@ -76,8 +76,10 @@
                 <div class="row"><select id="clip-host" aria-label="Upload to"></select><select id="clip-time" aria-label="Keep for" hidden></select><button type="button" id="clip-up" class="go">UPLOAD</button></div>
                 <p class="fine"><span id="clip-keep"></span> · <a id="clip-terms" target="_blank" rel="noopener noreferrer"></a></p>
                 <div class="row" id="clip-link" hidden><input id="clip-url" readonly aria-label="Clip link"><button type="button" id="clip-copy">COPY</button></div>
-                <p class="fine"><a id="clip-del" target="_blank" rel="noopener noreferrer" hidden>Delete link (keep it to take the clip down)</a></p>
+                <p class="fine"><a id="clip-del" target="_blank" rel="noopener noreferrer" hidden>Delete link (also kept in MY UPLOADS)</a></p>
               </div>
+              <button type="button" id="clip-mine" class="mine" aria-expanded="false" aria-controls="clip-uploads">▸ MY UPLOADS</button>
+              <div id="clip-uploads" hidden></div>
             </div></span>
           <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden></button>
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
