@@ -3,6 +3,13 @@
 import Shell from "../components/Shell.astro";
 ---
 <Shell>
+<!-- What the overview draws first, asked for beside the page's code instead of after it. -->
+<link slot="head" rel="preload" href="data/tapes.json" as="fetch" crossorigin>
+<link slot="head" rel="preload" href="data/thumbs.json" as="fetch" crossorigin>
+<link slot="head" rel="preload" href="data/embeds.json" as="fetch" crossorigin>
+<link slot="head" rel="preload" href="data/kick-vods.json" as="fetch" crossorigin>
+<link slot="head" rel="preconnect" href="https://i.ytimg.com">
+<link slot="head" rel="preconnect" href="https://web.kick.com">
 <script>
   import { startApp } from "../app";
   import * as guide from "../guide/guide";

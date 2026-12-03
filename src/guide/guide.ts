@@ -2,6 +2,7 @@
 // Boring mode (the default): every stream as a thumbnail, newest first.
 // Clock view: one row per day in the viewer's time zone, 00:00 to 24:00, with what chat
 // watched in between (mitchdev.net). Stream view: one row per stream, from its start.
+import { fromRow, type TapeRow } from "../lib/tapes";
 import { thumbHashToDataURL } from "thumbhash";
 import { $, pageZoom, store, stored } from "../ui/dom";
 import { go } from "../ui/nav";
@@ -87,7 +88,7 @@ const shortDate = (u: number) => { const p = zoneParts(u, state.tz); return `${p
 
 // A stream as segments [start, end) in seconds of video, each with its kind and text.
 // Worked out once per stream: with every year listed that is 30,000+ segments.
-const segsOf = new WeakMap<VodRecord, Seg[]>();
+let segsOf = new WeakMap<VodRecord, Seg[]>(); // made anew when the chapters arrive (withChapters)
 const lowTitle = new WeakMap<VodRecord, string>();
 function segments(v: VodRecord): Seg[] {
   let segs = segsOf.get(v);
@@ -293,6 +294,7 @@ function renderList(): number {
     grid.append(tile(v, hit, i));
   }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i]!.v.start, state.tz).y, () => true,
   (i) => watchUrl(items[i]!.v.id, items[i]!.hit ? items[i]!.hit!.a : 0));
+  eager = 0; // the shelves go on top, so their first pictures are on screen too
   if (!filtering) { chatWatchedRow(); continueRow(); } // each goes on top: continue watching first
   tileWidth();
   return items.length;
@@ -320,6 +322,17 @@ function placeholder(th: Element, key: string | null) {
 }
 const kickKey = (url: string) => { try { return new URL(url).pathname; } catch { return null; } }; // as scripts/thumbs.mjs
 
+// The strip under a stream's picture: its segments in their kinds' colours. Drawn grey until the
+// chapters arrive, then coloured in place (withChapters).
+const stripOf = (segs: Seg[], v: VodRecord) =>
+  segs.map((s) => `<i style="width:${(s.e - s.a) / v.duration * 100}%;background:${s.kind >= 0 ? KINDS[s.kind]![1] : "#2a3330"}"></i>`).join("");
+const stripVod = new WeakMap<Element, VodRecord>();
+
+// The first pictures of a drawing are the ones on screen: asked for at once, not when laid out, and
+// shown as they arrive (style.css fades in only the lazy ones, which needs the load event).
+let eager = 0;
+const firstPics = () => (eager++ < 8 ? `loading="eager"${eager <= 3 ? ' fetchpriority="high"' : ""}` : 'loading="lazy"');
+
 // "~": the start is only the rough one from chat's !live replies, so chat may need syncing.
 const ROUGH = "Rough start time: chat may need syncing (FIND in the player)";
 function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
@@ -329,14 +342,14 @@ function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
     a.className = "tile" + (i !== undefined && i === state.sel ? " sel" : "");
     if (i !== undefined) a.dataset.i = String(i);
     a.href = watchUrl(v.id, hit ? hit.a : pos ? pos.t : 0);
-    const strip = segs.map((s) => `<i style="width:${(s.e - s.a) / v.duration * 100}%;background:${s.kind >= 0 ? KINDS[s.kind]![1] : "#2a3330"}"></i>`).join("");
     const prog = pos ? `<span class="prog" style="width:${Math.min(100, pos.t / v.duration * 100)}%"></span>` : "";
-    a.innerHTML = `<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg">`
-      + `<span class="len">${hm(v.duration)}</span>${prog}<div class="strip">${strip}</div></div>`
+    a.innerHTML = `<div class="th"><img ${firstPics()} alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg">`
+      + `<span class="len">${hm(v.duration)}</span>${prog}<div class="strip">${stripOf(segs, v)}</div></div>`
       + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(v.start)}</span>${v.source === "live" ? ` <span class="rough" title="${ROUGH}">~</span>` : ""}</div>`
       + `<div class="ti"></div>`;
     a.querySelector(".ti")!.textContent = cleanTitle(v.title);
     placeholder(a.firstElementChild!, v.id);
+    stripVod.set(a.querySelector(".strip")!, v);
     if (hit) {
       const h = document.createElement("div");
       h.className = "hit"; h.textContent = `${hms(hit.a)} ${chapterBody(hit.text)}`;
@@ -351,7 +364,7 @@ interface KickTileInfo { href: string; name: string; title: string; when: number
 function kickTile({ href, name, title, when, exp, prog, watched, thumb }: KickTileInfo): HTMLAnchorElement {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
-  a.innerHTML = `<div class="th kth${thumb ? " pic" : ""}">${thumb ? `<img loading="lazy" alt="">` : ""}<span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+  a.innerHTML = `<div class="th kth${thumb ? " pic" : ""}">${thumb ? `<img ${firstPics()} alt="">` : ""}<span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
     + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
     + `<div class="ti"></div>`;
   a.querySelector(".kname")!.textContent = name;
@@ -606,7 +619,7 @@ function markYear() {
 function render() {
   const view = $("guide-view");
   view.dataset.view = state.view;
-  state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; // a tooltip from before would stay stuck
+  state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; // a tooltip from before would stay stuck
   view.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
@@ -884,23 +897,53 @@ export function initGuide(): void {
 
   loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
-    const [vods, embeds, kick, hashes] = await Promise.all([
-      fetch("data/vods.json").then((r) => r.json() as Promise<VodRecord[]>),
+    // First the list without its chapters (data/tapes.json, 65 KB gzipped, made at build for the
+    // player), so the overview draws at once; the full list (700 KB, nearly all chapters) follows and
+    // fills in the strips, the 24 h view's segments and chapter search (withChapters). In the list it
+    // waits for the pictures on screen, so on a slow line it doesn't take their bandwidth.
+    let fullAsked: () => void = () => {};
+    const asked = state.view === "list" ? new Promise<void>((r) => { fullAsked = r; setTimeout(r, 4000); }) : Promise.resolve();
+    const full = asked.then(() => fetch("data/vods.json")).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json() as Promise<VodRecord[]>; });
+    const [rows, embeds, kick, hashes] = await Promise.all([
+      fetch("data/tapes.json").then((r) => r.json() as Promise<TapeRow[]>),
       fetch("data/embeds.json").then((r) => (r.ok ? r.json() as Promise<EmbedRecord[]> : [])).catch((): EmbedRecord[] => []),
       fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() as Promise<KickRecord[]> : [])).catch((): KickRecord[] => []),
       fetch("data/thumbs.json").then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
     ]);
     thumbs = hashes;
-    state.vods = vods.sort((a, b) => b.start - a.start);
+    state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
     state.embeds = embeds;
     state.kick = kick;
     const q = new URLSearchParams(location.search).get("q");
     if (q) { search.value = q; state.query = q.toLowerCase(); }
     stamp = savedStamp();
-    render();
-    pickAt(Number(params.get("at")));
+    if (state.view === "list") { render(); void picturesShown().then(fullAsked); } // the other views are segments and nothing else: they wait
+    void full.then(withChapters, () => { if (!guide.childElementCount) render(); }) // without chapters, then
+      .then(() => pickAt(Number(params.get("at"))));
   })();
   pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
+}
+
+/** When the pictures asked for at once (firstPics) have come, or failed. */
+const picturesShown = () => Promise.all([...guide.querySelectorAll<HTMLImageElement>('img[loading="eager"]')].map((img) =>
+  img.complete ? null : new Promise((r) => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); })));
+
+/** The full list has come: its chapters go into the streams drawn already. In the list the strips
+ * are coloured where they are; anything that depends on chapters (the 24 h and stream views, a
+ * search or a kind picked) is drawn again, kept where it was scrolled to. */
+async function withChapters(vods: VodRecord[]) {
+  const byId = new Map(vods.map((v) => [v.id, v]));
+  for (const v of state.vods) v.chapters = byId.get(v.id)?.chapters ?? v.chapters;
+  segsOf = new WeakMap();
+  if (!guide.childElementCount) { render(); return; }
+  if (state.view === "list" && !state.query && state.kind === null) {
+    for (const el of guide.querySelectorAll(".strip")) { const v = stripVod.get(el); if (v) el.innerHTML = stripOf(segments(v), v); }
+    return;
+  }
+  const y = scrollY;
+  render();
+  while (draw.done < draw.n && document.documentElement.scrollHeight < y + innerHeight * 2) fill(draw.done + 24);
+  scrollTo(0, y);
 }
 
 // From the player: the day it was at, with the segment or embed at that moment picked.

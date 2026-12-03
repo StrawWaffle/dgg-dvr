@@ -74,7 +74,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
 - The build adds the player's copy of the list (`scripts/site-data.mjs`):
   `data/tapes.json` (every stream without chapters, 65 KB gzipped against
   vods.json's 734 KB) and `data/chapters/<0-63>.json`. `vods.json` itself is
-  unchanged; the overview and Glorp read it.
+  unchanged; Glorp reads it, and so does the overview, after drawing itself
+  from `tapes.json` and once the first pictures are in (then the strips, the
+  24 h view and chapter search fill in).
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture
   and the picture fades in over it. Each thumbnail is fetched once; the hashes are
