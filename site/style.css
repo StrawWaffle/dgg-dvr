@@ -193,6 +193,46 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
   border: 1px solid var(--line-strong); border-radius: 3px; font: 11px var(--mono);
 }
 #chat-menu .sizes button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
+/* Search this stream's chat. */
+#search-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#search-panel[hidden] { display: none; }
+#search-form { padding: 8px 10px 0; }
+#chat-search {
+  width: 100%; height: 30px; padding: 0 10px; background: var(--glass); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono);
+}
+#chat-search:focus { outline: none; border-color: var(--vfd-dim); }
+#search-note { margin: 6px 10px; color: var(--muted); font: 11px var(--mono); }
+#search-results { list-style: none; margin: 0; padding: 0 0 6px; overflow-y: auto; flex: 1; }
+#search-results button {
+  display: block; width: 100%; padding: 4px 10px; background: none; border: 0; text-align: left; cursor: pointer;
+  color: var(--text); font: 13px/1.45 Roboto, system-ui, sans-serif; overflow-wrap: anywhere;
+}
+#search-results button:hover { background: #1f2d29; }
+#search-results .t { color: var(--vfd-dim); font: 11px var(--mono); margin-right: 6px; }
+#search-results .u { font-weight: 600; color: #dcdcdc; margin-right: 4px; }
+#search-results .u::after { content: ":"; }
+/* A name's menu in chat. */
+#lines a.user { cursor: pointer; }
+#user-menu {
+  position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 170px; padding: 6px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono);
+}
+#user-menu[hidden] { display: none; }
+#user-menu p { margin: 2px 6px 6px; color: var(--vfd); overflow: hidden; text-overflow: ellipsis; }
+#user-menu button { padding: 5px 6px; background: none; border: 0; border-radius: 3px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+#user-menu button:hover { background: #1f2d29; color: var(--vfd); }
+#chat-menu .people { margin-top: 10px; max-height: 160px; overflow-y: auto; }
+#chat-menu .people .k { margin: 6px 0 3px; color: var(--muted); font-size: 11px; }
+#chat-menu .people .who { display: flex; justify-content: space-between; align-items: center; color: var(--text); }
+#chat-menu .people .who button { width: auto; height: auto; padding: 0 4px; background: none; border: 0; color: var(--muted); font-size: 15px; cursor: pointer; }
+#chat-menu .people .who button:hover { color: var(--text); }
+/* Resizing chat: a handle on its left edge. */
+#chat-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 3; }
+#chat-resize:hover, body.resizing #chat-resize { background: linear-gradient(90deg, transparent 3px, var(--vfd-dim) 3px, var(--vfd-dim) 5px, transparent 5px); }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+body.resizing iframe { pointer-events: none; }
+
 /* Chat options. Emotes as text: the name shows instead of the picture. */
 #lines.no-time time { display: none; }
 #lines.no-flair .flair { display: none; }
@@ -320,7 +360,8 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
   #mode { width: 60px; }
-  #chat { width: auto; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
+  #chat { width: auto !important; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
+  #chat-resize { display: none; }
   #endcard .cards { grid-template-columns: repeat(2, 1fr); }
   #endcard .card:nth-child(n+5) { display: none; }
   #toast { bottom: 48px; left: 8px; max-width: calc(100% - 16px); }

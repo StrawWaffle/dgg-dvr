@@ -10,24 +10,27 @@ const chapterAt = (t) => {
 const chapterKind = (i) => kindOf(state.vod.chapters[i][1]);
 const chapterText = (i) => state.vod.chapters[i][1].replace(/^[^:]{1,30}:\s*/, "");
 
-// ---------- the side panel: chat or chapters ----------
+// ---------- the side panel: chat, chapters, or a search of this stream's chat ----------
 let side = "chat";
-try { side = localStorage.getItem("dvr:side") === "chapters" ? "chapters" : "chat"; } catch { /* fine */ }
+try { side = ["chapters", "search"].includes(localStorage.getItem("dvr:side")) ? localStorage.getItem("dvr:side") : "chat"; } catch { /* fine */ }
 function showSide(which) {
   side = which;
   try { localStorage.setItem("dvr:side", which); } catch { /* fine */ }
   const hasCh = !!(state.vod && state.vod.chapters.length);
-  if (!hasCh) which = "chat";
-  $("tab-chapters").hidden = !hasCh; // the tabs stay for chat options
-  $("tab-chat").setAttribute("aria-selected", which === "chat");
-  $("tab-chapters").setAttribute("aria-selected", which === "chapters");
-  $("lines").hidden = which !== "chat";
-  $("chap-list").hidden = which !== "chapters";
-  $("resume").hidden = which === "chapters" || pinned;
+  if (which === "chapters" && !hasCh) which = "chat";
+  $("side-tabs").hidden = false;
+  $("tab-chapters").hidden = !hasCh;
+  for (const [tab, panel] of [["chat", "lines"], ["chapters", "chap-list"], ["search", "search-panel"]]) {
+    $(`tab-${tab}`).setAttribute("aria-selected", which === tab);
+    $(panel).hidden = which !== tab;
+  }
+  $("resume").hidden = which !== "chat" || pinned;
   listNow = -2; // scroll the playing chapter into view
+  if (which === "search") { $("chat-search").focus(); runSearch(); }
 }
 $("tab-chat").onclick = () => showSide("chat");
 $("tab-chapters").onclick = () => showSide("chapters");
+$("tab-search").onclick = () => showSide("search");
 
 function fillChapterList() {
   const list = $("chap-list");
