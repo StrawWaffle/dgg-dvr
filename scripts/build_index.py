@@ -89,10 +89,10 @@ def main():
         vid = v["youtube"]
         has_captions = (sync_check.CAPTIONS / f"{vid}.en.json").exists()
         kick = int(datetime.fromisoformat(v["kick"]["start"].replace("Z", "+00:00")).timestamp()) if v["kick"] else None
-        if has_captions and vid not in timing and (every or vid in wanted or (not wanted and v["date"] >= kick_from)):
+        if has_captions and vid not in timing and (every or vid in wanted or (not wanted and (v["date"] >= kick_from or vid in LIVE))):
             print("timing", vid, v["title"][:50], file=sys.stderr, flush=True)
             try:
-                timing[vid] = sync_check.measure(vid, kick or v.get("broadcast"))
+                timing[vid] = sync_check.measure(vid, kick or v.get("broadcast") or LIVE.get(vid, {}).get("start"))
             except Exception as e:  # one bad video shouldn't stop the run
                 print("  failed:", e, file=sys.stderr, flush=True)
                 continue

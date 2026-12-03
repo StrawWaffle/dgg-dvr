@@ -115,7 +115,7 @@ def iso(u):
 def measure(video, around=None):
     """Time one video from chat. around: a known unix start to search +-1 h around."""
     cap = json.loads((CAPTIONS / f"{video}.en.json").read_text(encoding="utf8"))
-    words = vtt_words(cap["vtt"])
+    words = [tuple(w) for w in cap["words"]] if "words" in cap else vtt_words(cap["vtt"])  # Filmot's, or YouTube's VTT
     title = cap["info"]["title"]
     duration = int(cap["info"].get("duration") or words[-1][0])
     if around:
