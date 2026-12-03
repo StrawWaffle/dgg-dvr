@@ -489,8 +489,26 @@ body.resizing iframe { pointer-events: none; }
   #counter-box { width: 126px; }
   #mode { width: 60px; }
 }
-/* Upright: the bar and the deck at the top, then the video, then chat down to the bottom. */
+/* Phones only: the ⋯ that opens the bar's second row, and the deck's fold (below). */
+.more, #deck-more { display: none; }
+.more {
+  align-items: center; justify-content: center; height: 30px; min-width: 34px; padding: 0 8px;
+  background: var(--raised); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); cursor: pointer;
+}
+.more[aria-expanded="true"], .more.on { color: var(--vfd); border-color: var(--vfd-dim); }
+#deck-more {
+  align-items: center; justify-content: center; flex: none; width: 28px; height: 21px; padding: 0; margin-left: 4px;
+  background: none; border: 1px solid var(--line-strong); border-radius: 3px; cursor: pointer;
+}
+#deck-more svg { width: 12px; height: 12px; transform: rotate(90deg); transition: transform .15s; }
+#deck-more svg path { fill: var(--vfd); }
+#deck.open #deck-more svg { transform: rotate(-90deg); }
+/* Upright: the video at the top, the deck folded to its display under it (▾ opens the keys), then
+   chat down to the bottom. The bar is one row; ⋯ opens the paste box and chat sync. */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .more, #deck-more { display: inline-flex; }
+  #bar:not(.open) #paste-form, #bar:not(.open) #sync { display: none; }
+  #deck:not(.open) #display-sub, #deck:not(.open) #keys-row { display: none; }
   .bar { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px; gap: 10px; }
   #tape-label { flex: 1 1 200px; }
   .bar .paste { flex: 1 1 120px; }
@@ -498,13 +516,13 @@ body.resizing iframe { pointer-events: none; }
   .paste input { width: 100%; max-width: none; }
   #pmain { flex-direction: column; overflow-y: auto; }
   #video { display: contents; }
-  #deck { order: 1; margin: 8px; padding: 6px; gap: 6px; }
+  #deck { order: 2; margin: 6px 8px; padding: 6px; gap: 6px; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
   #display-sub { min-height: 34px; } /* two lines of status kept for it, so nothing moves when it comes */
   #keys-row { gap: 5px; row-gap: 6px; min-height: 102px; align-content: flex-start; } /* three rows from the start: Kick's keys (SOURCE, clips, quality) arrive with the tape, and the video below shouldn't jump */
   #keys-row button { padding: 0 8px; }
-  #player-wrap { order: 2; flex: none; max-height: none; border: 0; }
+  #player-wrap { order: 1; flex: none; max-height: none; border: 0; }
   #chat { order: 3; flex: 1 0 260px; width: auto !important; border-left: 0; border-top: 1px solid var(--line); }
   #player-view .credits { order: 4; margin: 0 10px; }
 }
@@ -526,6 +544,8 @@ body.resizing iframe { pointer-events: none; }
   #keys-row #skip { min-width: 0; max-width: 120px; }
   #keys-row .sep { margin: 0 2px; }
   #keys-row #help-key { display: none; }
+  #deck-more { display: inline-flex; }
+  #deck:not(.open) #keys-row { display: none; }
   #player-view .credits { margin: 0 10px; }
   #chat { width: min(42vw, 360px) !important; }
 }

@@ -645,7 +645,9 @@ function render() {
   const embeds = $<HTMLSelectElement>("embeds");
   embeds.value = String(state.embedRank);
   embeds.disabled = state.view !== "clock";
-  $("legend-note").textContent = state.view === "list" ? "↑↓←→ ENTER" : `${touch.matches ? "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY" : "CLICK A SEGMENT TO PLAY"} · ↑↓←→ ENTER`;
+  $("legend-note").textContent = touch.matches ? (state.view === "list" ? "" : "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY")
+    : state.view === "list" ? "↑↓←→ ENTER" : "CLICK A SEGMENT TO PLAY · ↑↓←→ ENTER";
+  $("gfilters").classList.toggle("on", state.kind !== null); // a kind picked while they're folded away
   [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", String(state.kind === i)));
   $("legend-play").hidden = state.view !== "clock" || state.embedRank < 0;
 }
@@ -932,6 +934,11 @@ export function initGuide(): void {
       .then(() => pickAt(Number(params.get("at"))));
   })();
   pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
+  // Phones: FILTERS opens what's folded away (guide.css), and keeps it open next time.
+  const filters = $("gfilters"), view = $("guide-view");
+  const setFilters = (open: boolean) => { view.classList.toggle("filters", open); filters.setAttribute("aria-expanded", String(open)); };
+  setFilters(stored("dvr:filters-open", false));
+  filters.addEventListener("click", () => { const open = !view.classList.contains("filters"); setFilters(open); store("dvr:filters-open", open); });
 }
 
 /** When the pictures asked for at once (firstPics) have come, or failed. */

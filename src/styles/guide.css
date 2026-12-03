@@ -190,6 +190,11 @@
   .tile .len { font-size: 15px; }
   /* Too little height to pin the wrapped bar and legend: they scroll, only the ruler stays. */
   #gbar, #legend { position: static; }
+  /* FILTERS opens the time zone, the embeds menu (24 h view only), the paste box and the kinds. */
+  #gfilters { display: inline-flex; }
+  &:not(.filters) #tz, &:not(.filters) #tz-find, &:not(.filters) #embeds, &:not(.filters) #gpaste-form,
+  &:not(.filters) #legend > button { display: none; }
+  &:not([data-view="clock"]) #embeds { display: none; }
   #ruler { top: 0; }
   .month { scroll-margin-top: 18px; }
   .tile { scroll-margin-top: 8px; }

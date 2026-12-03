@@ -45,6 +45,7 @@ import { icon } from "../ui/display";
   <div class="seg" id="channels" role="group" aria-label="Channel in boring mode">
     <button type="button" data-ch="" title="Destiny's streams">DESTINY</button><button type="button" data-ch="anythingelse" title="anythingelse's Kick recordings, while Kick keeps them (30 days)">ANYTHINGELSE</button>
   </div>
+  <button type="button" id="gfilters" class="more" aria-expanded="false" aria-controls="legend" title="Time zone, embeds, paste and the kinds of segment">FILTERS</button>
   <select id="tz" aria-label="Time zone" title="Time zone for the 24-hour view and every time shown"></select>
   <input id="tz-find" type="search" list="tz-all" placeholder="Search time zones" aria-label="Search time zones" autocomplete="off" hidden><datalist id="tz-all"></datalist>
   <select id="embeds" aria-label="Embeds between streams" title="Between streams in the 24 h view: what chat was watching, the most watched or the 2nd or 3rd">
@@ -78,6 +79,7 @@ import { icon } from "../ui/display";
   <label id="tape-label">TAPE
     <select id="vod" aria-label="Stream"></select>
   </label>
+  <button type="button" id="bar-more" class="more" aria-expanded="false" aria-controls="paste-form sync" title="Paste a link, chat sync" aria-label="Paste a link, chat sync">⋯</button>
   <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube link" aria-label="Paste a YouTube link" autocomplete="off"></form>
   <div id="sync" title="Move chat earlier or later if it doesn't match the video">
     <span class="group-label">CHAT SYNC</span>
@@ -98,6 +100,7 @@ import { icon } from "../ui/display";
           <span id="mode" aria-live="polite"></span>
           <div class="dots" id="counter-box"><canvas id="counter" aria-hidden="true"></canvas></div>
           <div class="dots" id="title-box"><canvas id="title" aria-hidden="true"></canvas></div>
+          <button type="button" id="deck-more" aria-expanded="false" aria-controls="deck" title="All the controls" aria-label="All the controls"><Fragment set:html={icon("next")} /></button>
         </div>
         <div id="display-sub"><span id="status"></span><span id="rate-read"></span><span id="delay-read"></span></div>
         <div id="strip" title="Chat activity per minute. Click to jump.">

@@ -397,6 +397,20 @@ export function initPlayer(): void {
   initSearch();
   initChatters();
   initMini();
+  // Phones: the deck folds to its display under the video (▾ opens the keys), and ⋯ opens the bar's
+  // paste box and chat sync (style.css). The deck stays as it was left.
+  const deck = $("deck"), deckMore = $("deck-more"), bar = $("bar"), barMore = $("bar-more");
+  const setDeck = (open: boolean) => {
+    deck.classList.toggle("open", open);
+    deckMore.setAttribute("aria-expanded", String(open));
+    deckMore.title = open ? "Fewer controls" : "All the controls"; deckMore.setAttribute("aria-label", deckMore.title);
+  };
+  setDeck(stored("dvr:deck-open", false));
+  deckMore.addEventListener("click", () => { const open = !deck.classList.contains("open"); setDeck(open); store("dvr:deck-open", open); });
+  // A menu in the folded keys row opened by its key (x, s…): show the controls so it can be seen.
+  new MutationObserver(() => { if (!deck.classList.contains("open") && $("keys-row").querySelector("#skip-menu:not([hidden]),#quality-menu:not([hidden]),#clip-panel:not([hidden]),#sleep-menu:not([hidden])")) setDeck(true); })
+    .observe($("keys-row"), { subtree: true, attributeFilter: ["hidden"] });
+  barMore.addEventListener("click",() => barMore.setAttribute("aria-expanded", String(bar.classList.toggle("open"))));
   unstore("dvr:delay"); // one offset for every stream, before Dec 2026
   setInterval(tick, 250);
 }
