@@ -271,11 +271,11 @@ function tile(v, hit, i) {
 }
 
 // A Kick recording as a tile: no thumbnail to show, so the channel's name in its place.
-function kickTile({ href, name, title, when, exp, prog }) {
+function kickTile({ href, name, title, when, exp, prog, watched }) {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
   a.innerHTML = `<div class="th kth"><span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
-    + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
+    + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
     + `<div class="ti"></div>`;
   a.querySelector(".kname").textContent = name;
   a.querySelector(".ti").textContent = title;
@@ -346,17 +346,22 @@ function continueRow() {
   const s = shelf("continue", "CONTINUE WATCHING", tiles);
 }
 
-// What chat watched on Kick while Destiny was off, newest first: the recordings Kick still keeps.
+// What chat watched most on Kick while Destiny was off: of the recordings Kick still keeps, the
+// ones that were the top embed longest, each opening where chat started watching it.
 function chatWatchedRow() {
-  const seen = new Set(), tiles = [];
-  for (const e of state.embeds.filter((r) => !r[4] && r[2] === "kick").sort((a, b) => b[0] - a[0])) {
+  const recs = new Map();
+  for (const e of state.embeds) {
+    if (e[4] || e[2] !== "kick") continue;
     const rec = kickRecording(e[3], e[0], e[1]);
-    if (!rec || seen.has(rec.src)) continue;
-    seen.add(rec.src);
-    tiles.push(kickTile({ href: kickUrl(rec, e[3], e[0]), name: e[3], title: rec.title, when: e[0], exp: rec.expires }));
-    if (tiles.length >= 12) break;
+    if (!rec) continue;
+    const r = recs.get(rec.src) || { rec, name: e[3], first: e[0], watched: 0 };
+    r.watched += Math.min(e[1], rec.end) - Math.max(e[0], rec.start);
+    r.first = Math.min(r.first, Math.max(e[0], rec.start));
+    recs.set(rec.src, r);
   }
-  if (tiles.length) shelf("watched", "CHAT WATCHED ON KICK", tiles);
+  const top = [...recs.values()].filter((r) => r.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 12);
+  const tiles = top.map(({ rec, name, first, watched }) => kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched }));
+  if (tiles.length) shelf("watched", "MOST WATCHED ON KICK", tiles);
 }
 
 // ---------- drawing a little at a time ----------
