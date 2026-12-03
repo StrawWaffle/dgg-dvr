@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; }
 #heat { height: 24px; }
 #counter-box { flex: none; width: 150px; }
 #title-box { flex: 1; min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); }
-#display-sub { display: flex; justify-content: space-between; gap: 12px; color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
+#display-sub { display: flex; justify-content: space-between; gap: 12px; color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; min-height: 17px; }
 #status { overflow: hidden; text-overflow: ellipsis; }
 #delay-read { flex: none; }
 #strip { position: relative; cursor: pointer; }
@@ -490,6 +490,7 @@ body.resizing iframe { pointer-events: none; }
   #deck { order: 1; margin: 8px; padding: 6px; gap: 6px; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
+  #display-sub { min-height: 34px; } /* two lines of status kept for it, so nothing moves when it comes */
   #keys-row { gap: 5px; row-gap: 6px; min-height: 102px; align-content: flex-start; } /* three rows from the start: Kick's keys (SOURCE, clips, quality) arrive with the tape, and the video below shouldn't jump */
   #keys-row button { padding: 0 8px; }
   #player-wrap { order: 2; flex: none; max-height: none; border: 0; }

@@ -218,7 +218,8 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
     kickOpened(tape);
     kickEmbeds(tape);
   } else if (viaKick && rec && known) {
-    const p = new KickPlayer("player", { src: rec.src, start: t || 0, title: tape.title, author: "Kick", events, map: kickMap(known, rec.start) });
+    const p = new KickPlayer("player", { src: rec.src, start: t || 0, title: tape.title, author: "Kick", events, map: kickMap(known, rec.start),
+      poster: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` });
     state.player = p;
     kickQuality(p);
     kickTools();

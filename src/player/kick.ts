@@ -16,6 +16,10 @@ import { now, state } from "./state";
 import { osd, press } from "./deck";
 import { open } from "./main";
 
+// hls.js unpacks Kick's video pieces in a worker of its own, off the page's thread; its ES build
+// can't make that worker by itself, so the file is named (served from _astro/ like the rest).
+import hlsWorker from "hls.js/dist/hls.worker.js?url";
+
 let hlsModule: Promise<typeof Hls> | null = null;
 /** hls.js, from this site (its own chunk), loaded once. */
 export function loadHls(): Promise<typeof Hls> {
@@ -36,8 +40,9 @@ export class KickPlayer implements Player {
 
   // map: for one of Destiny's streams played from Kick's copy, the page keeps the YouTube upload's
   // times (chapters, chat, links): { inner(t) → Kick time, outer(k) → upload time, duration }.
-  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null }:
-    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null }) {
+  // poster: a picture of the stream to show until its first frame (Destiny's: the YouTube upload's).
+  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null, poster }:
+    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null; poster?: string | undefined }) {
     this.map = map;
     start = map ? Math.max(0, map.inner(start)) : start;
     this.meta = { title, author };
@@ -45,6 +50,7 @@ export class KickPlayer implements Player {
     const v = this.v = document.createElement("video");
     v.id = elementId; v.controls = true; v.playsInline = true; v.preload = "auto";
     v.crossOrigin = "anonymous"; // stream.kick.com allows any site, so frames can be read (screenshots)
+    if (poster) v.poster = poster;
     document.getElementById(elementId)!.replaceWith(v);
     const set = (s: number) => { this.state = s; this.events.onStateChange?.({ data: s, target: this }); };
     v.addEventListener("playing", () => set(1));
@@ -60,7 +66,12 @@ export class KickPlayer implements Player {
     if (v.canPlayType("application/vnd.apple.mpegurl") && !window.MediaSource) { v.src = src; return; }
     loadHls().then((H) => {
       if (!H.isSupported()) { v.src = src; return; }
-      const hls = this.hls = new H({ startPosition: start || -1 });
+      // Automatic quality goes no higher than the player is big (a phone, the miniplayer), and it
+      // reads at most a minute ahead: by default hls.js fills up to 60 MB, paused or not.
+      const hls = this.hls = new H({
+        startPosition: start || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
+        maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 20e6,
+      });
       hls.on(H.Events.ERROR, (_, d) => { if (d.fatal) failed(`Kick: ${d.details}`); });
       // The quality picked last time (its height), or the nearest one this recording has.
       hls.on(H.Events.MANIFEST_PARSED, () => {
