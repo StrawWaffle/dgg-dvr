@@ -15,7 +15,7 @@ import { go } from "../ui/nav";
 import type { Player, PlayerEvents } from "./state";
 import { now, state } from "./state";
 import { osd, press } from "./deck";
-import { shareUrl } from "./main";
+import { open } from "./main";
 
 let hlsModule: Promise<typeof Hls> | null = null;
 /** hls.js, from this site (its own chunk), loaded once. */
@@ -96,6 +96,15 @@ export class KickPlayer implements Player {
   getLevel() { return this.hls ? this.hls.manualLevel : -1; } // -1: automatic
   playingLevel() { return this.hls ? this.hls.currentLevel : -1; }
   setLevel(i: number) { if (!this.hls) return; if (i < 0) this.hls.nextLevel = -1; else this.hls.currentLevel = i; }
+  /** Stops it for good and puts a plain #player back where the <video> was. */
+  destroy() {
+    this.events = {};
+    this.hls?.destroy(); this.hls = null;
+    this.v.pause(); this.v.removeAttribute("src"); this.v.load(); // lets go of the stream
+    const d = document.createElement("div");
+    d.id = this.v.id;
+    this.v.replaceWith(d);
+  }
 }
 
 /** The player as a Kick recording, when it is one. */
@@ -154,6 +163,11 @@ function drawQuality() {
 const KICK_KEEP = 30 * 86400;
 // Our own <video>: its frames can be copied, and its pieces cut into clips.
 export function kickTools(): void { $("shot").hidden = false; $("clip-wrap").hidden = false; }
+/** YouTube's player again: no frames, clips or quality. */
+export function noKickTools(): void {
+  $("shot").hidden = $("clip-wrap").hidden = $("quality-wrap").hidden = $("quality-menu").hidden = true;
+  qualityPlayer = null;
+}
 export interface RecentKick { src: string; start: number | null; title: string; exp: number | null; at: number }
 export function kickOpened(v: Vod): void {
   kickTools();
@@ -185,7 +199,7 @@ export function destinyRecording(v: Vod | undefined): DestinyRecording | null {
   }
   return best && most >= v.duration / 2 ? { start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5] } : null;
 }
-// The SOURCE key: shown on streams Kick still has; a click switches and reloads at the same moment.
+// The SOURCE key: shown on streams Kick still has; a click switches and opens it again at the same moment.
 export function sourceKey(rec: DestinyRecording | null, onKick: boolean): void {
   const b = $("source");
   b.hidden = !rec;
@@ -199,7 +213,7 @@ export function sourceKey(rec: DestinyRecording | null, onKick: boolean): void {
   b.onclick = () => {
     press("source");
     store(SOURCE_KEY, onKick ? "youtube" : "kick");
-    go(shareUrl(now()));
+    void open(state.vod!.id, now(), null);
   };
 }
 

@@ -46,6 +46,8 @@ const CHANNELS = ["anythingelse"]; // as in scripts/kick_vods.py
 let guide: HTMLElement, tip: HTMLElement, params: URLSearchParams, state: State;
 let touch: MediaQueryList; // touch screens have no hover
 let dismissed: Record<string, number> = {};
+let active = true; // false while the player is the view: the overview is hidden, its listeners rest
+let loaded: Promise<void> = Promise.resolve();
 const blockOf = new WeakMap<Element, Block>();
 
 const isView = (v: unknown): v is View => VIEWS.includes(v as View);
@@ -580,9 +582,10 @@ function markYear() {
 }
 
 function render() {
-  document.body.dataset.view = state.view;
+  const view = $("guide-view");
+  view.dataset.view = state.view;
   state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; // a tooltip from before would stay stuck
-  document.body.dataset.channel = state.view === "list" ? state.channel : "";
+  view.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
@@ -773,10 +776,10 @@ export function initGuide(): void {
   draw.end = document.createElement("div");
   draw.end.className = "draw-end";
 
-  addEventListener("resize", () => { if (state.view === "list") tileWidth(); });
+  addEventListener("resize", () => { if (active && state.view === "list") tileWidth(); });
   let fillQueued = false;
-  addEventListener("scroll", () => { if (!fillQueued) { fillQueued = true; requestAnimationFrame(() => { fillQueued = false; fill(); markYear(); }); } }, { passive: true });
-  addEventListener("resize", () => fill());
+  addEventListener("scroll", () => { if (active && !fillQueued) { fillQueued = true; requestAnimationFrame(() => { fillQueued = false; if (active) { fill(); markYear(); } }); } }, { passive: true });
+  addEventListener("resize", () => { if (active) fill(); });
 
   guide.addEventListener("mousemove", (e) => {
     if (touch.matches) return;
@@ -800,7 +803,7 @@ export function initGuide(): void {
   });
 
   document.addEventListener("keydown", (e) => {
-    if ((e.target as Element).closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!active || (e.target as Element).closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
     const grid = state.view !== "list";
     const inShelf = (e.target as Element).closest<HTMLElement>(".tiles.continue");
     if (inShelf && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { e.preventDefault(); shelfKey(e, inShelf); return; }
@@ -850,12 +853,13 @@ export function initGuide(): void {
   });
   $("legend").insertAdjacentHTML("beforeend", `<span class="play" id="legend-play" title="A Kick recording chat watched, which Kick still keeps: it plays here, with destiny.gg chat">▶ PLAYS HERE</span><span class="note" id="legend-note"></span><span id="years"></span>`);
   const stuck = new ResizeObserver(() => {
-    document.body.style.setProperty("--bar-h", $("bar").offsetHeight + "px");
+    if (!active) return; // hidden: 0 high
+    document.body.style.setProperty("--bar-h", $("gbar").offsetHeight + "px");
     document.body.style.setProperty("--legend-h", $("legend").offsetHeight + "px");
   });
-  stuck.observe($("bar")); stuck.observe($("legend"));
+  stuck.observe($("gbar")); stuck.observe($("legend"));
 
-  void (async () => {
+  loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
     const [vods, embeds, kick] = await Promise.all([
       fetch("data/vods.json").then((r) => r.json() as Promise<VodRecord[]>),
@@ -867,18 +871,59 @@ export function initGuide(): void {
     state.kick = kick;
     const q = new URLSearchParams(location.search).get("q");
     if (q) { search.value = q; state.query = q.toLowerCase(); }
+    stamp = savedStamp();
     render();
-    // From the player: the day it was at, with the segment or embed at that moment picked.
-    const at = Number(params.get("at"));
-    if (at > 0 && state.view === "clock") {
-      const i = state.rows.findIndex((r) => at >= r.d0! && at < r.d1!);
-      if (i >= 0) {
-        select(i, "center");
-        const bl = blocksOf(i), x = at - state.rows[i]!.d0!;
-        const inside = bl.findIndex((el) => { const b = blockOf.get(el)!; return b.x <= x && x < b.x + b.w; });
-        if (bl.length) pick(inside >= 0 ? inside : nearest(bl, x));
-      }
-    }
+    pickAt(Number(params.get("at")));
   })();
-  pasteBox($<HTMLFormElement>("paste-form"), $<HTMLInputElement>("paste"));
+  pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
+}
+
+// From the player: the day it was at, with the segment or embed at that moment picked.
+function pickAt(at: number) {
+  if (!(at > 0) || state.view !== "clock") return;
+  const i = state.rows.findIndex((r) => at >= r.d0! && at < r.d1!);
+  if (i < 0) return;
+  select(i, "center");
+  const bl = blocksOf(i), x = at - state.rows[i]!.d0!;
+  const inside = bl.findIndex((el) => { const b = blockOf.get(el)!; return b.x <= x && x < b.x + b.w; });
+  if (bl.length) pick(inside >= 0 ? inside : nearest(bl, x));
+}
+
+// What the player writes that the overview shows: positions (Continue watching, the marks) and
+// the Kick recordings opened. When they changed, the overview draws again on its return.
+let stamp = "";
+const savedStamp = () => { try { return `${localStorage.getItem("dvr:positions")}|${localStorage.getItem("dvr:kick-recent")}`; } catch { return ""; } };
+
+/** The player is the view now: the overview rests, hidden. */
+export function hideGuide(): void { active = false; tip.hidden = true; armed = null; }
+
+/** The overview again, after the player (app.ts): as the address asks (a view, a moment to pick, a
+ * search), drawn again only if something changed, and scrolled back to where it was (y). */
+export async function showGuide(y: number): Promise<void> {
+  active = true;
+  await loaded;
+  const q = new URLSearchParams(location.search);
+  const view = q.get("view"), at = Number(q.get("at"));
+  const channel = CHANNELS.includes(q.get("channel") ?? "") ? q.get("channel")! : "";
+  const rank = ({ off: -1, 1: 0, 2: 1, 3: 2 } as Record<string, number>)[q.get("embeds") ?? ""];
+  const query = (q.get("q") ?? "").trim();
+  let changed = false;
+  if (isView(view) && view !== state.view) { state.view = view; state.sel = -1; changed = true; }
+  if (channel !== state.channel) { state.channel = channel; changed = true; }
+  if (rank !== undefined && rank !== state.embedRank) { state.embedRank = rank; changed = true; }
+  if (query.toLowerCase() !== state.query) { $<HTMLInputElement>("search").value = query; state.query = query.toLowerCase(); changed = true; }
+  const now = savedStamp();
+  if (now !== stamp) {
+    stamp = now;
+    state.positions = stored<Record<string, Position>>("dvr:positions", {});
+    changed = true;
+  }
+  document.body.style.setProperty("--bar-h", $("gbar").offsetHeight + "px");
+  document.body.style.setProperty("--legend-h", $("legend").offsetHeight + "px");
+  if (changed) render(); else if (state.view === "list") tileWidth();
+  if (at > 0 && state.view === "clock") { pickAt(at); return; }
+  // Back where it was: drawn down that far first (the overview draws as it scrolls).
+  while (draw.done < draw.n && document.documentElement.scrollHeight < y + innerHeight * 2) fill(draw.done + 24);
+  scrollTo(0, y);
+  fill(); markYear();
 }

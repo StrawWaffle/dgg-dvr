@@ -21,6 +21,8 @@ export interface Player {
   isMuted(): boolean;
   getVideoData(): { title?: string; author?: string };
   loadVideoById?(o: { videoId: string; startSeconds?: number }): void;
+  /** YouTube's: takes its frame down. */
+  destroy?(): void;
   /** Kick recordings only (kick.ts). */
   isKick?: boolean;
 }

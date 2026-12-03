@@ -23,14 +23,17 @@
 ::-webkit-scrollbar-thumb { background: #3a3d42; border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: #5c626a; }
 ::-webkit-scrollbar-corner { background: transparent; }
-html, body { height: 100%; margin: 0; }
+html { height: 100%; }
+body { margin: 0; min-height: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
   font: 14px/1.4 var(--mono);
-  display: flex;
-  flex-direction: column;
 }
+/* One page, two views (app.ts): the overview, or the player filling the window. */
+html[data-route="player"] body { height: 100%; }
+html[data-route="player"] #guide-view, html[data-route="guide"] #player-view { display: none; }
+#player-view { display: flex; flex-direction: column; height: 100%; }
 button { font: inherit; color: inherit; }
 
 /* Wide windows: scale everything up, so 1920 px at 100% looks like the 1600 px layout it was
@@ -41,25 +44,25 @@ button { font: inherit; color: inherit; }
 @media (min-width: 3000px) { :root { --z: 2; zoom: 2; } }
 
 /* Top bar: the wordmark and the tape slot. */
-#bar {
+.bar {
   display: flex; align-items: center; gap: 16px;
   padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface);
 }
-#brand { font-family: var(--display); font-size: 26px; line-height: 1; letter-spacing: .04em; color: var(--vfd); text-decoration: none; }
+.brand { font-family: var(--display); font-size: 26px; line-height: 1; letter-spacing: .04em; color: var(--vfd); text-decoration: none; }
 #tape-label { display: flex; align-items: center; gap: 8px; color: var(--muted); flex: 1; min-width: 0; max-width: 560px; }
 #vod {
   flex: 1; min-width: 0; height: 30px; padding: 0 8px;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit;
 }
 
-main { flex: 1; display: flex; min-height: 0; }
+#pmain { flex: 1; display: flex; min-height: 0; }
 #video { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 10px; overflow-y: auto; }
 #player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh / var(--z) - 250px); background: #000; border: 1px solid var(--line); }
 /* Full screen (f): the player as big as fits above the deck, chat beside it, no credits. */
-main:fullscreen { background: var(--bg); }
-main:fullscreen #credits { display: none; }
-main:fullscreen #video { overflow: hidden; }
-main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
+#pmain:fullscreen { background: var(--bg); }
+#pmain:fullscreen .credits { display: none; }
+#pmain:fullscreen #video { overflow: hidden; }
+#pmain:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
 #player-wrap iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* The deck: a display window over a row of keys. */
@@ -148,14 +151,14 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 @media (max-width: 640px) { #help .cols { grid-template-columns: 1fr; } }
 
 /* Credits under the deck. */
-#credits { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 2px 8px; }
-#credits h2 { margin: 0 0 4px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
-#credits ul { list-style: none; margin: 0 0 6px; padding: 0; }
-#credits li { margin: 0 0 2px; }
-#credits b { color: var(--text); font-weight: 400; margin-right: 4px; }
-#credits p { margin: 0; }
-#credits a { color: var(--vfd-dim); }
-#credits a:hover { color: var(--vfd); }
+.credits { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 2px 8px; }
+.credits h2 { margin: 0 0 4px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+.credits ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.credits li { margin: 0 0 2px; }
+.credits b { color: var(--text); font-weight: 400; margin-right: 4px; }
+.credits p { margin: 0; }
+.credits a { color: var(--vfd-dim); }
+.credits a:hover { color: var(--vfd); }
 
 /* Chat: as close to destiny.gg's own as plain CSS gets. */
 #chat {
@@ -460,10 +463,10 @@ body.resizing iframe { pointer-events: none; }
    they're a zero-height box whose text hangs out under everything, so the column scrolls to them
    while chat (or, sideways, the video) takes all the height that's left. */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
-  body { height: 100dvh; }
+  html[data-route="player"] body { height: 100dvh; }
   #chat-resize { display: none; }
-  #credits { flex: none; height: 0; min-height: 0; padding: 0; }
-  #credits::before { content: ""; display: block; height: 14px; }
+  #player-view .credits { flex: none; height: 0; min-height: 0; padding: 0; }
+  #player-view .credits::before { content: ""; display: block; height: 14px; }
   #lines, #chap-list, #search-results { overscroll-behavior: contain; }
   #endcard .cards { grid-template-columns: repeat(2, 1fr); }
   #endcard .card:nth-child(n+5) { display: none; }
@@ -473,12 +476,12 @@ body.resizing iframe { pointer-events: none; }
 }
 /* Upright: the bar and the deck at the top, then the video, then chat down to the bottom. */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
-  #bar { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px; gap: 10px; }
+  .bar { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px; gap: 10px; }
   #tape-label { flex: 1 1 200px; }
-  #paste-form { flex: 1 1 120px; }
+  .bar .paste { flex: 1 1 120px; }
   #sync .group-label { display: none; }
   .paste input { width: 100%; max-width: none; }
-  main { flex-direction: column; overflow-y: auto; }
+  #pmain { flex-direction: column; overflow-y: auto; }
   #video { display: contents; }
   #deck { order: 1; margin: 8px; padding: 6px; gap: 6px; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
@@ -487,14 +490,14 @@ body.resizing iframe { pointer-events: none; }
   #keys-row button { padding: 0 8px; }
   #player-wrap { order: 2; flex: none; max-height: none; border: 0; }
   #chat { order: 3; flex: 1 0 260px; width: auto !important; border-left: 0; border-top: 1px solid var(--line); }
-  #credits { order: 4; margin: 0 10px; }
+  #player-view .credits { order: 4; margin: 0 10px; }
 }
 /* Sideways: the video takes the height with compact keys under it, chat beside it. */
 @media (orientation: landscape) and (max-height: 520px) {
-  #bar { flex-wrap: nowrap; gap: 10px; padding: 3px 8px; }
-  #brand { font-size: 22px; }
+  .bar { flex-wrap: nowrap; gap: 10px; padding: 3px 8px; }
+  .brand { font-size: 22px; }
   #vod { height: 26px; }
-  #paste-form, #sync .group-label { display: none; }
+  .bar .paste, #sync .group-label { display: none; }
   #sync button { height: 26px; }
   #video { padding: 0; gap: 0; }
   #player-wrap { flex: 1 1 0; min-height: 120px; max-height: none; aspect-ratio: auto; border: 0; }
@@ -507,7 +510,7 @@ body.resizing iframe { pointer-events: none; }
   #keys-row #skip { min-width: 0; max-width: 120px; }
   #keys-row .sep { margin: 0 2px; }
   #keys-row #help-key { display: none; }
-  #credits { margin: 0 10px; }
+  #player-view .credits { margin: 0 10px; }
   #chat { width: min(42vw, 360px) !important; }
 }
 
@@ -540,3 +543,44 @@ body.resizing iframe { pointer-events: none; }
 }
 .when-keys button[type="submit"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
 #status button.change { margin-left: 6px; padding: 0; background: none; border: 0; color: var(--vfd); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* The miniplayer (player/mini.ts): on the overview, the tape plays on in a corner. Only these rules
+   move it; the video's element stays put in the page, so nothing reloads. YouTube asks for embeds
+   of at least 200 × 200 px: 400 wide here, and full width on phones (below) for YouTube tapes. */
+#mini-bar { display: none; }
+html.mini #player-view {
+  display: block; position: fixed; right: 16px; bottom: 16px; z-index: 20; width: 400px; height: auto;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+}
+html.mini #player-view > header, html.mini #deck, html.mini #chat, html.mini #player-view .credits,
+html.mini #endcard, html.mini #toast { display: none !important; }
+html.mini #pmain { display: block; overflow: visible; }
+html.mini #video { display: block; padding: 0; overflow: visible; }
+html.mini #player-wrap { width: 100%; height: auto; min-height: 0; max-height: none; aspect-ratio: 16 / 9; margin-bottom: 40px; border: 0; }
+html.mini #mini-bar {
+  display: flex; align-items: center; gap: 4px; position: absolute; top: 100%; left: 0; right: 0; height: 40px;
+  padding-right: 5px; background: var(--surface); border-top: 1px solid var(--line);
+}
+#mini-open {
+  flex: 1; min-width: 0; height: 100%; padding: 0 10px; background: none; border: 0; text-align: left;
+  color: var(--text); font: 12px var(--mono); cursor: pointer;
+}
+#mini-open span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mini-open:hover { color: var(--vfd); }
+#mini-play, #mini-close {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; padding: 0;
+  background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
+}
+#mini-play:hover, #mini-close:hover { border-color: var(--hover-line); }
+#mini-play svg { width: 12px; height: 12px; }
+#mini-close { color: var(--muted); font: 20px/1 var(--mono); }
+/* Phones: a bar along the bottom. A Kick recording is a small picture at its left; a YouTube tape
+   keeps the full width (its 200 px minimum), the bar under it. */
+@media (max-width: 700px) {
+  html.mini #player-view { left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 0; }
+  html.mini #player-view:not(.yt) #player-wrap { width: 128px; margin: 0; }
+  html.mini #player-view:not(.yt) #mini-bar { position: fixed; top: auto; bottom: 0; left: 128px; right: 0; height: 72px; border-top: 0; }
+  html.mini #guide-view { padding-bottom: 80px; }
+  html.mini:has(#player-view.yt) #guide-view { padding-bottom: calc(56.25vw + 48px); }
+}

@@ -3,6 +3,7 @@
 import { linkTime, pad2 } from "../lib/time";
 import { prefZone, zoneParts } from "../lib/zones";
 import { $, store, stored } from "../ui/dom";
+import { route } from "../ui/nav";
 import { icon } from "../ui/display";
 import { now, playing, state, vod } from "./state";
 import { flash, osd, press } from "./deck";
@@ -163,7 +164,7 @@ export function initQol(): void {
   $("help-key").onclick = showHelp;
   help.addEventListener("click", (e) => { if (e.target === help) help.close(); }); // a click outside the box
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("select, input, textarea")) return;
+    if (e.key !== "?" || route() !== "player" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("select, input, textarea")) return;
     e.preventDefault();
     if (help.open) help.close(); else showHelp();
   });

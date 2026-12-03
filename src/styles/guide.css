@@ -1,6 +1,8 @@
-/* The guide: every day (or stream) one row, its segments laid out along it. Colours and fonts from style.css. */
-body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the sticky bar, legend and ruler need a body as tall as the page */ --label: 132px; --row: 19px; }
-.guide-page #bar { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; }
+/* The guide: every day (or stream) one row, its segments laid out along it. Colours and fonts from style.css.
+   All of it inside #guide-view (nested), so its class names stay off the player beside it. */
+#guide-view {
+& { --label: 132px; --row: 19px; }
+#gbar { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; }
 
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; }
 .seg button, .toggle {
@@ -91,8 +93,8 @@ body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the s
 .nowline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--amber); pointer-events: none; z-index: 2; }
 
 /* Boring mode: thumbnails by month. */
-body[data-view="list"] #ruler { display: none; }
-body[data-view="list"] .month { margin-bottom: 10px; }
+&[data-view="list"] #ruler { display: none; }
+&[data-view="list"] .month { margin-bottom: 10px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 14px; padding-bottom: 8px; }
 .tile { display: block; min-width: 0; color: var(--text); text-decoration: none; outline: none; }
 .tile .th { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); overflow: hidden; }
@@ -138,8 +140,8 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .month.shelf .sorts button + button { border-left: 1px solid var(--line-strong); }
 .month.shelf .sorts button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); }
 .month.shelf .sorts button:hover:not([aria-pressed="true"]), .month.shelf .sorts button:focus-visible { color: var(--text); }
-body:not([data-view="list"]) #channels { display: none; }
-body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
+&:not([data-view="list"]) #channels { display: none; }
+&[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
 /* Shelves above the months (continue watching, chat watched): the heading folds them away. */
@@ -173,7 +175,7 @@ body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /*
 .empty { color: var(--muted); padding: 16px 0; }
 
 @media (max-width: 700px) {
-  body.guide-page { --label: 62px; --row: 22px; }
+  & { --label: 62px; --row: 22px; }
   .who .t { display: none; }
   #count { display: none; }
   #search { order: 5; max-width: none; flex-basis: 100%; }
@@ -181,8 +183,9 @@ body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /*
   .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 10px; }
   .tile .len { font-size: 15px; }
   /* Too little height to pin the wrapped bar and legend: they scroll, only the ruler stays. */
-  .guide-page #bar, #legend { position: static; }
+  #gbar, #legend { position: static; }
   #ruler { top: 0; }
   .month { scroll-margin-top: 18px; }
   .tile { scroll-margin-top: 8px; }
+}
 }

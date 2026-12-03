@@ -1,12 +1,12 @@
 // DGG DVR's player: a YouTube VOD (or a Kick recording) with destiny.gg chat replayed beside it.
 // Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json.
 import type { KickRecord, Vod, VodRecord } from "../lib/types";
-import { isKickPlaylist, kickId, kickPathStart, watchUrl } from "../lib/links";
+import { isKickPlaylist, kickId, kickPathStart } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { linkTime, parseTime } from "../lib/time";
 import { $, store, stored, typing, unstore } from "../ui/dom";
 import { icon } from "../ui/display";
-import { go } from "../ui/nav";
+import { route } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
 import type { Player, PlayerEvents } from "./state";
 import { now, playing, state, vod, video } from "./state";
@@ -15,17 +15,18 @@ import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./c
 import { drawHeat, initHeat, resetHeat } from "./heat";
 import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
 import { initQol, shot } from "./qol";
-import { initClip } from "./clip";
+import { clipTapeChanged, initClip } from "./clip";
 import { initSearch } from "./search";
 import { initChatters } from "./chatters";
-import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, sourceKey, sourcePref } from "./kick";
+import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
+import { initMini, miniTick } from "./mini";
+export { miniTick };
 
 // ---------- links ----------
 /** This tape at t seconds, as a link (with a message to highlight, m=). */
 export function shareUrl(t: number, msg?: string | null): string {
-  const v = vod(), u = new URL(location.href);
-  u.search = "";
+  const v = vod(), u = new URL("watch.html", location.href); // from the overview too (the miniplayer)
   if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
     u.searchParams.set("kick", v.kick);
     if (v.title) u.searchParams.set("title", v.title);
@@ -35,6 +36,11 @@ export function shareUrl(t: number, msg?: string | null): string {
   if (v.custom && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
+}
+
+/** Puts a link to this tape in the address bar, while the player is the view (not the miniplayer). */
+export function setAddress(url: string): void {
+  if (route() === "player") history.replaceState(null, "", url);
 }
 
 // The address bar follows playback (each whole second, replacing rather than adding history),
@@ -47,7 +53,7 @@ function followUrl(t: number) {
   if (s === urlSecond) return;
   if (urlSecond >= 0) urlMsg = null; // it played on or was moved: the moment is the link now
   urlSecond = s;
-  history.replaceState(null, "", shareUrl(s, urlMsg));
+  setAddress(shareUrl(s, urlMsg));
 }
 
 // Where each tape was left, in this browser only, for the overview's Continue watching.
@@ -86,7 +92,7 @@ const later = () => { press("delay-up"); setDelay(state.delay + 1); };
 const inSync = () => { press("delay-val"); setDelay(0); };
 
 // The wordmark goes back to the overview at the moment playing here (its clock view).
-function overviewHref() {
+export function overviewHref(): string {
   if (!state.vod || !state.vod.start) return "./";
   return `./?view=clock&at=${Math.floor(state.vod.start + now())}`;
 }
@@ -114,13 +120,14 @@ function stream(dir: number) { // dir 1: the next (newer) stream; the list is ne
 // (YouTube's own full screen takes only its frame).
 function fullScreen() {
   if (document.fullscreenElement) void document.exitFullscreen();
-  else document.querySelector("main")!.requestFullscreen().catch(() => {});
+  else $("pmain").requestFullscreen().catch(() => {});
 }
 
 // ---------- the tape ----------
 async function tick() {
   if (!state.vod) return;
   const t = now();
+  if (route() !== "player") miniTick();
   if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
   chatTick(t);
   drawHeat(t);
@@ -128,14 +135,37 @@ async function tick() {
   if (!state.ready) return; // chat shows the opening moment while the player starts
   chapterTick(t);
   savePosition(t);
-  followUrl(t);
+  if (route() === "player") followUrl(t);
   if (state.vod.kick) kickTick(t);
 }
 
 function addTapeOption(id: string, text: string) {
+  if ($("vod").querySelector(`option[value="${CSS.escape(id)}"]`)) return; // opened before (Back, Forward)
   const o = document.createElement("option");
   o.value = id; o.textContent = text; $("vod").prepend(o);
 }
+
+/** Takes the player down (a Kick <video> and its hls.js, or YouTube's frame); a fresh #player takes its place. */
+function dropPlayer() {
+  const p = state.player;
+  state.player = null; state.ready = false;
+  if (!p) return;
+  if (p.isKick) (p as KickPlayer).destroy();
+  else p.destroy?.();
+  if (!document.getElementById("player")) { const d = document.createElement("div"); d.id = "player"; $("player-wrap").prepend(d); }
+  noKickTools();
+  clipTapeChanged();
+}
+
+/** The miniplayer's close: the tape stops and goes. */
+export function closePlayer(): void {
+  dropPlayer();
+  state.vod = null; state.focus = null; state.pieces = new Map(); state.last = null;
+  clearChat();
+  $("toast").hidden = true; $("endcard").hidden = true;
+}
+export const hasTape = (): boolean => !!state.vod;
+export const currentTime = (): number => now();
 
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
 export async function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): Promise<void> {
@@ -143,8 +173,8 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   let v: Vod | undefined = known;
   // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
   const rec = !kick && v ? destinyRecording(v) : null, viaKick = !!rec && sourcePref() === "kick";
-  // A Kick recording plays in its own <video> (kick.ts); changing between that and YouTube's player reloads the page.
-  if (state.player && !kick && (state.player.isKick || viaKick)) { go(watchUrl(id, t)); return; }
+  // YouTube's player loads the next video itself; a Kick recording gets a <video> of its own (kick.ts).
+  if (state.player && (kick || viaKick || state.player.isKick || !state.ready)) dropPlayer();
   if (kick) {
     v = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
       startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp };
@@ -152,7 +182,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   } else if (!v) {
     // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
     v = { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual" };
-    if (!$("vod").querySelector(`option[value="${CSS.escape(id)}"]`)) addTapeOption(id, "Pasted video");
+    addTapeOption(id, "Pasted video");
   }
   const tape = v;
   tape.viaKick = viaKick ? rec : null;
@@ -163,7 +193,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   $("ch-prev").hidden = $("ch-next").hidden = !tape.chapters.length;
   chaptersOpened();
   resetHeat();
-  history.replaceState(null, "", shareUrl(t || 0, msg));
+  setAddress(shareUrl(t || 0, msg));
   // Chat, and the emotes and flairs of the moment, load while the player starts.
   if (!tape.custom) beginChat(t);
   const events: PlayerEvents = {
@@ -229,7 +259,7 @@ function wire() {
     if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) (a as HTMLElement).blur();
   }, 0));
   document.addEventListener("keydown", (e) => {
-    if (!state.ready || typing(e)) return;
+    if (!state.ready || route() !== "player" || typing(e)) return;
     if ((e.target as Element).closest("button") && (e.key === " " || e.key === "Enter")) return;
     const keys: Record<string, () => unknown> = {
       " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
@@ -265,21 +295,11 @@ function youTubeApi(): Promise<void> {
   return youTube;
 }
 
-async function boot() {
-  const q = new URLSearchParams(location.search);
-  const msg = q.get("m");
-  let t = parseTime(q.get("t"));
-  const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
-  const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
-  const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp } : null;
-  const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
-  // A Kick link needs only hls.js; one of Destiny's streams may play from Kick's copy or YouTube.
-  void loadHls().catch(() => {});
-  if (!kick) void youTubeApi();
-  void loadHistory().catch(() => {});
-
+/** The lists (data/vods.json, data/kick-vods.json), once, with the tape list filled. */
+let lists: Promise<void> | null = null;
+function loadLists(): Promise<void> {
   const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
-  const lists = Promise.all([
+  lists ??= Promise.all([
     get<VodRecord[]>("data/vods.json"),
     fetch("data/kick-vods.json").then((r) => (r.ok ? (r.json() as Promise<KickRecord[]>) : [])).catch(() => [] as KickRecord[]),
   ]).then(([vods, recs]) => {
@@ -293,7 +313,31 @@ async function boot() {
     }
     $("vod").append(frag);
   });
-  unstore("dvr:delay"); // one offset for every stream, before Dec 2026
+  return lists;
+}
+
+/** The player's view at an address (watch.html?v=…, ?kick=…): the first one, and each one after. */
+export async function playerRoute(u: URL): Promise<void> {
+  const q = u.searchParams;
+  const msg = q.get("m");
+  let t = parseTime(q.get("t"));
+  const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
+  const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
+  const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp } : null;
+  const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
+  const asked = kick ? kickId(kick.src) : q.get("v");
+  // The tape already here (back from the miniplayer, or a link to it): it plays on, moved only
+  // when the link asks for a moment well away from where it is.
+  if (state.vod && !msg && (asked === state.vod.id || !asked)) {
+    if (t !== null && state.ready && Math.abs(t - now()) > 10) state.player!.seekTo(t, true);
+    setAddress(shareUrl(now(), null));
+    return;
+  }
+  // A Kick link needs only hls.js; one of Destiny's streams may play from Kick's copy or YouTube.
+  void loadHls().catch(() => {});
+  if (!kick) void youTubeApi();
+  void loadHistory().catch(() => {});
+  const listed = loadLists();
   // A message link without a time opens where that message was, with the tape's own sync.
   const atMessage = (id: string, known: VodRecord | undefined) => {
     if (t !== null || !msg) return;
@@ -307,17 +351,16 @@ async function boot() {
     // A Kick recording needs nothing from the lists: it plays while they load.
     atMessage(kickId(kick.src), undefined);
     await open(kickId(kick.src), t || 0, msg, start, kick);
-    await lists;
+    await listed;
   } else {
-    await lists;
-    const id = q.get("v") || state.vods[0]!.id;
+    await listed;
+    const id = asked || state.vods[0]!.id;
     atMessage(id, state.vods.find((v) => v.id === id));
     await open(id, t || 0, msg, start, null);
   }
-  setInterval(tick, 250);
 }
 
-/** Wires the player page and starts it. */
+/** Wires the player once; app.ts then calls playerRoute for each address. */
 export function initPlayer(): void {
   delays = stored("dvr:delays", {});
   initKick();
@@ -331,5 +374,7 @@ export function initPlayer(): void {
   initClip();
   initSearch();
   initChatters();
-  void boot();
+  initMini();
+  unstore("dvr:delay"); // one offset for every stream, before Dec 2026
+  setInterval(tick, 250);
 }

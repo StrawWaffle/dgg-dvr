@@ -1,6 +1,7 @@
 import { hmsRound as hms, readHms } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
 import { icon } from "../ui/display";
+import { route } from "../ui/nav";
 import { now, state } from "./state";
 import { flash, osd, press } from "./deck";
 import { kickPlayer, levelLabel } from "./kick";
@@ -252,6 +253,15 @@ function openClip() {
   draw(); drawUploads();
 }
 function closeClip() { panel.hidden = true; key.setAttribute("aria-expanded", "false"); }
+/** Another tape: a clip of the last one, or one being made, goes. */
+export function clipTapeChanged(): void {
+  clip.busy?.abort();
+  if (clip.url) URL.revokeObjectURL(clip.url);
+  clip.result = null; clip.url = null;
+  $<HTMLVideoElement>("clip-video").removeAttribute("src");
+  showResult(false); setStatus("");
+  closeClip();
+}
 function setStatus(text: string, bad = false) { $("clip-status").textContent = text; $("clip-status").classList.toggle("bad", bad); }
 function showResult(show: boolean) {
   $("clip-result").hidden = !show;
@@ -343,7 +353,7 @@ export function initClip(): void {
   for (const [k, label] of LITTER_TIMES) $<HTMLSelectElement>("clip-time").add(new Option(label, k));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) closeClip();
-    if (e.key !== "x" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("select, input, textarea") || $("clip-wrap").hidden) return;
+    if (e.key !== "x" || route() !== "player" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("select, input, textarea") || $("clip-wrap").hidden) return;
     e.preventDefault(); press("clip-key"); openClip();
   });
 }

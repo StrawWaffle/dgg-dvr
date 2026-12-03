@@ -6,7 +6,7 @@ import { $ } from "../ui/dom";
 import { now, state, vod } from "./state";
 import { beginChat } from "./chat";
 import { resetHeat } from "./heat";
-import { shareUrl } from "./main";
+import { setAddress, shareUrl } from "./main";
 
 export function fillPasted(t: number): void {
   const v = vod(), p = state.player!;
@@ -22,7 +22,7 @@ export function fillPasted(t: number): void {
     if (state.vod !== v) return;
     if (!start) { askStart(); return; }
     v.start = start; v.startFrom = "youtube";
-    history.replaceState(null, "", shareUrl(now() || t || 0, state.focus));
+    setAddress(shareUrl(now() || t || 0, state.focus));
     beginChat(now() || t || 0);
   });
 }
@@ -73,7 +73,7 @@ export function initPasted(): void {
     v.start = zoneTime(+m[1]!, +m[2]!, +m[3]!, +m[4]!, +m[5]!, +(m[6] || 0), prefZone()); // read in the chosen zone
     v.startFrom = "hand";
     const t = now();
-    history.replaceState(null, "", shareUrl(t, null));
+    setAddress(shareUrl(t, null));
     beginChat(t);
   });
 }
