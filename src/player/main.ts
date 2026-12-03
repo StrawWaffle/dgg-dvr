@@ -1,8 +1,10 @@
 // DGG DVR's player: a YouTube VOD (or a Kick recording) with destiny.gg chat replayed beside it.
-// Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json.
+// Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json
+// (the player reads its copy without chapters, data/tapes.json; lib/tapes.ts).
 import type { KickRecord, Vod, VodRecord } from "../lib/types";
 import { isKickPlaylist, kickId, kickPathStart } from "../lib/links";
 import { kickMap } from "../lib/sync";
+import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
 import { linkTime, parseTime } from "../lib/time";
 import { $, store, stored, typing, unstore } from "../ui/dom";
 import { icon } from "../ui/display";
@@ -167,9 +169,12 @@ export function closePlayer(): void {
 export const hasTape = (): boolean => !!state.vod;
 export const currentTime = (): number => now();
 
+let opening = 0; // counts open() calls: only the last one picked goes on
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
 export async function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
+  const gen = ++opening;
+  if (known) { await withChapters(known); if (gen !== opening) return; } // another tape was picked meanwhile
   let v: Vod | undefined = known;
   // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
   const rec = !kick && v ? destinyRecording(v) : null, viaKick = !!rec && sourcePref() === "kick";
@@ -295,14 +300,17 @@ function youTubeApi(): Promise<void> {
   return youTube;
 }
 
-/** The lists (data/vods.json, data/kick-vods.json), once, with the tape list filled. */
+const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
+
+/** The lists (data/tapes.json, the streams without their chapters, and data/kick-vods.json), once,
+ * with the tape list filled. */
 let lists: Promise<void> | null = null;
 function loadLists(): Promise<void> {
-  const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
   lists ??= Promise.all([
-    get<VodRecord[]>("data/vods.json"),
+    get<TapeRow[]>("data/tapes.json"),
     fetch("data/kick-vods.json").then((r) => (r.ok ? (r.json() as Promise<KickRecord[]>) : [])).catch(() => [] as KickRecord[]),
-  ]).then(([vods, recs]) => {
+  ]).then(([rows, recs]) => {
+    const vods = rows.map(fromRow);
     state.vods = vods;
     state.kickRecs = recs;
     const frag = document.createDocumentFragment();
@@ -314,6 +322,19 @@ function loadLists(): Promise<void> {
     $("vod").append(frag);
   });
   return lists;
+}
+
+/** A stream's chapters (data/chapters/<bucket>.json, with its neighbours'), fetched once per bucket. */
+const buckets = new Map<number, Promise<Record<string, [number, string][]>>>();
+function chapterBucket(id: string) {
+  const n = bucketOf(id);
+  let b = buckets.get(n);
+  if (!b) { b = get<Record<string, [number, string][]>>(`data/chapters/${n}.json`).catch(() => { buckets.delete(n); return {}; }); buckets.set(n, b); }
+  return b;
+}
+async function withChapters(v: VodRecord): Promise<void> {
+  const got = (await chapterBucket(v.id))[v.id];
+  if (got) v.chapters = got;
 }
 
 /** The player's view at an address (watch.html?v=…, ?kick=…): the first one, and each one after. */
@@ -338,6 +359,7 @@ export async function playerRoute(u: URL): Promise<void> {
   if (!kick) void youTubeApi();
   void loadHistory().catch(() => {});
   const listed = loadLists();
+  if (!kick && asked) void chapterBucket(asked); // alongside the list
   // A message link without a time opens where that message was, with the tape's own sync.
   const atMessage = (id: string, known: VodRecord | undefined) => {
     if (t !== null || !msg) return;

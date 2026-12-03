@@ -1,7 +1,8 @@
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import { tapeFilesFrom } from "./scripts/site-data.mjs";
 
 const base = "/dgg-dvr";
 
@@ -35,6 +36,30 @@ const modulePreload = {
   },
 };
 
+// The player's lighter copy of the stream list (scripts/site-data.mjs): written into the build,
+// and answered from memory by `astro dev`.
+const vodsJson = fileURLToPath(new URL("./site/data/vods.json", import.meta.url));
+const siteData = {
+  name: "site-data",
+  hooks: {
+    "astro:server:setup": ({ server }) => {
+      server.middlewares.use(async (req, res, next) => {
+        const path = (req.url || "").split("?")[0].slice(base.length + 1);
+        if (!/^data\/(tapes|chapters\/\d+)\.json$/.test(path)) return next();
+        const text = (await tapeFilesFrom(vodsJson)).get(path);
+        if (text === undefined) return next();
+        res.setHeader("Content-Type", "application/json");
+        res.end(text);
+      });
+    },
+    "astro:build:done": async ({ dir }) => {
+      const out = fileURLToPath(dir);
+      await mkdir(join(out, "data", "chapters"), { recursive: true });
+      for (const [path, text] of await tapeFilesFrom(vodsJson)) await writeFile(join(out, path), text);
+    },
+  },
+};
+
 // Served at https://strawwaffle.dev/dgg-dvr/ (GitHub Pages). site/ holds what is served as it
 // is: the lists the updater writes (site/data), the favicon and the Kick userscript.
 export default defineConfig({
@@ -42,5 +67,5 @@ export default defineConfig({
   base,
   publicDir: "site",
   build: { format: "file" },
-  integrations: [modulePreload],
+  integrations: [siteData, modulePreload],
 });

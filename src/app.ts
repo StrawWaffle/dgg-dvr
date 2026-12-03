@@ -99,4 +99,8 @@ export function startApp(given: { guide?: GuideModule; player?: PlayerModule }):
 
   const u = new URL(location.href);
   void show(u, routeOf(u) ?? route());
+
+  // Keeps the code, the emotes of the past and past chat between visits (site/sw.js).
+  if (import.meta.env.PROD && "serviceWorker" in navigator)
+    addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }, { once: true });
 }
