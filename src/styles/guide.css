@@ -55,6 +55,7 @@
 #ticks span { position: absolute; top: 1px; transform: translateX(-50%); white-space: nowrap; }
 #ticks span:first-child { transform: none; }
 #ticks span:last-child { transform: translateX(-100%); }
+@media (max-width: 700px) { #ticks span:nth-child(even) { display: none; } } /* every 6 h on a phone: every 3 h ran together */
 
 #guide { display: block; padding: 0 12px 16px; outline: none; min-height: calc(100vh / var(--z, 1)); } /* the credits wait below until the streams are drawn, rather than jumping down */
 .month { color: var(--vfd); font: 20px/1 var(--display); letter-spacing: .04em; padding: 10px 0 4px; border-bottom: 1px solid var(--line); }

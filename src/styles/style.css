@@ -90,7 +90,12 @@ button { font: inherit; color: inherit; }
 }
 
 #keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 8px; }
-#keys-row .tools { display: inline-flex; gap: 6px; margin-left: auto; }
+#keys-row .tools { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-left: auto; }
+/* A phone's row of tools: tighter, so all eight fit on one line at 390 px (and wrap, not overflow, below). */
+@media (max-width: 440px) {
+  #keys-row .tools { gap: 4px; }
+  #keys-row .tools button:not(#source):not(#quality) { min-width: 30px; padding: 0 7px; }
+}
 /* The chapter keys and the Kick recordings' keys keep their place while hidden (a tape without
    chapters, a YouTube tape, or before the page knows), so nothing in the row moves when they come. */
 #keys-row > #ch-prev[hidden], #keys-row > #ch-next[hidden],
