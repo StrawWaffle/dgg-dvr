@@ -24,6 +24,9 @@ import { fillPasted, initPasted } from "./pasted";
 import { initMini, miniTick } from "./mini";
 export { miniTick };
 
+/** The picture the page put over the player before it started (Shell.astro), gone once it's ready. */
+const noPoster = () => document.querySelector("#player-wrap > .poster")?.remove();
+
 // ---------- links ----------
 /** This tape at t seconds, as a link (with a message to highlight, m=). */
 export function shareUrl(t: number, msg?: string | null): string {
@@ -150,6 +153,7 @@ function addTapeOption(id: string, text: string) {
 function dropPlayer() {
   const p = state.player;
   state.player = null; state.ready = false;
+  noPoster();
   if (!p) return;
   if (p.isKick) (p as KickPlayer).destroy();
   else p.destroy?.();
@@ -201,10 +205,11 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   // Chat, and the emotes and flairs of the moment, load while the player starts.
   if (!tape.custom) beginChat(t);
   const events: PlayerEvents = {
-    onReady: () => { state.ready = true; if (tape.custom) fillPasted(t); },
+    onReady: () => { state.ready = true; noPoster(); if (tape.custom) fillPasted(t); },
     onStateChange: (e) => onPlayerState(e.data),
     onPlaybackRateChange: (e) => rateChanged(e.data),
     onError: (e) => {
+      noPoster();
       clearChat();
       note(tape.viaKick ? `Kick's copy of this stream won't play here (${e.data}). Press SOURCE (KICK) under the video to play the YouTube upload.`
         : tape.kick ? `This Kick video won't play here (${e.data}): Kick may have removed it or changed how its videos load.`

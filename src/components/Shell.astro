@@ -5,8 +5,7 @@
 // first view needs early.
 // The fonts come from this site (Fontsource, SIL Open Font License), not Google: one request less
 // before the first paint, and nothing about visitors goes to Google.
-import "@fontsource/vt323/400.css";
-import "@fontsource/share-tech-mono/400.css";
+import "../styles/fonts.css";
 import "../styles/style.css";
 import "../styles/guide.css";
 // The keys' pixel icons go into the page as it is built, so the deck has its final size at the first paint.
@@ -166,6 +165,17 @@ import { icon } from "../ui/display";
     </footer>
   </section>
   <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <!-- A stream's picture over the player at once, from the address alone (?v=: the YouTube id), until
+       the player is ready (main.ts takes it away). After the deck: on phones it stands above the video,
+       and a picture painted before the deck was read would jump down when it came. -->
+  <script is:inline>(() => {
+    const v = new URLSearchParams(location.search).get("v");
+    if (document.documentElement.dataset.route !== "player" || !v || !/^[\w-]{11}$/.test(v)) return;
+    const img = new Image();
+    img.alt = ""; img.className = "poster"; img.fetchPriority = "high";
+    img.src = "https://i.ytimg.com/vi/" + v + "/hqdefault.jpg";
+    document.getElementById("player-wrap").append(img);
+  })();</script>
 </main>
 <dialog id="when" aria-labelledby="when-h">
   <form id="when-form" method="dialog">
