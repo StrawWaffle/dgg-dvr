@@ -27,6 +27,7 @@ OCR_LAG = 6  # the on-screen chat shows a message this long after it was sent (K
 
 
 SHEET = load_json(ROOT / "data" / "lwod.json", {})  # scripts/lwod_sheet.py
+ARCHIVE = load_json(ROOT / "data" / "lwod-archive.json", {})  # scripts/lwod_archive.py: 2022-2025
 # What was published last time: chapters taken from caption files that a later run may not have
 # (the updater container has no copy of the older captions) stay as they were.
 PREVIOUS = {v["id"]: v["chapters"] for v in load_json(ROOT / "site" / "data" / "vods.json", [])}
@@ -35,10 +36,13 @@ DATES = {}
 
 
 def chapters(video):
-    """The LWOD breakdown: from the sheet itself (lwod_sheet.py), else vyneer.me's copy of it,
+    """The LWOD breakdown: from the sheet itself (lwod_sheet.py), the archived 2022-2025
+    sheets (lwod_archive.py), else vyneer.me's copy of it,
     else the chapters OmniBased writes into the description (from the same sheet)."""
     if SHEET.get(video):
         return SHEET[video]
+    if ARCHIVE.get(video):
+        return ARCHIVE[video]
     if DATES.get(video, "9999") < "2026":  # vyneer has nothing for the older re-uploads
         return PREVIOUS.get(video, [])
     try:
