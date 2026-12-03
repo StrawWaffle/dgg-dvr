@@ -52,11 +52,12 @@ def embeds(lo, hi):
     return out, gaps
 
 
-def messages(lo, hi):
-    """Every chat message in lo..hi as (unix second, nick, text), oldest first, 5000 per request."""
+def messages(lo, hi, nick=None, q=None):
+    """Every chat message in lo..hi as (unix second, nick, text), oldest first, 5000 per request.
+    nick and q (a case-insensitive substring of the text) narrow it on the server."""
     out, seen, a = [], set(), lo
     while True:
-        body = _get("/messages", **{"from": a, "to": hi, "limit": 5000, "order": "asc"})
+        body = _get("/messages", **{"from": a, "to": hi, "limit": 5000, "order": "asc", "nick": nick, "q": q})
         batch = body.get("messages", [])
         for m in batch:
             key = (m["ts"], m["nick"], m["text"])

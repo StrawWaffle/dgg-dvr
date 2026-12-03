@@ -362,7 +362,7 @@ function status() {
     el.append(" ", b);
     if (!state.vod.start) return;
   } else {
-    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT" })[state.vod.source] || "TIMED FROM CHAT"}`;
+    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · ADJUST WITH CHAT SYNC" })[state.vod.source] || "TIMED FROM CHAT"}`;
   }
 }
 const pad2 = (n) => String(n).padStart(2, "0");

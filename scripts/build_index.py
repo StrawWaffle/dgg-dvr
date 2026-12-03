@@ -30,6 +30,8 @@ SHEET = load_json(ROOT / "data" / "lwod.json", {})  # scripts/lwod_sheet.py
 # What was published last time: chapters taken from caption files that a later run may not have
 # (the updater container has no copy of the older captions) stay as they were.
 PREVIOUS = {v["id"]: v["chapters"] for v in load_json(ROOT / "site" / "data" / "vods.json", [])}
+LIVE = load_json(ROOT / "data" / "live.json", {})  # scripts/live_starts.py: go-live from chat's !live replies
+DATES = {}
 
 
 def chapters(video):
@@ -37,6 +39,8 @@ def chapters(video):
     else the chapters OmniBased writes into the description (from the same sheet)."""
     if SHEET.get(video):
         return SHEET[video]
+    if DATES.get(video, "9999") < "2026":  # vyneer has nothing for the older re-uploads
+        return PREVIOUS.get(video, [])
     try:
         rows = json.loads(get(f"https://vyneer.me/tools/lwod?v={video}", pace=3))
     except Exception:
@@ -80,6 +84,7 @@ def main():
     vods = [v for v in unique if (re.match(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(\S+)", v["title"]) or [None, ""])[1].lower() not in OTHER_CHANNELS]
     kick_from = min((v["date"] for v in vods if v["kick"]), default="9999")
     out = []
+    DATES.update({v["youtube"]: v["date"] for v in vods})
     for v in vods:
         vid = v["youtube"]
         has_captions = (sync_check.CAPTIONS / f"{vid}.en.json").exists()
@@ -99,6 +104,8 @@ def main():
             start, source = t["onset"] - LAG, "chat"
         elif screen.get(vid, {}).get("start"):
             start, source = int(screen[vid]["start"] + OCR_LAG), "screen"
+        elif LIVE.get(vid):
+            start, source = LIVE[vid]["start"], "live"  # go-live; right unless the upload was trimmed
         else:
             continue
         # Drift and cuts: each strong hour's own answer, as seconds to add at that point of the video.
@@ -111,8 +118,8 @@ def main():
         out.append({"id": vid, "title": v["title"], "date": v["date"], "duration": v["duration"],
                     "start": start, "source": source, "fixes": fixes, "chapters": chapters(vid)})
     # Re-uploads and parts of a stream: once timed, a video that lies inside a longer one (within
-    # 10 min at each end) is the same stream again. Keep the longest; on a tie Kick, then chat, then screen.
-    rank = {"kick": 0, "chat": 1, "screen": 2}
+    # 10 min at each end) is the same stream again. Keep the longest; on a tie Kick, chat, screen, !live.
+    rank = {"kick": 0, "chat": 1, "screen": 2, "live": 3}
     kept = []
     for x in sorted(out, key=lambda x: (-x["duration"], rank[x["source"]])):
         if not any(k["start"] - 600 <= x["start"] and x["start"] + x["duration"] <= k["start"] + k["duration"] + 600 for k in kept):
@@ -125,7 +132,7 @@ def main():
     for name in ("emotes", "flairs"):
         (site / f"{name}.json").write_bytes(get(f"https://cdn.destiny.gg/{name}/{name}.json", cache=False))
     print(f"{len(out)} videos with a start time ({sum(1 for x in out if x['source'] == 'kick')} from Kick, "
-          f"{sum(1 for x in out if x['source'] == 'chat')} from chat)")
+          f"{sum(1 for x in out if x['source'] == 'chat')} from chat, {sum(1 for x in out if x['source'] == 'live')} from !live)")
     for x in out:
         print(f"  {x['date']} {x['id']} {x['source']:4} fixes={[f[1] for f in x['fixes']]}")
 

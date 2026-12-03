@@ -9,7 +9,8 @@
    or destiny.gg's live feed). A session known only from chat's "Destiny is
    live" broadcast narrows the search for chat timing.
 3. Captions for videos still without a start (a few per run), for chat timing.
-4. Chapters from the LWOD sheet (scripts/lwod_sheet.py).
+4. Chapters from the LWOD sheet (scripts/lwod_sheet.py); go-live times from chat's
+   !live replies (scripts/live_starts.py) for videos nothing else times.
 5. Embeds from the archive (scripts/embeds.py).
 6. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
@@ -34,8 +35,9 @@ CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
 OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
 VODS = ROOT / "data" / "vods.json"
 CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
+RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
-PUBLISHED = ["data/vods.json", "data/timing.json", "data/lwod.json", "data/lwod-months.json",
+PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/emotes.json", "site/data/flairs.json"]
 
 
@@ -77,7 +79,7 @@ def new_uploads(vods):
 
 def match_sessions(vods):
     """Start times from the archive's sessions, for videos that don't have one yet."""
-    todo = [v for v in vods if not v.get("kick") and not OTHER.match(v["title"])]
+    todo = [v for v in vods if not v.get("kick") and not OTHER.match(v["title"]) and v["date"] >= RECENT_FROM]
     if not todo:
         return 0
     day = lambda v: datetime.strptime(v["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
@@ -122,7 +124,7 @@ def no_captions(v):
 def fetch_captions(vods):
     timing = load_json(ROOT / "data" / "timing.json", {})
     want = [v for v in sorted(vods, key=lambda v: v["date"], reverse=True)
-            if not v.get("kick") and not OTHER.match(v["title"]) and v["youtube"] not in timing
+            if not v.get("kick") and not OTHER.match(v["title"]) and v["youtube"] not in timing and v["date"] >= RECENT_FROM
             and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists() and not no_captions(v)]
     for v in want[:CAPTIONS_PER_RUN]:
         try:
@@ -189,6 +191,7 @@ def main():
     VODS.write_text(json.dumps(vods, indent=1), encoding="utf8")
     step("captions", fetch_captions, vods)
     script("lwod_sheet.py")
+    script("live_starts.py")
     script("embeds.py")
     script("build_index.py")
     step("publish", publish, push)
