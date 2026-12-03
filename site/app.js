@@ -407,7 +407,7 @@ $("vod").onchange = () => open($("vod").value, 0, null);
 
 // Chapters: the skip keys show only when the tape has chapters (the list is beside chat).
 function fillChapters() {
-  $("chapters-sep").hidden = $("ch-prev").hidden = $("ch-next").hidden = !state.vod.chapters.length;
+  $("ch-prev").hidden = $("ch-next").hidden = !state.vod.chapters.length;
 }
 // Chapter skip: back goes to the start of this chapter, or to the one before when within
 // 3 s of its start (like a CD player); forward goes to the next chapter's start.

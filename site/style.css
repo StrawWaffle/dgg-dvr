@@ -76,7 +76,8 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
   padding: 2px 8px; white-space: nowrap; font-size: 12px; pointer-events: none; z-index: 1;
 }
 
-#keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 8px; }
+#keys-row .tools { display: inline-flex; gap: 6px; margin-left: auto; }
 #keys-row button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; min-width: 38px; padding: 0 10px;
@@ -100,10 +101,10 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 #rate-read { margin-left: auto; }
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
-#keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+#keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
 #keys-row .sep[hidden], #keys-row button[hidden] { display: none; }
 #sleep-menu {
-  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; display: flex; align-items: center; gap: 8px;
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; display: flex; align-items: center; gap: 8px;
   padding: 8px 10px; background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px;
   font-size: 12px; color: var(--muted); white-space: nowrap;
 }
@@ -263,16 +264,17 @@ body.resizing iframe { pointer-events: none; }
 /* Skip menu. */
 .skip-wrap { position: relative; display: inline-flex; }
 #keys-row #skip.on { color: var(--amber); border-color: #6b5a24; }
-/* Fixed widths: the labels change as you use them, and the menu above must not move. */
-#keys-row #skip { width: 210px; justify-content: flex-start; overflow: hidden; }
+/* The labels change as you use them. Each menu hangs from the edge that stays put: the skip
+   key's left (fixed keys before it), the sleep key's right (the fixed full-screen key after it). */
+#keys-row #skip { min-width: 128px; max-width: 220px; overflow: hidden; }
 #keys-row #skip .lbl, #keys-row #sleep .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #keys-row #speed { min-width: 58px; font: 20px/1 var(--display); }
 #keys-row #speed.on { color: var(--amber); }
 #keys-row #speed.fast { color: #c9a640; }
-#keys-row #sleep { width: 122px; justify-content: flex-start; }
+#keys-row #sleep { min-width: 104px; font-variant-numeric: tabular-nums; }
 #keys-row #sleep.on { color: var(--amber); border-color: #6b5a24; }
 #skip-menu {
-  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
   background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
 }
 #skip-menu[hidden] { display: none; }
@@ -365,7 +367,6 @@ body.resizing iframe { pointer-events: none; }
   #endcard .cards { grid-template-columns: repeat(2, 1fr); }
   #endcard .card:nth-child(n+5) { display: none; }
   #toast { bottom: 48px; left: 8px; max-width: calc(100% - 16px); }
-  #skip-menu { right: auto; left: 0; }
 }
 
 /* Paste a link: header form on both pages. */
