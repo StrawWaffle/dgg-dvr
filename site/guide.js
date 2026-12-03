@@ -169,7 +169,10 @@ function renderGuide() {
     if (i === state.sel) row.classList.add("sel");
     row.append(who, track);
     out.append(row);
-  }, rows.length ? null : "No streams yet.", (i) => rows[i].y);
+  }, rows.length ? null : "No streams yet.", (i) => rows[i].y, (i) => rows[i].any, (i) => {
+    const b = rows[i].blocks.find((b) => !b.emb && (!filtering || matches(b, b.v)));
+    return b ? watchUrl(b.v.id, filtering ? b.at : 0) : null;
+  });
   return shown;
 }
 
@@ -185,22 +188,34 @@ function renderList() {
   state.rows = items.map(({ v }) => ({ vods: [v] }));
   let month = null, grid = null;
   startDrawing(items.length, (i, out) => {
-    const { v, hit } = items[i], segs = segments(v);
+    const { v, hit } = items[i];
     const p = zoneParts(v.start, state.tz);
     if (p.y * 12 + p.m !== month || !grid) {
       month = p.y * 12 + p.m;
       grid = document.createElement("div"); grid.className = "tiles";
       out.append(monthHead(p.m, p.y), grid);
     }
+    grid.append(tile(v, hit, i));
+  }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i].v.start, state.tz).y, () => true,
+  (i) => watchUrl(items[i].v.id, items[i].hit ? items[i].hit.a : 0));
+  if (!filtering) continueRow();
+  return items.length;
+}
+
+// "~": the start is only the rough one from chat's !live replies, so chat may need syncing.
+const ROUGH = "Rough start time: chat may need syncing (FIND in the player)";
+function tile(v, hit, i) {
+    const segs = segments(v), p = zoneParts(v.start, state.tz);
     const pos = state.positions[v.id];
     const a = document.createElement("a");
-    a.className = "tile" + (i === state.sel ? " sel" : ""); a.dataset.i = i;
+    a.className = "tile" + (i !== undefined && i === state.sel ? " sel" : "");
+    if (i !== undefined) a.dataset.i = i;
     a.href = watchUrl(v.id, hit ? hit.a : pos ? pos.t : 0);
     const strip = segs.map((s) => `<i style="width:${(s.e - s.a) / v.duration * 100}%;background:${s.kind >= 0 ? KINDS[s.kind][1] : "#2a3330"}"></i>`).join("");
     const prog = pos ? `<span class="prog" style="width:${Math.min(100, pos.t / v.duration * 100)}%"></span>` : "";
     a.innerHTML = `<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg">`
       + `<span class="len">${hm(v.duration)}</span>${prog}<div class="strip">${strip}</div></div>`
-      + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(v.start)}</span></div>`
+      + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(v.start)}</span>${v.source === "live" ? ` <span class="rough" title="${ROUGH}">~</span>` : ""}</div>`
       + `<div class="ti"></div>`;
     a.querySelector(".ti").textContent = cleanTitle(v.title);
     if (hit) {
@@ -208,9 +223,23 @@ function renderList() {
       h.className = "hit"; h.textContent = `${hms(hit.a)} ${hit.text.replace(/^[^:]{1,30}:\s*/, "")}`;
       a.append(h);
     }
-    grid.append(a);
-  }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i].v.start, state.tz).y);
-  return items.length;
+    return a;
+}
+
+// Continue watching: streams started in this browser (the positions the player saves) and not
+// near their end, most recently watched first, one row of them above the months.
+function continueRow() {
+  const vods = new Map(state.vods.map((v) => [v.id, v]));
+  const started = Object.entries(state.positions)
+    .filter(([id, p]) => vods.has(id) && p.t > 60 && p.t < vods.get(id).duration - 300)
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 12);
+  if (!started.length) return;
+  const h = document.createElement("div");
+  h.className = "month"; h.textContent = "CONTINUE WATCHING";
+  const row = document.createElement("div");
+  row.className = "tiles continue";
+  for (const [id] of started) row.append(tile(vods.get(id), null));
+  guide.prepend(h, row);
 }
 
 // ---------- drawing a little at a time ----------
@@ -224,18 +253,31 @@ function monthHead(m, y) {
   h.className = "month"; h.dataset.ym = `${y}-${pad(m)}`; h.textContent = `${MONTH[m - 1]} ${y}`;
   return h;
 }
-function startDrawing(n, item, empty, yearOf) {
+function startDrawing(n, item, empty, yearOf, hitOf, urlOf) {
   Object.assign(draw, { n, done: 0, item });
-  // Year links: where each year's first item is (rows run newest first).
-  const first = new Map();
-  for (let i = 0; i < n; i++) { const y = yearOf(i); if (!first.has(y)) first.set(y, i); }
+  // Year links: where each year's first item is (rows run newest first), and while searching or
+  // filtering, how many streams that year match, jumping to the first match.
+  const filtering = state.query || state.kind !== null;
+  const first = new Map(), hits = new Map(), firstHit = new Map();
+  for (let i = 0; i < n; i++) {
+    const y = yearOf(i);
+    if (!first.has(y)) first.set(y, i);
+    if (filtering && hitOf(i)) { hits.set(y, (hits.get(y) || 0) + 1); if (!firstHit.has(y)) firstHit.set(y, i); }
+  }
   const years = $("years");
   years.textContent = "";
   if (first.size > 1) {
-    years.append("JUMP TO");
-    for (const [y, i] of first) {
+    years.append(filtering ? "MATCHES BY YEAR" : "JUMP TO");
+    for (let [y, i] of first) {
+      if (filtering) i = firstHit.get(y) ?? i;
       const b = document.createElement("button");
       b.type = "button"; b.textContent = y; b.title = `Scroll to ${y}`;
+      b.dataset.y = y;
+      if (filtering) {
+        const c = document.createElement("span"); c.className = "n"; c.textContent = hits.get(y) || 0; b.append(c);
+        b.disabled = !hits.get(y);
+        b.title = `${hits.get(y) || 0} matching in ${y}`;
+      }
       b.onclick = () => {
         fill(i + 60); // and a screenful past it, so the year can scroll to the top
         guide.querySelector(`[data-i="${i}"]`)?.closest(".tiles, #guide > .row")?.previousElementSibling?.scrollIntoView();
@@ -244,6 +286,20 @@ function startDrawing(n, item, empty, yearOf) {
       years.append(b);
     }
   }
+  // A random stream: from the matches while searching, otherwise from all of them.
+  const pick = document.createElement("button");
+  pick.type = "button"; pick.className = "random"; pick.textContent = "RANDOM";
+  pick.title = filtering ? "Play a random matching stream, from its match" : "Play a random stream";
+  pick.disabled = !draw.n || (filtering && !hits.size);
+  pick.onclick = () => {
+    const pool = [];
+    for (let i = 0; i < n; i++) if (!filtering || hitOf(i)) pool.push(i);
+    for (let tries = 0; tries < 50 && pool.length; tries++) {
+      const url = urlOf(pool[Math.floor(Math.random() * pool.length)]);
+      if (url) { location.href = url; return; }
+    }
+  };
+  years.append(pick);
   guide.textContent = "";
   if (empty) { const p = document.createElement("p"); p.className = "empty"; p.textContent = empty; guide.append(p); }
   guide.append(draw.end);
@@ -265,9 +321,9 @@ function fill(upto = -1) {
 function markYear() {
   const top = Math.max(0, $("legend").getBoundingClientRect().bottom) + 60 * pageZoom();
   let ym = null;
-  for (const h of guide.querySelectorAll(".month")) { if (h.getBoundingClientRect().top > top) break; ym = h.dataset.ym; }
-  ym ??= guide.querySelector(".month")?.dataset.ym;
-  for (const b of $("years").querySelectorAll("button")) b.setAttribute("aria-current", !!ym && ym.startsWith(b.textContent + "-"));
+  for (const h of guide.querySelectorAll(".month[data-ym]")) { if (h.getBoundingClientRect().top > top) break; ym = h.dataset.ym; }
+  ym ??= guide.querySelector(".month[data-ym]")?.dataset.ym;
+  for (const b of $("years").querySelectorAll("button[data-y]")) b.setAttribute("aria-current", !!ym && ym.startsWith(b.dataset.y + "-"));
 }
 let fillQueued = false;
 addEventListener("scroll", () => { if (!fillQueued) { fillQueued = true; requestAnimationFrame(() => { fillQueued = false; fill(); markYear(); }); } }, { passive: true });
@@ -301,7 +357,8 @@ function tipText(b) {
     line("k", `${kind} · ${hms(b.a)}–${hms(b.e)}`);
     line("", b.text.replace(/^[^:]{1,30}:\s*/, ""));
     const p = zoneParts(b.v.start, state.tz);
-    line("m", `${DAY[p.dow]} ${p.y}-${pad(p.m)}-${pad(p.d)} · started ${clock(b.v.start)} · ${cleanTitle(b.v.title)}`);
+    line("m", `${DAY[p.dow]} ${p.y}-${pad(p.m)}-${pad(p.d)} · started ${b.v.source === "live" ? "~" : ""}${clock(b.v.start)} · ${cleanTitle(b.v.title)}`);
+    if (b.v.source === "live") line("m", ROUGH);
   }
   return f;
 }

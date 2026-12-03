@@ -36,6 +36,10 @@ body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the s
 #years { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--vfd-dim); font-size: 12px; }
 #years:empty { display: none; }
 #years button[aria-current="true"] { color: var(--vfd); border-color: var(--vfd-dim); }
+#years button .n { color: var(--vfd-dim); margin-left: 2px; }
+#years button .n::before { content: "·"; margin-right: 4px; color: var(--muted); }
+#years button:disabled { opacity: .4; cursor: default; }
+#years .random { margin-left: 6px; }
 
 #ruler {
   position: sticky; top: calc(var(--bar-h, 41px) + var(--legend-h, 36px)); z-index: 2; display: grid; grid-template-columns: var(--label) 1fr;
@@ -98,6 +102,9 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .tile:hover .th, .tile:focus-visible .th { border-color: var(--vfd); }
 .tile:hover .ti { color: var(--vfd); }
 .tile.sel .th { outline: 2px solid var(--vfd); outline-offset: -1px; }
+.tile .rough { color: var(--amber); cursor: help; }
+/* Continue watching: one row, however many fit across. */
+.tiles.continue { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding-bottom: 0; margin-bottom: 8px; }
 
 #gtip {
   position: fixed; z-index: 5; width: max-content; max-width: min(340px, calc(100vw / var(--z, 1) - 16px)); padding: 5px 8px; pointer-events: none;

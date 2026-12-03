@@ -244,6 +244,14 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 #search-results .t { color: var(--vfd-dim); font: 11px var(--mono); margin-right: 6px; }
 #search-results .u { font-weight: 600; color: #dcdcdc; margin-right: 4px; }
 #search-results .u::after { content: ":"; }
+#search-results li { display: flex; align-items: flex-start; }
+#search-results li > button:first-child { flex: 1; min-width: 0; }
+#search-results li.head { display: block; padding: 8px 10px 2px; color: var(--muted); font: 11px var(--mono); letter-spacing: .04em; }
+#search-results button.sync {
+  width: auto; flex: none; margin: 4px 8px 0 0; padding: 1px 6px; border: 1px solid var(--vfd-dim); border-radius: 3px;
+  color: var(--vfd); font: 11px/1.4 var(--mono);
+}
+#search-results button.sync:hover { background: var(--vfd-dim); color: var(--glass); }
 /* A name's menu in chat. */
 #lines a.user { cursor: pointer; }
 #user-menu {

@@ -362,21 +362,26 @@ function status() {
     el.append(" ", b);
     if (!state.vod.start) return;
   } else {
-    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · ADJUST WITH CHAT SYNC" })[state.vod.source] || "TIMED FROM CHAT"}`;
+    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · SYNC WITH FIND OR − +" })[state.vod.source] || "TIMED FROM CHAT"}`;
   }
 }
 const pad2 = (n) => String(n).padStart(2, "0");
 // Times shown in the zone picked on the guide (the browser's own when none is).
 const stamp = (u) => { const p = zoneParts(u, prefZone()); return `${p.y}-${pad2(p.m)}-${pad2(p.d)} ${pad2(p.h)}:${pad2(p.mi)}`; };
-// Chat sync: a viewer's own offset, in whole seconds (positive = chat later). Remembered in
-// this browser, never put in links. Each change shows on the dot matrix for a moment.
+// Chat sync: a viewer's own offset, in whole seconds (positive = chat later). Remembered per
+// stream in this browser (timing is off by a different amount on each stream), never put in
+// links. Each change shows on the dot matrix for a moment.
+const delays = (() => { try { return JSON.parse(localStorage.getItem("dvr:delays") || "{}"); } catch { return {}; } })();
 function setDelay(d, announce = true) {
   state.delay = d; state.last = null; resetHeat();
   const s = `${d > 0 ? "+" : ""}${d}`;
   $("delay-val").textContent = s + "s";
   $("delay-val").classList.toggle("off", d !== 0);
   $("delay-read").textContent = d ? `CHAT ${s}S` : "";
-  try { if (d) localStorage.setItem("dvr:delay", d); else localStorage.removeItem("dvr:delay"); } catch { /* fine */ }
+  if (state.vod && announce) {
+    if (d) delays[state.vod.id] = d; else delete delays[state.vod.id];
+    try { localStorage.setItem("dvr:delays", JSON.stringify(delays)); } catch { /* fine */ }
+  }
   if (announce) osd(d === 0 ? "CHAT IN SYNC" : `CHAT ${s}S · ${d > 0 ? "LATER" : "EARLIER"}`);
 }
 // The on-screen display: a short amber message over the chapter title, like a VCR's.
@@ -514,6 +519,7 @@ function open(id, t, msg, start) {
     }
   }
   state.vod = vod; state.focus = msg; state.pieces = new Map(); state.last = null;
+  setDelay(delays[id] || 0, false);
   $("vod").value = id;
   fillChapters();
   chaptersOpened();
@@ -616,11 +622,10 @@ window.onYouTubeIframeAPIReady = async () => {
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start") : null;
   if (t === null && msg) {
     state.vod = state.vods.find((v) => v.id === id) || (start && { start, fixes: [] });
+    setDelay(delays[id] || 0, false); // this stream's own sync, for where its message is
     if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0]));
   }
-  let saved = 0;
-  try { saved = parseInt(localStorage.getItem("dvr:delay"), 10) || 0; } catch { /* fine */ }
-  setDelay(saved, false);
+  try { localStorage.removeItem("dvr:delay"); } catch { /* fine */ } // one offset for every stream, before Dec 2026
   open(id, t || 0, msg, start);
   setInterval(tick, 250);
 };
