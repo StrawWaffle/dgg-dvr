@@ -99,7 +99,7 @@ document.addEventListener("keydown", (e) => {
   if (help.open) help.close(); else showHelp();
 });
 
-// ---------- chat options: timestamps, flairs, text size ----------
+// ---------- chat options: timestamps, flairs, text size, which side ----------
 // From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
 const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true]];
 let chatOpts = {};
@@ -108,13 +108,15 @@ function applyChatOpts() {
   const lines = $("lines");
   for (const [k, , on] of CHAT_OPTS) lines.classList.toggle(`no-${k}`, !(chatOpts[k] ?? on));
   lines.dataset.size = chatOpts.size || "m";
+  document.body.classList.toggle("chat-left", chatOpts.side === "left");
   $("chat-menu").querySelectorAll("input[data-opt]").forEach((c) => (c.checked = chatOpts[c.dataset.opt] ?? true));
   $("chat-menu").querySelectorAll("button[data-size]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.size === (chatOpts.size || "m")));
+  $("chat-menu").querySelectorAll("button[data-side]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.side === (chatOpts.side || "right")));
   try { localStorage.setItem("dvr:chat", JSON.stringify(chatOpts)); } catch { /* fine */ }
 }
 (() => {
   const menu = $("chat-menu");
-  menu.innerHTML = `<p class="h">CHAT</p><div class="opts"></div><div class="sizes"><span>TEXT</span></div>`;
+  menu.innerHTML = `<p class="h">CHAT</p><div class="opts"></div><div class="sizes"><span>TEXT</span></div><div class="sizes sides"><span>SIDE</span></div>`;
   for (const [k, label] of CHAT_OPTS) {
     const l = document.createElement("label");
     l.innerHTML = `<input type="checkbox" data-opt="${k}">`;
@@ -127,6 +129,12 @@ function applyChatOpts() {
     b.type = "button"; b.dataset.size = k; b.textContent = label;
     b.onclick = () => { chatOpts.size = k; applyChatOpts(); };
     menu.querySelector(".sizes").append(b);
+  });
+  [["left", "LEFT"], ["right", "RIGHT"]].forEach(([k, label]) => { // which side of the video chat sits on (wide screens and sideways phones)
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.side = k; b.textContent = label;
+    b.onclick = () => { chatOpts.side = k; applyChatOpts(); };
+    menu.querySelector(".sides").append(b);
   });
   $("chat-opts").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $("chat-opts").setAttribute("aria-expanded", !menu.hidden); };
   document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest("#chat-menu")) { menu.hidden = true; $("chat-opts").setAttribute("aria-expanded", false); } });

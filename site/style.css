@@ -269,6 +269,11 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 #chat-menu .people .who button:hover { color: var(--text); }
 /* Resizing chat: a handle on its left edge. */
 #chat-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 3; }
+/* Chat on the left (⚙ SIDE): where it sits beside the video, not on upright phones where it's below. */
+@media (min-width: 901px), (orientation: landscape) and (max-height: 520px) {
+  body.chat-left #chat { order: -1; border-left: 0; border-right: 1px solid var(--line); }
+  body.chat-left #chat-resize { left: auto; right: -4px; }
+}
 #chat-resize:hover, body.resizing #chat-resize { background: linear-gradient(90deg, transparent 3px, var(--vfd-dim) 3px, var(--vfd-dim) 5px, transparent 5px); }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
 body.resizing iframe { pointer-events: none; }

@@ -140,7 +140,7 @@ $("lines").addEventListener("scroll", () => (userMenu.hidden = true));
 })();
 
 // ---------- resizing the chat column ----------
-// Drag its left edge; double-click for the default. Wide screens only (on phones chat sits below).
+// Drag its inner edge (left, or right when chat is on the left); double-click for the default. Wide screens only (on phones chat sits below).
 const CHAT_W = 380;
 function setChatWidth(w) {
   w = Math.round(Math.max(260, Math.min(w, window.innerWidth / pageZoom() * 0.6)));
@@ -153,7 +153,7 @@ $("chat-resize").addEventListener("pointerdown", (e) => {
   const handle = $("chat-resize");
   handle.setPointerCapture(e.pointerId);
   document.body.classList.add("resizing"); // the video frame would swallow the pointer otherwise
-  const move = (ev) => setChatWidth((window.innerWidth - ev.clientX) / pageZoom());
+  const move = (ev) => setChatWidth((document.body.classList.contains("chat-left") ? ev.clientX : window.innerWidth - ev.clientX) / pageZoom());
   const up = () => { handle.removeEventListener("pointermove", move); document.body.classList.remove("resizing"); };
   handle.addEventListener("pointermove", move);
   handle.addEventListener("pointerup", up, { once: true });
