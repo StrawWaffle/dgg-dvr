@@ -254,7 +254,7 @@ function renderGuide(): number {
         (el as HTMLAnchorElement).href = watchUrl(b.v.id, b.at);
         if (!matches(b, b.v)) el.classList.add("dim");
       }
-      if (b.w / span > 0.045) el.append(chapterBody(b.text));
+      if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
       blockOf.set(el, b);
       track.append(el);
     }
@@ -268,7 +268,36 @@ function renderGuide(): number {
     const b = rows[i]!.blocks.find((b) => (b.emb ? !!b.rec && filtering && embMatches(b) : !filtering || matches(b, b.v)));
     return !b ? null : b.emb ? kickUrl(b.rec!, b.text, b.abs) : watchUrl(b.v.id, filtering ? b.at : 0);
   });
+  if (zoomNow() > 1) requestAnimationFrame(zoomFocus);
   return shown;
+}
+
+// ---------- zoom (phones, the timelines) ----------
+// 2× or 4×: the rows are wider than the screen and scroll sideways together, the dates and the
+// ruler kept in step (guide.css). A fresh zoom, or a fresh drawing at 0, starts at the first
+// stream on screen rather than at the left edge.
+const ZOOMS = [1, 2, 4];
+const phone = matchMedia("(max-width: 700px)");
+let zoom = 1;
+const zoomNow = () => (phone.matches && state.view !== "list" ? zoom : 1);
+function zoomFocus() {
+  if (guide.scrollLeft > 0) return;
+  const top = $("ruler").getBoundingClientRect().bottom;
+  const row = [...guide.querySelectorAll<HTMLElement>(".row")].find((r) => r.getBoundingClientRect().bottom > top);
+  const blk = row?.querySelector<HTMLElement>(".blk:not(.emb)") ?? row?.querySelector<HTMLElement>(".blk");
+  const who = row?.querySelector<HTMLElement>(".who");
+  if (blk && who) guide.scrollLeft = Math.max(0, blk.getBoundingClientRect().left - who.getBoundingClientRect().right - 12);
+}
+function setZoom(z: number) {
+  const view = $("guide-view"), mid = (guide.scrollLeft + guide.clientWidth / 2) / Math.max(1, guide.scrollWidth), was = zoom;
+  zoom = ZOOMS.includes(z) ? z : 1;
+  view.style.setProperty("--zoom", String(zoom));
+  view.classList.toggle("zoomed", zoom > 1);
+  $("gzoom").textContent = `${zoom}×`;
+  if (state.view === "list" || !guide.childElementCount) return;
+  const sel = state.sel;
+  render(); state.sel = sel;
+  if (was > 1 && zoom > 1) requestAnimationFrame(() => { guide.scrollLeft = mid * guide.scrollWidth - guide.clientWidth / 2; });
 }
 
 // Boring mode: a grid of thumbnails by month. Search and the legend narrow it to the
@@ -939,6 +968,10 @@ export function initGuide(): void {
   const setFilters = (open: boolean) => { view.classList.toggle("filters", open); filters.setAttribute("aria-expanded", String(open)); };
   setFilters(stored("dvr:filters-open", false));
   filters.addEventListener("click", () => { const open = !view.classList.contains("filters"); setFilters(open); store("dvr:filters-open", open); });
+  setZoom(stored("dvr:zoom", 1));
+  $("gzoom").addEventListener("click", () => { setZoom(ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length]!); store("dvr:zoom", zoom); });
+  const ticks = $("ticks");
+  guide.addEventListener("scroll", () => { ticks.style.transform = guide.scrollLeft ? `translateX(${-guide.scrollLeft}px)` : ""; }, { passive: true });
 }
 
 /** When the pictures asked for at once (firstPics) have come, or failed. */

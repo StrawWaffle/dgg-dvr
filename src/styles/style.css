@@ -520,8 +520,25 @@ body.resizing iframe { pointer-events: none; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
   #display-sub { min-height: 34px; } /* two lines of status kept for it, so nothing moves when it comes */
-  #keys-row { gap: 5px; row-gap: 6px; min-height: 102px; align-content: flex-start; } /* three rows from the start: Kick's keys (SOURCE, clips, quality) arrive with the tape, and the video below shouldn't jump */
-  #keys-row button { padding: 0 8px; }
+  /* Two even rows: the transport keys across the width, then SKIP and the tools. Keys a tape
+     doesn't have leave no gap here (the deck opens after they've come); ? is for keyboards. */
+  #keys-row { gap: 4px; row-gap: 6px; }
+  #keys-row button { height: 34px; min-width: 0; padding: 0 4px; }
+  #keys-row > button, #keys-row > .skip-wrap, #keys-row .tools > * { flex: 1 1 0; min-width: 0; }
+  #keys-row #play, #keys-row #speed, #keys-row #source, #keys-row #quality, #keys-row #sleep.on { min-width: 0; }
+  #keys-row #speed { font-size: 18px; }
+  #keys-row .skip-wrap > button { width: 100%; }
+  #keys-row > .skip-wrap:has(#skip) { flex-grow: 3; }
+  #keys-row .tools > #source, #keys-row .tools > #quality-wrap { flex-grow: 1.6; }
+  #keys-row #skip { min-width: 0; max-width: none; }
+  #keys-row #skip svg { display: none; }
+  #keys-row .tools { display: contents; }
+  #keys-row > .sep { display: none; }
+  #keys-row > #embed-sep, #keys-row > #embed-sep[hidden] { display: block; flex: 0 0 100%; height: 0; margin: 0; background: none; }
+  #keys-row > #emb-prev, #keys-row > #emb-next { flex: 0 0 calc(50% - 2px); } /* a row of their own when a tape has embeds */
+  #keys-row > #ch-prev[hidden], #keys-row > #ch-next[hidden], #keys-row > #emb-prev[hidden], #keys-row > #emb-next[hidden],
+  #keys-row .tools > #source[hidden], #keys-row .tools > #quality-wrap[hidden], #keys-row .tools > #clip-wrap[hidden],
+  #keys-row .tools > #shot[hidden], #keys-row .tools > [hidden], #keys-row #help-key { display: none; }
   #player-wrap { order: 1; flex: none; max-height: none; border: 0; }
   #chat { order: 3; flex: 1 0 260px; width: auto !important; border-left: 0; border-top: 1px solid var(--line); }
   #player-view .credits { order: 4; margin: 0 10px; }

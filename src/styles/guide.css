@@ -51,7 +51,9 @@
   position: sticky; top: calc(var(--bar-h, 41px) + var(--legend-h, 36px)); z-index: 2; display: grid; grid-template-columns: var(--label) 1fr;
   padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 11px;
 }
+#tickbox { overflow: hidden; }
 #ticks { position: relative; height: 16px; }
+#gzoom { display: none; }
 #ticks span { position: absolute; top: 1px; transform: translateX(-50%); white-space: nowrap; }
 #ticks span:first-child { transform: none; }
 #ticks span:last-child { transform: translateX(-100%); }
@@ -184,7 +186,15 @@
   & { --label: 62px; --row: 22px; }
   .who .t { display: none; }
   #count { display: none; }
-  #search { order: 5; max-width: none; flex-basis: 100%; }
+  /* Search and FILTERS share a row; what FILTERS opens pairs up under them. */
+  #search { order: 5; max-width: none; flex: 1 1 150px; width: auto; }
+  #gfilters { order: 6; }
+  &[data-view="list"] #gfilters { order: 4; margin-left: auto; } /* beside the channels; search then has its own row */
+  &[data-view="list"] #search { order: 10; flex-basis: 100%; }
+  #tz, #tz-find { order: 7; flex: 1 1 140px; width: auto; min-width: 0; }
+  #embeds { order: 8; }
+  #gpaste-form { order: 9; flex: 1 1 140px; }
+  #gpaste { width: 100%; max-width: none; }
   .blk { font-size: 10px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 10px; }
   .tile .len { font-size: 15px; }
@@ -196,6 +206,20 @@
   &:not(.filters) #legend > button { display: none; }
   &:not([data-view="clock"]) #embeds { display: none; }
   #ruler { top: 0; }
+  /* Zoom: the ruler's corner key; the rows then scroll sideways, the dates pinned at the left. */
+  &:not([data-view="list"]) #gzoom {
+    display: inline-flex; align-items: center; height: 15px; padding: 0 6px; margin-top: 1px;
+    background: none; color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 3px; font: 10px var(--mono); cursor: pointer;
+  }
+  &.zoomed:not([data-view="list"]) {
+    #guide { overflow-x: auto; overscroll-behavior-x: contain; }
+    .row { width: calc(var(--label) + (100% - var(--label)) * var(--zoom)); }
+    .who { position: sticky; left: 0; z-index: 3; background: var(--bg); box-shadow: -12px 0 0 var(--bg); } /* covers the padding too */
+    .row:hover .who { background: #1f2d29; box-shadow: -12px 0 0 var(--bg); }
+    .month { position: sticky; left: 0; }
+    #ticks { width: calc(100% * var(--zoom)); }
+    #ticks span:nth-child(even) { display: inline; }
+  }
   .month { scroll-margin-top: 18px; }
   .tile { scroll-margin-top: 8px; }
 }
