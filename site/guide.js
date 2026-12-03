@@ -9,15 +9,30 @@ const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "
 const $ = (id) => document.getElementById(id);
 const guide = $("guide"), tip = $("gtip");
 
+// The address carries the view (?view=clock), the embed rank (&embeds=2, or off) and the search
+// (&q=), so a link opens the same page; ?at=<unix> (from the player) picks that moment's day.
+const params = new URLSearchParams(location.search);
+const VIEWS = ["list", "clock", "stream"];
 const prefs = (() => { try { return JSON.parse(localStorage.getItem("dvr:guide") || "{}"); } catch { return {}; } })();
+const rankParam = { off: -1, 1: 0, 2: 1, 3: 2 }[params.get("embeds")];
 const state = {
   vods: [], embeds: [], kick: [], positions: {},
-  view: ["clock", "stream"].includes(prefs.view) ? prefs.view : "list",
-  showEmbeds: prefs.embeds !== false,
+  view: VIEWS.includes(params.get("view")) ? params.get("view") : VIEWS.includes(prefs.view) ? prefs.view : "list",
+  // Which embed the 24 h view shows between streams: -1 none, 0 the most watched, 1 the 2nd, 2 the 3rd.
+  embedRank: rankParam ?? ([-1, 0, 1, 2].includes(prefs.embedRank) ? prefs.embedRank : prefs.embeds === false ? -1 : 0),
   tz: prefs.tz || "", // "" = the browser's own zone
-  kind: null, query: "", rows: [], sel: -1,
+  collapsed: prefs.collapsed || {}, // shelves above the months that the viewer folded away
+  kind: null, query: "", rows: [], sel: -1, cur: -1, // cur: the picked block in the selected row (←→)
 };
-const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embeds: state.showEmbeds, tz: state.tz })); } catch { /* fine */ } };
+const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embedRank: state.embedRank, tz: state.tz, collapsed: state.collapsed })); } catch { /* fine */ } };
+function syncUrl() {
+  const u = new URL(location.href);
+  u.searchParams.set("view", state.view);
+  if (state.view === "clock" && state.embedRank !== 0) u.searchParams.set("embeds", state.embedRank < 0 ? "off" : state.embedRank + 1);
+  else u.searchParams.delete("embeds");
+  u.searchParams.delete("at");
+  history.replaceState(null, "", u);
+}
 
 const pad = (n) => String(n).padStart(2, "0");
 const hms = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
@@ -26,6 +41,7 @@ const clock = (u) => { const p = zoneParts(u, state.tz); return `${pad(p.h)}:${p
 const dayLabel = (p) => `${DAY[p.dow]} ${pad(p.m)}/${pad(p.d)}`;
 const linkTime = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + "h" : "") + (h || m ? m + "m" : "") + (s % 60) + "s"; };
 const watchUrl = (id, t) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
+const shortDate = (u) => { const p = zoneParts(u, state.tz); return `${p.d} ${MONTH[p.m - 1].slice(0, 3)}`; };
 const cleanTitle = (t) => t.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, "") || t;
 
 // A stream as segments [start, end) in seconds of video, each with its kind and text.
@@ -72,7 +88,7 @@ function clockRows() {
   const streams = state.vods.map((v) => [v.start, v.start + v.duration, v]); // newest start first
   const longest = Math.max(...state.vods.map((v) => v.duration));
   let from = 0; // first stream that started before this day ends (days go newest first too)
-  const embeds = [...state.embeds].sort((a, b) => b[0] - a[0]);
+  const embeds = state.embedRank < 0 ? [] : state.embeds.filter((r) => (r[4] || 0) === state.embedRank).sort((a, b) => b[0] - a[0]);
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
   let d1 = null; // the next day's midnight, from the step before
@@ -95,7 +111,7 @@ function clockRows() {
       const p = state.positions[v.id];
       if (p && s0 + p.t >= d0 && s0 + p.t < d1) marks.push((s0 + p.t - d0) / (d1 - d0) * span);
     }
-    if (state.showEmbeds) {
+    if (embeds.length) {
       while (embedFrom < embeds.length && embeds[embedFrom][0] >= d1) embedFrom++;
       for (let j = embedFrom; j < embeds.length && embeds[j][0] > d0 - longestEmbed; j++) {
         const [a0, e0, platform, name] = embeds[j];
@@ -103,13 +119,13 @@ function clockRows() {
         // Only the parts no stream covers.
         let pieces = [[Math.max(a0, d0), Math.min(e0, d1)]];
         for (const [c0, c1] of cover) pieces = pieces.flatMap(([a, e]) => [[a, Math.min(e, c0)], [Math.max(a, c1), e]]).filter(([a, e]) => e - a >= 300);
-        for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e,
+        for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e, rank: state.embedRank,
           rec: platform === "kick" ? kickRecording(name, a, e) : null });
       }
     }
     const dow = cal.getUTCDay();
     rows.push({
-      month: y * 12 + m - 1, y, m, label: dayLabel({ dow, m, d: dd }),
+      month: y * 12 + m - 1, y, m, label: dayLabel({ dow, m, d: dd }), d0, d1,
       weekend: dow === 0 || dow === 6, span, vods, blocks, marks,
       now: Date.now() / 1000 >= d0 && Date.now() / 1000 < d1 ? (Date.now() / 1000 - d0) / (d1 - d0) * span : null,
     });  d1 = d0;
@@ -131,24 +147,30 @@ function kickRecording(name, a, e) {
 }
 // Plays the recording at the moment `at` (unix), with destiny.gg chat from then.
 function kickUrl(rec, name, at) {
-  const u = new URLSearchParams({ kick: rec.src, start: rec.start, title: `${name}: ${rec.title}`.slice(0, 200) });
+  const u = new URLSearchParams({ kick: rec.src, start: rec.start, title: `${name}: ${rec.title}`.slice(0, 200), exp: rec.expires });
   const t = Math.max(0, Math.min(at, rec.end - 5) - rec.start);
   if (t > 1) u.set("t", linkTime(t));
   return "watch.html?" + u;
 }
 
+// While searching, an embed matches on its channel or its Kick title (not while a kind is picked).
+const embMatches = (b) => state.kind === null && !!state.query
+  && (b.low ??= `${b.text} ${b.rec ? b.rec.title : ""}`.toLowerCase()).includes(state.query);
+
 // ---------- drawing ----------
 const PLATFORM = { kick: "K", youtube: "YT", twitch: "TTV", rumble: "R", angelthump: "AT", facebook: "FB", vimeo: "V" };
 function renderGuide() {
   const { rows, span, ticks } = state.view === "clock" ? clockRows() : streamRows();
-  state.rows = rows;
+  state.rows = rows; state.cur = -1; state.embHits = 0;
   $("ticks").innerHTML = ticks.map(([t, l]) => `<span style="left:${t / span * 100}%">${l}</span>`).join("");
   guide.style.setProperty("--tick", `calc(100% / ${ticks.length - 1})`);
   const filtering = state.query || state.kind !== null;
   let shown = 0;
   for (const r of rows) {
-    r.any = r.blocks.some((b) => !b.emb && matches(b, b.v));
-    if (r.any || (!filtering && r.vods.length)) shown += r.vods.length;
+    const streamHit = r.blocks.some((b) => !b.emb && matches(b, b.v)), embHits = r.blocks.filter((b) => b.emb && embMatches(b)).length;
+    r.any = streamHit || embHits > 0;
+    state.embHits += embHits;
+    if (streamHit || (!filtering && r.vods.length)) shown += r.vods.length;
   }
   let month = null;
   startDrawing(rows.length, (i, out) => {
@@ -175,7 +197,7 @@ function renderGuide() {
       if (b.emb) {
         el.dataset.p = PLATFORM[b.platform] || b.platform;
         if (b.rec) el.href = kickUrl(b.rec, b.text, b.abs);
-        if (filtering) el.classList.add("dim");
+        if (filtering && !embMatches(b)) el.classList.add("dim");
       } else {
         el.style.background = b.kind >= 0 ? KINDS[b.kind][1] : "";
         el.href = watchUrl(b.v.id, b.at);
@@ -192,8 +214,8 @@ function renderGuide() {
     row.append(who, track);
     out.append(row);
   }, rows.length ? null : "No streams yet.", (i) => rows[i].y, (i) => rows[i].any, (i) => {
-    const b = rows[i].blocks.find((b) => !b.emb && (!filtering || matches(b, b.v)));
-    return b ? watchUrl(b.v.id, filtering ? b.at : 0) : null;
+    const b = rows[i].blocks.find((b) => (b.emb ? b.rec && filtering && embMatches(b) : !filtering || matches(b, b.v)));
+    return !b ? null : b.emb ? kickUrl(b.rec, b.text, b.abs) : watchUrl(b.v.id, filtering ? b.at : 0);
   });
   return shown;
 }
@@ -220,7 +242,7 @@ function renderList() {
     grid.append(tile(v, hit, i));
   }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i].v.start, state.tz).y, () => true,
   (i) => watchUrl(items[i].v.id, items[i].hit ? items[i].hit.a : 0));
-  if (!filtering) continueRow();
+  if (!filtering) { chatWatchedRow(); continueRow(); } // each goes on top: continue watching first
   return items.length;
 }
 
@@ -248,36 +270,93 @@ function tile(v, hit, i) {
     return a;
 }
 
+// A Kick recording as a tile: no thumbnail to show, so the channel's name in its place.
+function kickTile({ href, name, title, when, exp, prog }) {
+  const a = document.createElement("a"), p = zoneParts(when, state.tz);
+  a.className = "tile"; a.href = href;
+  a.innerHTML = `<div class="th kth"><span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+    + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
+    + `<div class="ti"></div>`;
+  a.querySelector(".kname").textContent = name;
+  a.querySelector(".ti").textContent = title;
+  return a;
+}
+
+// A row of tiles above the months, with a heading that folds it away (remembered).
+function shelf(key, title, tiles) {
+  const h = document.createElement("div"), b = document.createElement("button"), row = document.createElement("div");
+  h.className = "month shelf"; row.className = "tiles continue";
+  b.type = "button"; b.setAttribute("aria-controls", (row.id = `shelf-${key}`));
+  const show = () => {
+    const folded = !!state.collapsed[key];
+    b.textContent = `${folded ? "▸" : "▾"} ${title}${folded ? ` (${row.children.length})` : ""}`;
+    b.setAttribute("aria-expanded", !folded); b.title = folded ? "Show" : "Hide";
+    row.hidden = folded;
+  };
+  b.onclick = () => { state.collapsed[key] = !state.collapsed[key]; savePrefs(); show(); };
+  row.append(...tiles); h.append(b); show();
+  guide.prepend(h, row);
+  return { h, row, show };
+}
+
 // Continue watching: streams started in this browser (the positions the player saves) and not
-// near their end, most recently watched first, one row of them above the months.
+// near their end, most recently watched first, one row of them above the months. Kick
+// recordings opened in the player (dvr:kick-recent) count too, while Kick keeps them.
 // × hides one until it's watched again; the place in it and its progress bar stay.
 const dismissed = (() => { try { return JSON.parse(localStorage.getItem("dvr:dismissed") || "{}"); } catch { return {}; } })();
 function continueRow() {
   const vods = new Map(state.vods.map((v) => [v.id, v]));
-  const started = Object.entries(state.positions)
-    .filter(([id, p]) => vods.has(id) && p.t > 60 && p.t < vods.get(id).duration - 300 && !((dismissed[id] || 0) >= (p.at || 0)))
-    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 12);
-  if (!started.length) return;
-  const h = document.createElement("div");
-  h.className = "month"; h.textContent = "CONTINUE WATCHING";
-  const row = document.createElement("div");
-  row.className = "tiles continue";
-  for (const [id] of started) {
-    const v = vods.get(id), wrap = document.createElement("div");
+  const recent = (() => { try { return JSON.parse(localStorage.getItem("dvr:kick-recent") || "{}"); } catch { return {}; } })();
+  const now = Date.now() / 1000;
+  const items = [];
+  for (const [id, p] of Object.entries(state.positions)) {
+    if ((dismissed[id] || 0) >= (p.at || 0) || !(p.t > 60)) continue;
+    const v = vods.get(id), r = recent[id];
+    if (v && p.t < v.duration - 300) items.push({ id, at: p.at || 0, label: cleanTitle(v.title), el: () => tile(v, null) });
+    else if (!v && r && r.src && (!r.exp || r.exp > now)) {
+      const rec = state.kick.find((k) => k[4] === r.src), len = rec ? rec[2] - rec[1] : 0;
+      if (len && p.t > len - 300) continue;
+      const [name, ...rest] = (r.title || "Kick VOD").split(": ");
+      const u = new URLSearchParams({ kick: r.src, title: r.title || "" });
+      if (r.start) u.set("start", r.start);
+      if (r.exp) u.set("exp", r.exp);
+      u.set("t", linkTime(p.t));
+      items.push({ id, at: p.at || 0, label: r.title || "Kick VOD", el: () => kickTile({ href: "watch.html?" + u, name: rest.length ? name : "Kick", title: rest.length ? rest.join(": ") : name,
+        when: (r.start || 0) + p.t, exp: r.exp, prog: len ? p.t / len * 100 : 0 }) });
+    }
+  }
+  items.sort((a, b) => b.at - a.at).splice(12);
+  if (!items.length) return;
+  const tiles = items.map(({ id, label, el }) => {
+    const wrap = document.createElement("div");
     wrap.className = "cw";
     const x = document.createElement("button");
     x.type = "button"; x.className = "dismiss"; x.textContent = "×";
-    x.title = "Remove from continue watching"; x.setAttribute("aria-label", `Remove ${cleanTitle(v.title)} from continue watching`);
+    x.title = "Remove from continue watching"; x.setAttribute("aria-label", `Remove ${label} from continue watching`);
     x.onclick = () => {
       dismissed[id] = Date.now();
       try { localStorage.setItem("dvr:dismissed", JSON.stringify(dismissed)); } catch { /* fine */ }
       wrap.remove();
-      if (!row.children.length) { h.remove(); row.remove(); }
+      if (!s.row.children.length) { s.h.remove(); s.row.remove(); }
+      s.show();
     };
-    wrap.append(tile(v, null), x);
-    row.append(wrap);
+    wrap.append(el(), x);
+    return wrap;
+  });
+  const s = shelf("continue", "CONTINUE WATCHING", tiles);
+}
+
+// What chat watched on Kick while Destiny was off, newest first: the recordings Kick still keeps.
+function chatWatchedRow() {
+  const seen = new Set(), tiles = [];
+  for (const e of state.embeds.filter((r) => !r[4] && r[2] === "kick").sort((a, b) => b[0] - a[0])) {
+    const rec = kickRecording(e[3], e[0], e[1]);
+    if (!rec || seen.has(rec.src)) continue;
+    seen.add(rec.src);
+    tiles.push(kickTile({ href: kickUrl(rec, e[3], e[0]), name: e[3], title: rec.title, when: e[0], exp: rec.expires }));
+    if (tiles.length >= 12) break;
   }
-  guide.prepend(h, row);
+  if (tiles.length) shelf("watched", "CHAT WATCHED ON KICK", tiles);
 }
 
 // ---------- drawing a little at a time ----------
@@ -369,17 +448,19 @@ addEventListener("resize", () => fill());
 
 function render() {
   document.body.dataset.view = state.view;
+  state.embHits = 0;
   const shown = state.view === "list" ? renderList() : renderGuide();
+  syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   $("count").textContent = state.query || state.kind !== null
-    ? `${shown} OF ${state.vods.length} STREAMS MATCH`
+    ? `${shown} OF ${state.vods.length} STREAMS${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""} MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
   $("view-list").setAttribute("aria-pressed", state.view === "list");
   $("view-clock").setAttribute("aria-pressed", state.view === "clock");
   $("view-stream").setAttribute("aria-pressed", state.view === "stream");
-  $("embeds").setAttribute("aria-pressed", state.showEmbeds && state.view === "clock");
+  $("embeds").value = state.embedRank;
   $("embeds").disabled = state.view !== "clock";
-  $("legend-note").textContent = state.view === "list" ? "↑↓ ENTER" : "CLICK A SEGMENT TO PLAY FROM THERE · ↑↓ ENTER";
+  $("legend-note").textContent = state.view === "list" ? "↑↓←→ ENTER" : `${touch.matches ? "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY" : "CLICK A SEGMENT TO PLAY FROM THERE"} · ↑↓←→ ENTER`;
   [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", state.kind === i));
 }
 
@@ -388,12 +469,12 @@ function tipText(b) {
   const f = document.createDocumentFragment();
   const line = (cls, text) => { const s = document.createElement("div"); if (cls) s.className = cls; s.textContent = text; f.append(s); };
   if (b.emb) {
-    line("k", `Top embed · ${b.platform} · ${b.text}`);
+    line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
     if (b.rec) {
       const x = zoneParts(b.rec.expires, state.tz);
-      line("", `Click to watch ${b.text}'s Kick VOD with destiny.gg chat`);
-      line("m", `Kick keeps it until ${x.y}-${pad(x.m)}-${pad(x.d)}`);
+      if (b.rec.title) line("", b.rec.title);
+      line("m", `${touch.matches ? "Tap again" : "Click"} to watch ${b.text}'s Kick VOD with destiny.gg chat · Kick keeps it until ${x.y}-${pad(x.m)}-${pad(x.d)}`);
     }
   } else {
     const kind = b.kind >= 0 ? KINDS[b.kind][0] : "Stream";
@@ -405,21 +486,34 @@ function tipText(b) {
   }
   return f;
 }
-guide.addEventListener("mousemove", (e) => {
-  const el = e.target.closest(".blk");
-  if (!el) { tip.hidden = true; return; }
+// The tooltip for a block, near (x, y) in the window, kept inside it.
+function placeTip(el, clientX, clientY) {
   tip.textContent = ""; tip.append(tipText(el._b)); tip.hidden = false;
   // Measure at the top-left, where it has its full width, then keep it inside the window.
   tip.style.left = "0px"; tip.style.top = "0px";
-  const z = pageZoom(), cx = e.clientX / z, cy = e.clientY / z; // in page pixels, like the tip
+  const z = pageZoom(), cx = clientX / z, cy = clientY / z; // in page pixels, like the tip
   const w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth / z, vh = document.documentElement.clientHeight / z;
   const x = cx + 12 + w + 8 > vw ? cx - w - 12 : cx + 12;
   const y = cy + 16 + h + 8 > vh ? cy - h - 10 : cy + 16;
   tip.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
   tip.style.top = Math.max(8, Math.min(y, vh - h - 8)) + "px";
+}
+const tipAt = (el) => { const r = el.getBoundingClientRect(); placeTip(el, r.left + Math.min(r.width / 2, 40), r.bottom); };
+// Touch screens have no hover: the first tap on a segment shows what it is, the second plays it.
+const touch = matchMedia("(hover: none)");
+let armed = null;
+guide.addEventListener("mousemove", (e) => {
+  if (touch.matches) return;
+  const el = e.target.closest(".blk");
+  if (!el) { if (state.cur < 0) tip.hidden = true; return; }
+  placeTip(el, e.clientX, e.clientY);
 });
-guide.addEventListener("mouseleave", () => (tip.hidden = true));
+guide.addEventListener("mouseleave", () => { if (state.cur < 0) tip.hidden = true; });
+addEventListener("scroll", () => { if (armed) { armed = null; tip.hidden = true; } }, { passive: true });
 guide.addEventListener("click", (e) => {
+  const any = e.target.closest(".blk");
+  if (touch.matches && any && armed !== any) { e.preventDefault(); armed = any; tipAt(any); return; }
+  if (!any && armed) { armed = null; tip.hidden = true; }
   const el = e.target.closest("a.blk");
   if (!el || el._b.kind >= 0) return;
   // An embed, or a stream with no breakdown: start where it was clicked.
@@ -428,41 +522,87 @@ guide.addEventListener("click", (e) => {
   location.href = b.emb ? kickUrl(b.rec, b.text, b.abs + f * (b.end - b.abs)) : watchUrl(b.v.id, b.at + f * b.w);
 });
 
-function select(i) {
+function select(i, where = "nearest") {
   const rows = state.rows;
   if (!rows.length) return;
   state.sel = Math.max(0, Math.min(rows.length - 1, i));
   fill(state.sel);
   guide.querySelectorAll(".sel").forEach((r) => r.classList.remove("sel"));
   const row = guide.querySelector(`[data-i="${state.sel}"]`);
-  if (row) { row.classList.add("sel"); row.scrollIntoView({ block: "nearest" }); }
+  if (row) { row.classList.add("sel"); row.scrollIntoView({ block: where }); }
+  pick(-1);
+}
+// ←→ walk the segments and embeds of the selected row, left to right; ↑↓ keep to the same time.
+const blocksOf = (i) => [...(guide.querySelector(`.row[data-i="${i}"]`)?.querySelectorAll(".blk") || [])].sort((a, b) => a._b.x - b._b.x);
+function pick(j) {
+  guide.querySelectorAll(".blk.cur").forEach((x) => x.classList.remove("cur"));
+  const bl = blocksOf(state.sel);
+  state.cur = j < 0 || !bl.length ? -1 : Math.min(bl.length - 1, j);
+  if (state.cur < 0) { tip.hidden = true; return; }
+  bl[state.cur].classList.add("cur"); tipAt(bl[state.cur]);
+}
+const nearest = (bl, x) => bl.reduce((best, el, j) => (Math.abs(el._b.x + el._b.w / 2 - x) < Math.abs(bl[best]._b.x + bl[best]._b.w / 2 - x) ? j : best), 0);
+function moveRow(d) {
+  const was = state.cur >= 0 ? blocksOf(state.sel)[state.cur]?._b : null;
+  select(state.sel + d);
+  const bl = blocksOf(state.sel);
+  if (was && bl.length) pick(nearest(bl, was.x + was.w / 2));
+}
+function openBlock(el) {
+  const b = el._b;
+  if (b.emb) { if (b.rec) location.href = kickUrl(b.rec, b.text, b.abs); }
+  else location.href = watchUrl(b.v.id, b.at);
 }
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); select(state.sel + 1); }
-  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); select(state.sel - 1); }
-  else if (e.key === "Enter" && state.sel >= 0) {
+  const grid = state.view !== "list";
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); grid ? moveRow(1) : select(state.sel + 1); }
+  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); grid ? moveRow(-1) : select(state.sel - 1); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    const d = e.key === "ArrowRight" ? 1 : -1;
+    if (!grid) { select(state.sel + d); return; }
+    if (state.sel < 0) select(0);
+    const n = blocksOf(state.sel).length;
+    if (n) pick(state.cur < 0 ? (d > 0 ? 0 : n - 1) : Math.max(0, state.cur + d));
+  } else if (e.key === "Enter" && state.sel >= 0) {
+    if (grid && state.cur >= 0) { const el = blocksOf(state.sel)[state.cur]; if (el) openBlock(el); return; }
     const v = state.rows[state.sel].vods[0];
     if (v) location.href = watchUrl(v.id, state.positions[v.id] ? state.positions[v.id].t : 0);
-  } else if (e.key === "/") { e.preventDefault(); $("search").focus(); }
+  } else if (e.key === "Escape" && state.cur >= 0) pick(-1);
+  else if (e.key === "/") { e.preventDefault(); $("search").focus(); }
 });
 
 // Time zone: the browser's own by default, or one the viewer picks.
 const zoneShort = () => new Intl.DateTimeFormat("en-US", { timeZone: zoneName(state.tz), timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName").value;
+// The list holds the common zones; "Other zone…" opens a search over all of them.
 (() => {
-  const sel = $("tz"), { common, all } = zoneOptions();
-  const opt = (value, text, parent) => { const o = document.createElement("option"); o.value = value; o.textContent = text; parent.append(o); };
-  opt("", `Auto (${browserZone()})`, sel);
-  const g1 = document.createElement("optgroup"); g1.label = "Common"; common.forEach(([z, n]) => opt(z, `${n} (${z})`, g1)); sel.append(g1);
-  if (all.length) { const g2 = document.createElement("optgroup"); g2.label = "All zones"; all.forEach((z) => opt(z, z.replace(/_/g, " "), g2)); sel.append(g2); }
-  if (state.tz && ![...sel.options].some((o) => o.value === state.tz)) opt(state.tz, state.tz, sel);
+  const sel = $("tz"), find = $("tz-find"), { common, all } = zoneOptions();
+  const opt = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; };
+  sel.append(opt("", `Auto (${browserZone()})`), ...common.map(([z, n]) => opt(z, `${n} (${z})`)));
+  const more = all.length ? opt("*", "Other zone… (search)") : null;
+  if (more) { sel.append(more); $("tz-all").append(...all.map((z) => opt(z, z.replace(/_/g, " ")))); }
+  const keep = () => { if (state.tz && ![...sel.options].some((o) => o.value === state.tz)) sel.insertBefore(opt(state.tz, state.tz.replace(/_/g, " ")), more); };
+  keep();
   sel.value = state.tz;
-  sel.onchange = () => { state.tz = sel.value; savePrefs(); render(); };
+  const close = () => { find.hidden = true; sel.hidden = false; };
+  sel.onchange = () => {
+    if (sel.value === "*") { sel.value = state.tz; sel.hidden = true; find.hidden = false; find.value = ""; find.focus(); return; }
+    state.tz = sel.value; savePrefs(); render();
+  };
+  const choose = () => {
+    const q = find.value.trim().toLowerCase().replace(/ /g, "_");
+    if (!q) return;
+    const z = all.find((x) => x.toLowerCase() === q) || all.find((x) => x.toLowerCase().split("/").pop().startsWith(q)) || all.find((x) => x.toLowerCase().includes(q));
+    if (!z) return;
+    state.tz = z; keep(); sel.value = z; close(); savePrefs(); render();
+  };
+  find.addEventListener("change", choose);
+  find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); choose(); } else if (e.key === "Escape") { close(); sel.focus(); } });
+  find.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== find) close(); }, 150));
 })();
-$("view-list").onclick = () => { state.view = "list"; state.sel = -1; savePrefs(); render(); };
-$("view-clock").onclick = () => { state.view = "clock"; state.sel = -1; savePrefs(); render(); };
-$("view-stream").onclick = () => { state.view = "stream"; state.sel = -1; savePrefs(); render(); };
-$("embeds").onclick = () => { state.showEmbeds = !state.showEmbeds; savePrefs(); render(); };
+for (const v of VIEWS) $(`view-${v}`).onclick = () => { state.view = v; state.sel = -1; savePrefs(); render(); };
+$("embeds").onchange = () => { state.embedRank = Number($("embeds").value); savePrefs(); render(); };
 let searchTimer;
 $("search").addEventListener("input", () => {
   clearTimeout(searchTimer);
@@ -502,5 +642,15 @@ stuck.observe($("bar")); stuck.observe($("legend"));
   const q = new URLSearchParams(location.search).get("q");
   if (q) { $("search").value = q; state.query = q.toLowerCase(); }
   render();
+  // From the player: the day it was at, with the segment or embed at that moment picked.
+  const at = Number(params.get("at"));
+  if (at > 0 && state.view === "clock") {
+    const i = state.rows.findIndex((r) => at >= r.d0 && at < r.d1);
+    if (i >= 0) {
+      select(i, "center");
+      const bl = blocksOf(i), x = at - state.rows[i].d0;
+      if (bl.length) pick(bl.findIndex((el) => el._b.x <= x && x < el._b.x + el._b.w) >= 0 ? bl.findIndex((el) => el._b.x <= x && x < el._b.x + el._b.w) : nearest(bl, x));
+    }
+  }
 })();
 pasteBox($("paste-form"), $("paste"));

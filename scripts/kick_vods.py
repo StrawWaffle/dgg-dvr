@@ -2,7 +2,7 @@
 
     python -I scripts/kick_vods.py
 
-For every Kick embed in site/data/embeds.json from the last 30 days, the channel's
+For every Kick embed in site/data/embeds.json from the last 30 days (top, 2nd and 3rd), the channel's
 video list (kick.com/<channel>/videos, one page per channel, newest ~30 recordings)
 gives each recording's go-live, length and expiry; a recording that was live during the
 embed is the one chat watched. Its own page then gives the playlist (the VideoObject's
@@ -96,7 +96,7 @@ def main():
         if not any(v["src"] == src for v in known.values()):
             known[src] = {"id": src, "start": start, "end": end, "expires": expires, "title": title, "channel": ch, "src": src}
     known = {k: v for k, v in known.items() if v["expires"] > now}
-    embeds = [e for e in load_json(EMBEDS, []) if e[2] == "kick" and e[1] > now - KEEP]
+    embeds = [e[:4] for e in load_json(EMBEDS, []) if e[2] == "kick" and e[1] > now - KEEP]  # every rank
     wanted = {}
     for a0, e0, _, name in embeds:
         wanted.setdefault(name.lower(), []).append((a0, e0))

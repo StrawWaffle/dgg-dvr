@@ -17,10 +17,13 @@ body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the s
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit;
 }
 #search:focus { outline: none; border-color: var(--vfd-dim); }
-#tz {
+#tz, #embeds, #tz-find {
   height: 28px; max-width: 210px; padding: 0 6px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
 }
+#embeds:disabled { opacity: .4; }
+#tz-find { width: 210px; }
+#tz-find:focus { outline: none; border-color: var(--vfd-dim); }
 #count { color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; margin-left: auto; white-space: nowrap; }
 
 #legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 6px; position: sticky; top: var(--bar-h, 41px); z-index: 2; background: var(--bg); }
@@ -79,6 +82,7 @@ body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the s
 .blk.emb::before { content: attr(data-p); font-style: normal; color: #4a5a55; margin-right: 4px; }
 .blk.emb.play { background: #1a2321; color: #8fb3a8; cursor: pointer; }
 .blk.emb.play::before { content: "▶ " attr(data-p); color: #53fc18; }
+.blk.cur { outline: 2px solid var(--vfd); outline-offset: -2px; z-index: 2; }
 .blk.emb.play:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .blk.dim { opacity: .14; }
 .blk:hover:not(.emb) { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
@@ -108,7 +112,15 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .tile .rough { color: var(--amber); cursor: help; }
 /* Continue watching: one row, however many fit across. */
 .tiles.continue { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding-bottom: 0; margin-bottom: 8px; }
+.tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
+/* Shelves above the months (continue watching, chat watched): the heading folds them away. */
+.month.shelf button { all: unset; cursor: pointer; }
+.month.shelf button:hover { color: var(--text); }
+.month.shelf button:focus-visible { outline: 1px solid var(--vfd); outline-offset: 2px; }
+.tile .kth { display: flex; align-items: center; justify-content: center; background: #0c1110; }
+.tile .kname { max-width: calc(100% - 16px); color: var(--vfd); font: 30px/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .kth .len { color: #53fc18; }
 .cw .dismiss {
   position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 3px;

@@ -5,7 +5,8 @@
 One request to mitchdev.net's embed history (api.mitchdev.net/dgg/embeds/chart,
 polled about every 30 s since early November 2026), reduced to the most-watched
 embed other than Destiny's own per 15 minutes, with runs of the same embed
-merged: [[start, end, platform, name], ...] in unix seconds. The page reads only
+merged: [[start, end, platform, name], ...] in unix seconds. The 2nd and 3rd most
+watched get their own runs with a 5th field, rank 1 or 2. The page reads only
 this file, so visitors never call mitchdev's API.
 
 The file is an archive: each run keeps what it already holds from before the
@@ -39,17 +40,26 @@ def merge(fresh, fresh_from):
     return kept, runs, out
 
 
+RANKS = 3  # the top embed, then the 2nd and 3rd most watched (rows carry rank 1 and 2 as a 5th field)
+
+
 def runs_from(votes):
     runs = []
-    for b in sorted(votes):
-        if not votes[b]:
-            continue
-        (platform, name), _ = votes[b].most_common(1)[0]
-        a = b * STEP
-        if runs and runs[-1][2:] == [platform, name] and runs[-1][1] == a:
-            runs[-1][1] = a + STEP
-        else:
-            runs.append([a, a + STEP, platform, name])
+    for rank in range(RANKS):
+        last = None
+        for b in sorted(votes):
+            top = votes[b].most_common(rank + 1)
+            if len(top) <= rank:
+                last = None
+                continue
+            (platform, name), _ = top[rank]
+            a = b * STEP
+            if last and last[2:4] == [platform, name] and last[1] == a:
+                last[1] = a + STEP
+            else:
+                last = [a, a + STEP, platform, name] + ([rank] if rank else [])
+                runs.append(last)
+    runs.sort(key=lambda r: (r[0], r[4] if len(r) > 4 else 0))
     return runs
 
 
@@ -58,7 +68,7 @@ def from_archive():
     out = ROOT / "site" / "data" / "embeds.json"
     saved = json.loads(out.read_text(encoding="utf8")) if out.exists() else []
     now = int(time.time())
-    lo = max(SINCE, (saved[-1][1] if saved else now) - 2 * 86400)
+    lo = max(SINCE, (max(r[1] for r in saved) if saved else now) - 2 * 86400)
     changes, gaps = archive.embeds(lo, now)
     if not changes:
         print("archive: no embed records yet")
@@ -113,14 +123,7 @@ def main():
             if "destiny" in (media.lower(), (name or "").lower()):
                 continue
             votes[t // 1000 // STEP][(platform, name or media)] += row[i + 1]
-    runs = []
-    for b in sorted(votes):
-        (platform, name), _ = votes[b].most_common(1)[0]
-        a = b * STEP
-        if runs and runs[-1][2:] == [platform, name] and runs[-1][1] == a:
-            runs[-1][1] = a + STEP
-        else:
-            runs.append([a, a + STEP, platform, name])
+    runs = runs_from(votes)
     out = ROOT / "site" / "data" / "embeds.json"
     fresh_from = (body["t0"] // 1000) // STEP * STEP
     kept = [r for r in (json.loads(out.read_text(encoding="utf8")) if out.exists() else []) if r[1] <= fresh_from]
