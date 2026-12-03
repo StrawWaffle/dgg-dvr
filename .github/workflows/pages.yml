@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "tsconfig.json", ".github/workflows/pages.yml"]
+    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "scripts/thumbs.mjs", "tsconfig.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,9 +30,17 @@ jobs:
       - run: npm test
       # The YouTube Data API key (an Actions variable, restricted to strawwaffle.dev) goes into
       # the page at build time only, so it is never in the repo.
+      # The thumbnails' ThumbHashes (scripts/thumbs.mjs), kept between runs so each build fetches
+      # only the new streams' pictures. A new key every run saves the topped-up file; the newest is restored.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/thumbs.json
+          key: thumbs-${{ github.run_id }}
+          restore-keys: thumbs-
       - name: Build
         env:
           PUBLIC_YT_KEY: ${{ vars.YT_API_KEY }}
+          THUMBS_CACHE: .cache/thumbs.json
         run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

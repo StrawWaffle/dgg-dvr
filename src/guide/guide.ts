@@ -2,6 +2,7 @@
 // Boring mode (the default): every stream as a thumbnail, newest first.
 // Clock view: one row per day in the viewer's time zone, 00:00 to 24:00, with what chat
 // watched in between (mitchdev.net). Stream view: one row per stream, from its start.
+import { thumbHashToDataURL } from "thumbhash";
 import { $, pageZoom, store, stored } from "../ui/dom";
 import { go } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
@@ -303,6 +304,22 @@ function tileWidth() {
   if (t) guide.style.setProperty("--tile-w", t.getBoundingClientRect().width / pageZoom() + "px");
 }
 
+// Each thumbnail starts as a blurred likeness of itself (data/thumbs.json, ThumbHashes made at build
+// by scripts/thumbs.mjs) and the picture fades in over it once loaded (style.css, img.in).
+let thumbs: Record<string, string> = {};
+const likeness = new Map<string, string>();
+function placeholder(th: Element, key: string | null) {
+  const hash = key && thumbs[key];
+  if (!hash) return;
+  let url = likeness.get(hash);
+  if (!url) {
+    url = thumbHashToDataURL(Uint8Array.from(atob(hash), (c) => c.charCodeAt(0)));
+    likeness.set(hash, url);
+  }
+  (th as HTMLElement).style.backgroundImage = `url(${url})`;
+}
+const kickKey = (url: string) => { try { return new URL(url).pathname; } catch { return null; } }; // as scripts/thumbs.mjs
+
 // "~": the start is only the rough one from chat's !live replies, so chat may need syncing.
 const ROUGH = "Rough start time: chat may need syncing (FIND in the player)";
 function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
@@ -319,6 +336,7 @@ function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
       + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(v.start)}</span>${v.source === "live" ? ` <span class="rough" title="${ROUGH}">~</span>` : ""}</div>`
       + `<div class="ti"></div>`;
     a.querySelector(".ti")!.textContent = cleanTitle(v.title);
+    placeholder(a.firstElementChild!, v.id);
     if (hit) {
       const h = document.createElement("div");
       h.className = "hit"; h.textContent = `${hms(hit.a)} ${chapterBody(hit.text)}`;
@@ -338,7 +356,11 @@ function kickTile({ href, name, title, when, exp, prog, watched, thumb }: KickTi
     + `<div class="ti"></div>`;
   a.querySelector(".kname")!.textContent = name;
   a.querySelector(".ti")!.textContent = title;
-  if (thumb) { const img = a.querySelector("img")!; img.src = thumb; img.onerror = () => { img.remove(); a.querySelector(".th")!.classList.remove("pic"); }; }
+  if (thumb) {
+    const img = a.querySelector("img")!, th = a.querySelector(".th")!;
+    img.src = thumb; img.onerror = () => { img.remove(); th.classList.remove("pic"); (th as HTMLElement).style.backgroundImage = ""; };
+    placeholder(th, kickKey(thumb));
+  }
   return a;
 }
 
@@ -787,6 +809,7 @@ export function initGuide(): void {
     if (!el) { if (state.cur < 0) tip.hidden = true; return; }
     placeTip(el, e.clientX, e.clientY);
   });
+  guide.addEventListener("load", (e) => { if ((e.target as Element).tagName === "IMG") (e.target as Element).classList.add("in"); }, true); // fade in
   guide.addEventListener("mouseleave", () => { if (state.cur < 0) tip.hidden = true; });
   addEventListener("scroll", () => { if (armed) { armed = null; tip.hidden = true; } }, { passive: true });
   guide.addEventListener("click", (e) => {
@@ -861,11 +884,13 @@ export function initGuide(): void {
 
   loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
-    const [vods, embeds, kick] = await Promise.all([
+    const [vods, embeds, kick, hashes] = await Promise.all([
       fetch("data/vods.json").then((r) => r.json() as Promise<VodRecord[]>),
       fetch("data/embeds.json").then((r) => (r.ok ? r.json() as Promise<EmbedRecord[]> : [])).catch((): EmbedRecord[] => []),
       fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() as Promise<KickRecord[]> : [])).catch((): KickRecord[] => []),
+      fetch("data/thumbs.json").then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
     ]);
+    thumbs = hashes;
     state.vods = vods.sort((a, b) => b.start - a.start);
     state.embeds = embeds;
     state.kick = kick;

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import { tapeFilesFrom } from "./scripts/site-data.mjs";
+import { thumbHashes } from "./scripts/thumbs.mjs";
 
 const base = "/dgg-dvr";
 
@@ -39,26 +40,31 @@ const modulePreload = {
   },
 };
 
-// The player's lighter copy of the stream list (scripts/site-data.mjs): written into the build,
-// and answered from memory by `astro dev`.
+// Made from the lists at build time, and answered from memory by `astro dev`: the player's lighter
+// copy of the stream list (scripts/site-data.mjs) and the thumbnails' ThumbHashes (scripts/thumbs.mjs).
 const vodsJson = fileURLToPath(new URL("./site/data/vods.json", import.meta.url));
+const kickJson = fileURLToPath(new URL("./site/data/kick-vods.json", import.meta.url));
+const thumbsCache = process.env.THUMBS_CACHE || fileURLToPath(new URL("./node_modules/.cache/dgg-dvr/thumbs.json", import.meta.url));
+const thumbsJson = async (log) => JSON.stringify(await thumbHashes(
+  JSON.parse(await readFile(vodsJson, "utf8")), JSON.parse(await readFile(kickJson, "utf8").catch(() => "[]")), thumbsCache, log));
 const siteData = {
   name: "site-data",
   hooks: {
     "astro:server:setup": ({ server }) => {
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url || "").split("?")[0].slice(base.length + 1);
-        if (!/^data\/(tapes|chapters\/\d+)\.json$/.test(path)) return next();
-        const text = (await tapeFilesFrom(vodsJson)).get(path);
+        if (!/^data\/(tapes|thumbs|chapters\/\d+)\.json$/.test(path)) return next();
+        const text = path === "data/thumbs.json" ? await thumbsJson(console.log) : (await tapeFilesFrom(vodsJson)).get(path);
         if (text === undefined) return next();
         res.setHeader("Content-Type", "application/json");
         res.end(text);
       });
     },
-    "astro:build:done": async ({ dir }) => {
+    "astro:build:done": async ({ dir, logger }) => {
       const out = fileURLToPath(dir);
       await mkdir(join(out, "data", "chapters"), { recursive: true });
       for (const [path, text] of await tapeFilesFrom(vodsJson)) await writeFile(join(out, path), text);
+      await writeFile(join(out, "data", "thumbs.json"), await thumbsJson((m) => logger.info(m)));
     },
   },
 };

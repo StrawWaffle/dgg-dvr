@@ -75,6 +75,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
   `data/tapes.json` (every stream without chapters, 65 KB gzipped against
   vods.json's 734 KB) and `data/chapters/<0-63>.json`. `vods.json` itself is
   unchanged; the overview and Glorp read it.
+- It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
+  bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture
+  and the picture fades in over it. Each thumbnail is fetched once; the hashes are
+  kept in `THUMBS_CACHE` (the workflow keeps it with actions/cache).
 
 `npm ci`, then `npm run dev` (http://localhost:4321/dgg-dvr/), `npm test`
 (vitest), `npm run build` (`astro check`, then `dist/`). The YouTube Data API
