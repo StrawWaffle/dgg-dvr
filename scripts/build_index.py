@@ -35,7 +35,29 @@ LIVE = load_json(ROOT / "data" / "live.json", {})  # scripts/live_starts.py: go-
 DATES = {}
 
 
+def tidy(ch):
+    """The sheet's empty template rows (a subject, no topic, no time) come through as a pile of
+    chapters at 0:00: there, keep only those with a topic (or the first, if none has one).
+    Also drop an END that isn't last, and exact repeats."""
+    if not ch:
+        return ch
+    at0 = [c for c in ch if c[0] == 0]
+    keep0 = [c for c in at0 if ": " in c[1] and not c[1].endswith(": END")] or at0[:1]
+    out, seen = [], set()
+    last = max(t for t, _ in ch)
+    for c in keep0 + [c for c in ch if c[0] != 0]:
+        if (c[0], c[1]) in seen or (c[1].split(": ")[-1].strip() == "END" and c[0] != last):
+            continue
+        seen.add((c[0], c[1]))
+        out.append(c)
+    return out
+
+
 def chapters(video):
+    return tidy(_chapters(video))
+
+
+def _chapters(video):
     """The LWOD breakdown: from the sheet itself (lwod_sheet.py), the archived 2022-2025
     sheets (lwod_archive.py), else vyneer.me's copy of it,
     else the chapters OmniBased writes into the description (from the same sheet)."""
