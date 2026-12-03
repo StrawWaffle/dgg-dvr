@@ -13,7 +13,7 @@
 </head>
 <body>
 <header id="bar">
-  <a id="brand" href="./" title="All tapes">DGG DVR</a>
+  <a id="brand" href="./" title="Back to the overview, at this moment">DGG DVR</a>
   <label id="tape-label">TAPE
     <select id="vod" aria-label="Stream"></select>
   </label>
@@ -52,8 +52,12 @@
         <span class="sep"></span>
         <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←) · right click: previous stream" hidden></button>
         <button type="button" id="ch-next" title="Next chapter (Shift+→) · right click: next stream" hidden></button>
+        <span class="sep" id="embed-sep" hidden></span>
+        <button type="button" id="emb-prev" hidden></button>
+        <button type="button" id="emb-next" hidden></button>
         <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Play, speed up or skip each kind of chapter (Shift+. and Shift+, change speed)"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
         <span class="tools">
+          <span class="skip-wrap" id="quality-wrap" hidden><button type="button" id="quality" aria-haspopup="true" aria-expanded="false" title="Video quality"><span class="lbl">AUTO</span></button><div id="quality-menu" hidden></div></span>
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
           <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
           <button type="button" id="full" title="Full screen with chat (f)"></button>

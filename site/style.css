@@ -394,21 +394,75 @@ body.resizing iframe { pointer-events: none; }
   border-radius: 4px; padding: 4px 10px; cursor: pointer; font: 12px var(--mono); letter-spacing: .04em;
 }
 
-@media (max-width: 900px) {
-  main { flex-direction: column; overflow-y: auto; }
-  #video { padding: 0; overflow: visible; }
-  #player-wrap { max-height: none; border: 0; }
-  #deck, #credits { margin: 0 8px; }
-  #counter-box { width: 126px; }
-  #display-sub { flex-wrap: wrap; row-gap: 2px; }
-  #status { white-space: normal; }
-  #mode { width: 60px; }
-  #chat { width: auto !important; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
+/* Kick: the quality key and its menu. */
+.skip-wrap[hidden] { display: none; }
+#keys-row #quality { min-width: 64px; }
+#quality-menu {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 160px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
+}
+#quality-menu[hidden] { display: none; }
+#quality-menu .h { margin: 0 0 4px; color: var(--vfd); letter-spacing: .06em; }
+#keys-row #quality-menu button {
+  justify-content: flex-start; height: 24px; min-width: 0; padding: 0 8px;
+  color: var(--muted); border-radius: 3px; font: 11px var(--mono);
+}
+#keys-row #quality-menu button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
+
+/* Phones and narrow windows. Both layouts fill the screen exactly and keep the credits below it:
+   they're a zero-height box whose text hangs out under everything, so the column scrolls to them
+   while chat (or, sideways, the video) takes all the height that's left. */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  body { height: 100dvh; }
   #chat-resize { display: none; }
-  #bar { flex-wrap: wrap; row-gap: 6px; }
+  #credits { flex: none; height: 0; min-height: 0; padding: 0; }
+  #credits::before { content: ""; display: block; height: 14px; }
+  #lines, #chap-list, #search-results { overscroll-behavior: contain; }
   #endcard .cards { grid-template-columns: repeat(2, 1fr); }
   #endcard .card:nth-child(n+5) { display: none; }
   #toast { bottom: 48px; left: 8px; max-width: calc(100% - 16px); }
+  #counter-box { width: 126px; }
+  #mode { width: 60px; }
+}
+/* Upright: the bar and the deck at the top, then the video, then chat down to the bottom. */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  #bar { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px; gap: 10px; }
+  #tape-label { flex: 1 1 200px; }
+  #paste-form { flex: 1 1 120px; }
+  #sync .group-label { display: none; }
+  .paste input { width: 100%; max-width: none; }
+  main { flex-direction: column; overflow-y: auto; }
+  #video { display: contents; }
+  #deck { order: 1; margin: 8px; padding: 6px; gap: 6px; }
+  #display-sub { flex-wrap: wrap; row-gap: 2px; }
+  #status { white-space: normal; }
+  #keys-row { gap: 5px; row-gap: 6px; }
+  #keys-row button { padding: 0 8px; }
+  #player-wrap { order: 2; flex: none; max-height: none; border: 0; }
+  #chat { order: 3; flex: 1 0 260px; width: auto !important; border-left: 0; border-top: 1px solid var(--line); }
+  #credits { order: 4; margin: 0 10px; }
+}
+/* Sideways: the video takes the height with compact keys under it, chat beside it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #bar { flex-wrap: nowrap; gap: 10px; padding: 3px 8px; }
+  #brand { font-size: 22px; }
+  #vod { height: 26px; }
+  #paste-form, #sync .group-label { display: none; }
+  #sync button { height: 26px; }
+  #video { padding: 0; gap: 0; }
+  #player-wrap { flex: 1 1 0; min-height: 120px; max-height: none; aspect-ratio: auto; border: 0; }
+  #deck { flex: none; padding: 4px 6px 6px; gap: 4px; border-width: 1px 0 0; border-radius: 0; }
+  #display { padding: 4px 8px; gap: 3px; }
+  #display-sub { display: none; }
+  #keys-row { gap: 4px; row-gap: 4px; }
+  #keys-row button { height: 28px; min-width: 30px; padding: 0 6px; }
+  #keys-row #play, #keys-row #speed { min-width: 42px; }
+  #keys-row #skip { min-width: 0; max-width: 120px; }
+  #keys-row .sep { margin: 0 2px; }
+  #keys-row #help-key { display: none; }
+  #credits { margin: 0 10px; }
+  #chat { width: min(42vw, 360px) !important; }
 }
 
 /* Paste a link: header form on both pages. */
