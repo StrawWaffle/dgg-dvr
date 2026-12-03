@@ -79,8 +79,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
   24 h view and chapter search fill in).
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture
-  and the picture fades in over it. Each thumbnail is fetched once; the hashes are
-  kept in `THUMBS_CACHE` (the workflow keeps it with actions/cache).
+  and the picture fades in over it. Kick's thumbnails are served from the site
+  as small copies (`data/kick-thumbs/<video>.webp`, 480x270, ~18 KB against
+  Kick's 50-150 KB). Each thumbnail is fetched once; the hashes and the copies
+  are kept beside `THUMBS_CACHE` (the workflow keeps them with actions/cache).
 
 `npm ci`, then `npm run dev` (http://localhost:4321/dgg-dvr/), `npm test`
 (vitest), `npm run build` (`astro check`, then `dist/`). The YouTube Data API

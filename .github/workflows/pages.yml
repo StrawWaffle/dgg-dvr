@@ -30,11 +30,13 @@ jobs:
       - run: npm test
       # The YouTube Data API key (an Actions variable, restricted to strawwaffle.dev) goes into
       # the page at build time only, so it is never in the repo.
-      # The thumbnails' ThumbHashes (scripts/thumbs.mjs), kept between runs so each build fetches
-      # only the new streams' pictures. A new key every run saves the topped-up file; the newest is restored.
+      # The thumbnails' ThumbHashes and the small Kick pictures (scripts/thumbs.mjs), kept between runs
+      # so each build fetches only the new streams' pictures. A new key every run saves the topped-up file; the newest is restored.
       - uses: actions/cache@v6
         with:
-          path: .cache/thumbs.json
+          path: |
+            .cache/thumbs.json
+            .cache/kick-thumbs
           key: thumbs-${{ github.run_id }}
           restore-keys: thumbs-
       - name: Build

@@ -321,6 +321,11 @@ function placeholder(th: Element, key: string | null) {
   (th as HTMLElement).style.backgroundImage = `url(${url})`;
 }
 const kickKey = (url: string) => { try { return new URL(url).pathname; } catch { return null; } }; // as scripts/thumbs.mjs
+/** The site's small copy of a Kick thumbnail (made at build with its hash), or Kick's own. */
+function kickPicture(url: string) {
+  const key = kickKey(url), m = key && thumbs[key] ? /\/videos\/([0-9a-f-]{36})\//.exec(key) : null;
+  return m ? `data/kick-thumbs/${m[1]}.webp` : url;
+}
 
 // The strip under a stream's picture: its segments in their kinds' colours. Drawn grey until the
 // chapters arrive, then coloured in place (withChapters).
@@ -371,7 +376,12 @@ function kickTile({ href, name, title, when, exp, prog, watched, thumb }: KickTi
   a.querySelector(".ti")!.textContent = title;
   if (thumb) {
     const img = a.querySelector("img")!, th = a.querySelector(".th")!;
-    img.src = thumb; img.onerror = () => { img.remove(); th.classList.remove("pic"); (th as HTMLElement).style.backgroundImage = ""; };
+    const small = kickPicture(thumb);
+    let own = small !== thumb;
+    img.src = small; img.onerror = () => {
+      if (own) { own = false; img.src = thumb; return; } // the small copy isn't there after all: Kick's own
+      img.remove(); th.classList.remove("pic"); (th as HTMLElement).style.backgroundImage = "";
+    };
     placeholder(th, kickKey(thumb));
   }
   return a;
