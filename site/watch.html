@@ -58,6 +58,27 @@
         <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Play, speed up or skip each kind of chapter (Shift+. and Shift+, change speed)"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
         <span class="tools">
           <span class="skip-wrap" id="quality-wrap" hidden><button type="button" id="quality" aria-haspopup="true" aria-expanded="false" title="Video quality"><span class="lbl">AUTO</span></button><div id="quality-menu" hidden></div></span>
+          <span class="skip-wrap" id="clip-wrap" hidden><button type="button" id="clip-key" aria-haspopup="true" aria-expanded="false" aria-label="Make a clip" title="Make a clip of this recording (x)"></button>
+            <div id="clip-panel" hidden>
+              <p class="h">CLIP <button type="button" id="clip-close" aria-label="Close">×</button></p>
+              <div class="marks">
+                <label>IN <input id="clip-in" inputmode="numeric" autocomplete="off" aria-label="Clip starts at"></label><button type="button" id="clip-in-now" title="Set IN to where the video is now">NOW</button>
+                <label>OUT <input id="clip-out" inputmode="numeric" autocomplete="off" aria-label="Clip ends at"></label><button type="button" id="clip-out-now" title="Set OUT to where the video is now">NOW</button>
+              </div>
+              <p id="clip-len"></p>
+              <div class="row"><label>QUALITY <select id="clip-q"></select></label>
+                <label class="tick" title="Encode the picture again so the clip starts exactly at IN (slower). Unticked, it starts at the key frame at or before IN, a few seconds early at most, and is made much faster"><input type="checkbox" id="clip-exact"> EXACT</label></div>
+              <button type="button" id="clip-make" class="go">MAKE CLIP</button>
+              <p id="clip-status" aria-live="polite"></p>
+              <div id="clip-result" hidden>
+                <video id="clip-video" controls playsinline preload="metadata"></video>
+                <button type="button" id="clip-save" class="go">SAVE MP4</button>
+                <div class="row"><select id="clip-host" aria-label="Upload to"></select><select id="clip-time" aria-label="Keep for" hidden></select><button type="button" id="clip-up" class="go">UPLOAD</button></div>
+                <p class="fine"><span id="clip-keep"></span> · <a id="clip-terms" target="_blank" rel="noopener noreferrer"></a></p>
+                <div class="row" id="clip-link" hidden><input id="clip-url" readonly aria-label="Clip link"><button type="button" id="clip-copy">COPY</button></div>
+                <p class="fine"><a id="clip-del" target="_blank" rel="noopener noreferrer" hidden>Delete link (keep it to take the clip down)</a></p>
+              </div>
+            </div></span>
           <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden></button>
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
           <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
@@ -73,6 +94,7 @@
         <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
         <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
         <li><b>Pasted links</b> a pasted YouTube livestream's start time is looked up with the YouTube Data API (<a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms</a>, <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>). DGG DVR keeps nothing about visitors; your settings and positions stay in your browser.</li>
+        <li><b>Clips</b> Kick clips are cut in your browser with <a href="https://mediabunny.dev" rel="noopener">Mediabunny</a> (MPL-2.0, by Vanilagy and contributors), downloaded unchanged from jsDelivr the first time you make one. An upload goes only where you pick (femboy.beauty or Litterbox), under that site's terms.</li>
     <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
       </ul>
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
@@ -102,6 +124,7 @@
       <dt>M</dt><dd>Mute</dd>
       <dt>C</dt><dd>Copy a link to this moment</dd>
       <dt>S</dt><dd>Copy this frame (Kick recordings)</dd>
+      <dt>X</dt><dd>Make a clip (Kick recordings)</dd>
       <dt>[ · ]</dt><dd>Chat 1 s earlier or later</dd>
       <dt>\</dt><dd>Chat back in sync</dd>
       <dt>?</dt><dd>This list</dd>
@@ -131,6 +154,7 @@
 <script src="app.js"></script>
 <script src="chapters.js"></script>
 <script src="qol.js"></script>
+<script src="clip.js"></script>
 <script src="chat.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>

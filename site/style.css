@@ -399,6 +399,35 @@ body.resizing iframe { pointer-events: none; }
   border-radius: 4px; padding: 4px 10px; cursor: pointer; font: 12px var(--mono); letter-spacing: .04em;
 }
 
+/* Kick: the clip maker, hanging from the clip key. */
+#clip-panel {
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 5; width: 320px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px; color: var(--muted);
+}
+#clip-panel[hidden], #clip-panel [hidden] { display: none !important; }
+#clip-panel .h { display: flex; justify-content: space-between; align-items: center; margin: 0; color: var(--vfd); letter-spacing: .06em; }
+#clip-panel p { margin: 0; }
+#clip-panel .marks { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; }
+#clip-panel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#clip-panel label { display: flex; align-items: center; gap: 6px; }
+#clip-panel input:not([type]), #clip-panel select {
+  min-width: 0; flex: 1; height: 26px; padding: 0 6px; background: var(--raised); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 3px; font: 13px var(--mono); color-scheme: dark;
+}
+#clip-panel .marks input { width: 100%; }
+#clip-panel .tick { cursor: pointer; }
+#keys-row #clip-panel button { height: 26px; min-width: 0; padding: 0 10px; font: 12px var(--mono); }
+#keys-row #clip-panel .h button { height: 22px; padding: 0 6px; border: 0; font-size: 16px; color: var(--muted); }
+#keys-row #clip-panel button.go { background: var(--amber); color: var(--glass); border: 0; }
+#keys-row #clip-panel button:disabled { opacity: .45; cursor: default; }
+#clip-len { color: var(--vfd); }
+#clip-len.bad, #clip-status.bad { color: var(--amber); }
+#clip-status:empty { display: none; }
+#clip-video { width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); }
+#clip-panel .fine { font-size: 11px; }
+#clip-panel a { color: var(--vfd); }
+
 /* Kick: the quality key and its menu. */
 .skip-wrap[hidden] { display: none; }
 #keys-row #quality { min-width: 64px; }

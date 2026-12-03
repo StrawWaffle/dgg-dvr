@@ -133,7 +133,8 @@ function kickQuality(player) {
 // Kick deletes a recording 30 days after it went live, unless the link says otherwise (&exp=).
 const KICK_KEEP = 30 * 86400;
 function kickOpened(vod) {
-  $("shot").hidden = false; // our own <video>: its frames can be copied
+  $("shot").hidden = false; // our own <video>: its frames can be copied, and its pieces cut into clips
+  $("clip-wrap").hidden = false;
   if (!vod.expGiven) vod.exp = vod.start ? vod.start + KICK_KEEP : null;
   // For the overview's Continue watching: { id: { src, start, title, exp, at } }, newest 30, none expired.
   try {
