@@ -11,7 +11,7 @@
 3. Captions for videos still without a start (a few per run), for chat timing.
 4. Chapters from the LWOD sheet (scripts/lwod_sheet.py); go-live times from chat's
    !live replies (scripts/live_starts.py) for videos nothing else times.
-5. Embeds from the archive (scripts/embeds.py).
+5. Embeds from the archive (scripts/embeds.py), and Kick's recordings of them while Kick keeps them (scripts/kick_vods.py).
 6. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 
@@ -38,7 +38,7 @@ CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
 RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
-             "site/data/vods.json", "site/data/embeds.json", "site/data/emotes.json", "site/data/flairs.json"]
+             "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emotes.json", "site/data/flairs.json"]
 
 
 def log(*a):
@@ -193,6 +193,7 @@ def main():
     script("lwod_sheet.py")
     script("live_starts.py")
     script("embeds.py")
+    script("kick_vods.py")
     script("build_index.py")
     step("publish", publish, push)
     log("update done")

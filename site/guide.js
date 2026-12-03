@@ -11,7 +11,7 @@ const guide = $("guide"), tip = $("gtip");
 
 const prefs = (() => { try { return JSON.parse(localStorage.getItem("dvr:guide") || "{}"); } catch { return {}; } })();
 const state = {
-  vods: [], embeds: [], positions: {},
+  vods: [], embeds: [], kick: [], positions: {},
   view: ["clock", "stream"].includes(prefs.view) ? prefs.view : "list",
   showEmbeds: prefs.embeds !== false,
   tz: prefs.tz || "", // "" = the browser's own zone
@@ -103,7 +103,8 @@ function clockRows() {
         // Only the parts no stream covers.
         let pieces = [[Math.max(a0, d0), Math.min(e0, d1)]];
         for (const [c0, c1] of cover) pieces = pieces.flatMap(([a, e]) => [[a, Math.min(e, c0)], [Math.max(a, c1), e]]).filter(([a, e]) => e - a >= 300);
-        for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e });
+        for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e,
+          rec: platform === "kick" ? kickRecording(name, a, e) : null });
       }
     }
     const dow = cal.getUTCDay();
@@ -114,6 +115,26 @@ function clockRows() {
     });  d1 = d0;
   }
   return { rows, span, ticks: Array.from({ length: 9 }, (_, i) => [i * 10800, `${pad(i * 3 % 24)}:00`]) };
+}
+
+// The Kick recording of an embedded channel that was live during [a, e), while Kick still has it
+// (data/kick-vods.json: [channel, start, end, expires, playlist, title], from the updater).
+function kickRecording(name, a, e) {
+  const ch = name.toLowerCase(), now = Date.now() / 1000;
+  let best = null, most = 0;
+  for (const r of state.kick) {
+    if (r[0] !== ch || r[3] <= now) continue;
+    const overlap = Math.min(e, r[2]) - Math.max(a, r[1]);
+    if (overlap > most) { most = overlap; best = r; }
+  }
+  return best && { channel: best[0], start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5] };
+}
+// Plays the recording at the moment `at` (unix), with destiny.gg chat from then.
+function kickUrl(rec, name, at) {
+  const u = new URLSearchParams({ kick: rec.src, start: rec.start, title: `${name}: ${rec.title}`.slice(0, 200) });
+  const t = Math.max(0, Math.min(at, rec.end - 5) - rec.start);
+  if (t > 1) u.set("t", linkTime(t));
+  return "watch.html?" + u;
 }
 
 // ---------- drawing ----------
@@ -147,12 +168,13 @@ function renderGuide() {
     const track = document.createElement("div");
     track.className = "track";
     for (const b of r.blocks) {
-      const el = document.createElement(b.emb ? "span" : "a");
-      el.className = "blk" + (b.emb ? " emb" : b.kind < 0 ? " plain" : "");
+      const el = document.createElement(b.emb && !b.rec ? "span" : "a");
+      el.className = "blk" + (b.emb ? " emb" + (b.rec ? " play" : "") : b.kind < 0 ? " plain" : "");
       el.style.left = (b.x / span * 100) + "%";
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
         el.dataset.p = PLATFORM[b.platform] || b.platform;
+        if (b.rec) el.href = kickUrl(b.rec, b.text, b.abs);
         if (filtering) el.classList.add("dim");
       } else {
         el.style.background = b.kind >= 0 ? KINDS[b.kind][1] : "";
@@ -368,6 +390,11 @@ function tipText(b) {
   if (b.emb) {
     line("k", `Top embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
+    if (b.rec) {
+      const x = zoneParts(b.rec.expires, state.tz);
+      line("", `Click to watch ${b.text}'s Kick VOD with destiny.gg chat`);
+      line("m", `Kick keeps it until ${x.y}-${pad(x.m)}-${pad(x.d)}`);
+    }
   } else {
     const kind = b.kind >= 0 ? KINDS[b.kind][0] : "Stream";
     line("k", `${kind} · ${hms(b.a)}–${hms(b.e)}`);
@@ -395,10 +422,10 @@ guide.addEventListener("mouseleave", () => (tip.hidden = true));
 guide.addEventListener("click", (e) => {
   const el = e.target.closest("a.blk");
   if (!el || el._b.kind >= 0) return;
-  // No breakdown for this stream: start where it was clicked.
+  // An embed, or a stream with no breakdown: start where it was clicked.
   e.preventDefault();
-  const r = el.getBoundingClientRect(), b = el._b;
-  location.href = watchUrl(b.v.id, b.at + (e.clientX - r.left) / r.width * b.w);
+  const r = el.getBoundingClientRect(), b = el._b, f = (e.clientX - r.left) / r.width;
+  location.href = b.emb ? kickUrl(b.rec, b.text, b.abs + f * (b.end - b.abs)) : watchUrl(b.v.id, b.at + f * b.w);
 });
 
 function select(i) {
@@ -464,12 +491,14 @@ stuck.observe($("bar")); stuck.observe($("legend"));
 
 (async () => {
   try { state.positions = JSON.parse(localStorage.getItem("dvr:positions") || "{}"); } catch { state.positions = {}; }
-  const [vods, embeds] = await Promise.all([
+  const [vods, embeds, kick] = await Promise.all([
     fetch("data/vods.json").then((r) => r.json()),
     fetch("data/embeds.json").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   state.vods = vods.sort((a, b) => b.start - a.start);
   state.embeds = embeds;
+  state.kick = kick;
   const q = new URLSearchParams(location.search).get("q");
   if (q) { $("search").value = q; state.query = q.toLowerCase(); }
   render();

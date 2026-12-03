@@ -77,6 +77,9 @@ body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the s
 .blk.plain { background: repeating-linear-gradient(135deg, #2a3330 0 4px, #1d2422 4px 8px); color: var(--vfd-dim); }
 .blk.emb { background: #17191b; color: #6f8780; font-style: italic; border-right-color: #0e0f10; cursor: default; }
 .blk.emb::before { content: attr(data-p); font-style: normal; color: #4a5a55; margin-right: 4px; }
+.blk.emb.play { background: #1a2321; color: #8fb3a8; cursor: pointer; }
+.blk.emb.play::before { content: "▶ " attr(data-p); color: #53fc18; }
+.blk.emb.play:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .blk.dim { opacity: .14; }
 .blk:hover:not(.emb) { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .mark { position: absolute; top: -1px; bottom: -1px; width: 2px; background: #fff; pointer-events: none; z-index: 2; }

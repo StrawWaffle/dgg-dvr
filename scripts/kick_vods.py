@@ -1,0 +1,139 @@
+"""site/data/kick-vods.json: Kick recordings of what chat embedded, while Kick keeps them.
+
+    python -I scripts/kick_vods.py
+
+For every Kick embed in site/data/embeds.json from the last 30 days, the channel's
+video list (kick.com/<channel>/videos, one page per channel, newest ~30 recordings)
+gives each recording's go-live, length and expiry; a recording that was live during the
+embed is the one chat watched. Its own page then gives the playlist (the VideoObject's
+contentUrl on stream.kick.com, which any site may play). Kick deletes recordings 30 days
+after go-live, so entries are dropped at original_expires_at.
+
+Writes [[channel, start, end, expires, playlist, title], ...] (unix seconds, channel in
+lower case), newest first. The overview matches an embed block to these by channel and
+time. Known recordings are kept in data/cache/kick-vods.json, so each page is read once.
+An embed of an old VOD (nothing live then) or a channel that hides its recordings simply
+gets no entry.
+"""
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+
+sys.path.insert(0, __import__("os").path.dirname(__file__))
+from common import ROOT, load_json
+
+EMBEDS = ROOT / "site" / "data" / "embeds.json"
+OUT = ROOT / "site" / "data" / "kick-vods.json"
+KNOWN = ROOT / "data" / "cache" / "kick-vods.json"
+KEEP = 30 * 86400
+PACE = 3.0
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+_last = [0.0]
+
+
+def page(url):
+    wait = _last[0] + PACE - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html", "Accept-Language": "en"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode("utf8", "replace")
+    finally:
+        _last[0] = time.time()
+
+
+def unix(s):
+    return int(datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+
+
+def flight(html):
+    """The page's data, which Next.js streams as JSON strings in self.__next_f.push([1, "..."])."""
+    return "".join(json.loads(m) for m in re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', html))
+
+
+def recordings(channel):
+    """[{id, start, end, expires, title}] from the channel's video list."""
+    text = flight(page(f"https://kick.com/{channel}/videos"))
+    out, dec = [], json.JSONDecoder()
+    for m in re.finditer(r'\{"caption_language_codes"', text):
+        try:
+            v, _ = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if not (v.get("id") and v.get("start_time") and v.get("duration")) or v.get("is_live"):
+            continue
+        start = unix(v["start_time"])
+        out.append({"id": v["id"], "start": start, "end": start + int(v["duration"]),
+                    "expires": unix(v["original_expires_at"]) if v.get("original_expires_at") else start + KEEP,
+                    "title": v.get("title") or ""})
+    return out
+
+
+def playlist(channel, vid):
+    """The recording's HLS playlist, from the VideoObject on its page."""
+    html = page(f"https://kick.com/{channel}/videos/{vid}")
+    for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for d in [data] + list(data.get("@graph", []) if isinstance(data, dict) else []):
+            if isinstance(d, dict) and d.get("@type") == "VideoObject" and ".m3u8" in (d.get("contentUrl") or ""):
+                return d["contentUrl"]
+    m = re.search(r'https://stream\.kick\.com/[^"\s]+?master\.m3u8', html)
+    return m[0] if m else None
+
+
+def main():
+    now = int(time.time())
+    known = load_json(KNOWN, {})
+    for ch, start, end, expires, src, title in load_json(OUT, []):  # the published list, if the cache was lost
+        if not any(v["src"] == src for v in known.values()):
+            known[src] = {"id": src, "start": start, "end": end, "expires": expires, "title": title, "channel": ch, "src": src}
+    known = {k: v for k, v in known.items() if v["expires"] > now}
+    embeds = [e for e in load_json(EMBEDS, []) if e[2] == "kick" and e[1] > now - KEEP]
+    wanted = {}
+    for a0, e0, _, name in embeds:
+        wanted.setdefault(name.lower(), []).append((a0, e0))
+    found = 0
+    for channel, spans in sorted(wanted.items()):
+        have = [v for v in known.values() if v["channel"] == channel]
+        missing = [s for s in spans if not any(v["start"] < s[1] and v["end"] > s[0] for v in have)]
+        if not missing:
+            continue
+        try:
+            recs = recordings(channel)
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print(f"{channel}: video list failed ({e})")
+            continue
+        for r in recs:
+            if r["id"] in known or any(v["channel"] == channel and v["start"] == r["start"] for v in known.values()) or r["expires"] <= now or not any(r["start"] < e and r["end"] > a for a, e in missing):
+                continue
+            try:
+                src = playlist(channel, r["id"])
+            except (urllib.error.URLError, TimeoutError) as e:
+                print(f"{channel} {r['id']}: page failed ({e})")
+                continue
+            if src:
+                known[r["id"]] = {**r, "channel": channel, "src": src}
+                found += 1
+    KNOWN.parent.mkdir(parents=True, exist_ok=True)
+    KNOWN.write_text(json.dumps(known, indent=1), encoding="utf8")
+    # Only recordings that some embed points at; the cache may hold a few more.
+    used = [v for v in known.values() if any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
+                                             for a, e, p, n in embeds if p == "kick")]
+    used.sort(key=lambda v: -v["start"])
+    OUT.write_text(json.dumps([[v["channel"], v["start"], v["end"], v["expires"], v["src"], v["title"]] for v in used],
+                              separators=(",", ":"), ensure_ascii=False), encoding="utf8")
+    covered = sum(1 for a, e, p, n in embeds if any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a for v in used))
+    print(f"kick vods: {found} new, {len(used)} listed; {covered} of {len(embeds)} Kick embeds in the last 30 days have one")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf8")
+    main()

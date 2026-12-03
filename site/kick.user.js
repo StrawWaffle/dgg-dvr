@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DGG DVR for Kick VODs
 // @namespace    https://strawwaffle.dev/dgg-dvr/
-// @version      0.2.0
+// @version      0.2.1
 // @description  Adds a DGG DVR button to Kick VOD pages: the VOD opens in DGG DVR with destiny.gg chat replayed beside it.
 // @match        https://kick.com/*
 // @grant        none
@@ -53,7 +53,8 @@
     b.onmouseleave = () => { b.style.borderColor = "#3f8f78"; };
     b.onclick = (e) => {
       e.preventDefault();
-      const player = document.querySelector("video");
+      // Kick's page holds several <video>s (an ad clip, spares): the player is the big one on screen.
+      const player = [...document.querySelectorAll("video")].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
       const t = player ? Math.floor(player.currentTime || 0) : 0;
       if (player) player.pause();
       const u = new URL(DVR);
