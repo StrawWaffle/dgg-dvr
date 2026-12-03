@@ -10,7 +10,6 @@ import type { KickMap } from "../lib/sync";
 import { kickWatchUrl } from "../lib/links";
 import { prefZone, stamp, zoneParts } from "../lib/zones";
 import { $, closeOnOutside, store, stored, unstore } from "../ui/dom";
-import { icon } from "../ui/display";
 import { go } from "../ui/nav";
 import type { Player, PlayerEvents } from "./state";
 import { now, state } from "./state";
@@ -275,8 +274,6 @@ export function kickTick(t: number): void {
 }
 
 export function initKick(): void {
-  $("emb-prev").innerHTML = icon("left") + "EMBED";
-  $("emb-next").innerHTML = "EMBED" + icon("right");
   const key = $("quality"), menu = $("quality-menu");
   key.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; key.setAttribute("aria-expanded", String(!menu.hidden)); };
   closeOnOutside(menu, "#quality-menu", () => key.setAttribute("aria-expanded", "false"));

@@ -1,6 +1,5 @@
 import { hmsRound as hms, readHms } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
-import { icon } from "../ui/display";
 import { route } from "../ui/nav";
 import { now, state } from "./state";
 import { flash, osd, press } from "./deck";
@@ -328,7 +327,6 @@ async function share() {
 export function initClip(): void {
   clipPrefs = stored("dvr:clip", {});
   panel = $("clip-panel"); key = $("clip-key");
-  key.innerHTML = icon("scissors");
   key.onclick = (e) => { e.stopPropagation(); press("clip-key"); openClip(); };
   $("clip-close").onclick = closeClip;
   $("clip-in-now").onclick = () => { clip.a = now(); if (clip.b <= clip.a) clip.b = Math.min(clip.a + 30, state.player!.getDuration() || clip.a + 30); draw(); };

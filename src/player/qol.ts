@@ -4,7 +4,6 @@ import { linkTime, pad2 } from "../lib/time";
 import { prefZone, zoneParts } from "../lib/zones";
 import { $, store, stored } from "../ui/dom";
 import { route } from "../ui/nav";
-import { icon } from "../ui/display";
 import { now, playing, state, vod } from "./state";
 import { flash, osd, press } from "./deck";
 import { chapterAt, rates, toast } from "./chapters";
@@ -138,7 +137,6 @@ export function initQol(): void {
 
   setInterval(sleepTick, 1000);
   const sleepKey = $("sleep"), sleepMenu = $<HTMLFormElement>("sleep-menu"), sleepMin = $<HTMLInputElement>("sleep-min");
-  sleepKey.insertAdjacentHTML("afterbegin", icon("moon"));
   sleepKey.onclick = () => {
     press("sleep");
     const i = SLEEP.indexOf(sleep); // a custom time steps on to OFF
@@ -197,7 +195,6 @@ export function initQol(): void {
   applyChatOpts();
 
   const shotKey = $("shot");
-  shotKey.innerHTML = icon("camera");
   shotKey.onclick = () => shot(false);
   shotKey.oncontextmenu = (e) => { e.preventDefault(); press("shot"); shot(true); };
 }

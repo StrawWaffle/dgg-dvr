@@ -73,6 +73,9 @@ button { font: inherit; color: inherit; }
 #mode svg { width: 12px; height: 12px; }
 .dots { overflow: hidden; }
 .dots canvas { display: block; }
+/* Their drawn heights (7 and 8 rows of 3 px dots) from the start: a canvas is 150 px high until drawn. */
+#counter, #title { height: 21px; }
+#heat { height: 24px; }
 #counter-box { flex: none; width: 150px; }
 #title-box { flex: 1; min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); }
 #display-sub { display: flex; justify-content: space-between; gap: 12px; color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
@@ -202,6 +205,7 @@ button { font: inherit; color: inherit; }
 #lines .note { color: var(--muted); font-family: var(--mono); }
 /* The side panel's tabs, and the chapter list. */
 #side-tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
+#side-tabs .tabs { display: contents; } /* the tabs alone in their tablist (⚙ isn't one); laid out as before */
 #side-tabs[hidden], #lines[hidden], #chap-list[hidden] { display: none; }
 #side-tabs button {
   flex: 1; height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent;
@@ -486,7 +490,7 @@ body.resizing iframe { pointer-events: none; }
   #deck { order: 1; margin: 8px; padding: 6px; gap: 6px; }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
-  #keys-row { gap: 5px; row-gap: 6px; }
+  #keys-row { gap: 5px; row-gap: 6px; min-height: 102px; align-content: flex-start; } /* three rows from the start: Kick's keys (SOURCE, clips, quality) arrive with the tape, and the video below shouldn't jump */
   #keys-row button { padding: 0 8px; }
   #player-wrap { order: 2; flex: none; max-height: none; border: 0; }
   #chat { order: 3; flex: 1 0 260px; width: auto !important; border-left: 0; border-top: 1px solid var(--line); }

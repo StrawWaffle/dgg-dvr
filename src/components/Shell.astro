@@ -3,8 +3,14 @@
 // without a page load, and a playing tape keeps playing in a corner (the miniplayer) while the
 // overview is up. index.html and watch.html are this same page; they differ only in what the
 // first view needs early.
+// The fonts come from this site (Fontsource, SIL Open Font License), not Google: one request less
+// before the first paint, and nothing about visitors goes to Google.
+import "@fontsource/vt323/400.css";
+import "@fontsource/share-tech-mono/400.css";
 import "../styles/style.css";
 import "../styles/guide.css";
+// The keys' pixel icons go into the page as it is built, so the deck has its final size at the first paint.
+import { icon } from "../ui/display";
 ---
 <!doctype html>
 <html lang="en">
@@ -23,9 +29,7 @@ import "../styles/guide.css";
     document.documentElement.dataset.route = p ? "player" : "guide";
   })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <slot name="head" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
 <!-- destiny.gg's emotes and flairs as they were at the moment watched (player/chat.ts, stylesAt) -->
 <link rel="stylesheet" id="emote-css">
 <link rel="stylesheet" id="flair-css">
@@ -79,9 +83,9 @@ import "../styles/guide.css";
   <div id="sync" title="Move chat earlier or later if it doesn't match the video">
     <span class="group-label">CHAT SYNC</span>
     <span class="stepper">
-      <button type="button" id="delay-down" title="Show chat 1 s earlier ([) · right click: 5 s"></button>
+      <button type="button" id="delay-down" title="Show chat 1 s earlier ([) · right click: 5 s"><Fragment set:html={icon("minus")} /></button>
       <button type="button" id="delay-val" title="Chat offset. Click to reset to 0 (\)">0s</button>
-      <button type="button" id="delay-up" title="Show chat 1 s later (]) · right click: 5 s"></button>
+      <button type="button" id="delay-up" title="Show chat 1 s later (]) · right click: 5 s"><Fragment set:html={icon("plus")} /></button>
     </span>
     <button type="button" id="sync-find" title="Sync to a message: search chat for one you can see on screen in the video">FIND</button>
   </div>
@@ -103,21 +107,21 @@ import "../styles/guide.css";
         </div>
       </div>
       <div id="keys-row">
-        <button type="button" id="back" title="Back 10 s (j) · right click: 60 s"></button>
-        <button type="button" id="play" title="Play or pause (space, k)"></button>
-        <button type="button" id="fwd" title="Forward 10 s (l) · right click: 60 s"></button>
+        <button type="button" id="back" title="Back 10 s (j) · right click: 60 s"><Fragment set:html={icon("back") + "10"} /></button>
+        <button type="button" id="play" title="Play or pause (space, k)"><Fragment set:html={icon("play")} /></button>
+        <button type="button" id="fwd" title="Forward 10 s (l) · right click: 60 s"><Fragment set:html={"10" + icon("fwd")} /></button>
         <button type="button" id="speed" title="Speed: click to go faster, right-click slower (Shift+. and Shift+,)">1×</button>
         <span class="sep"></span>
-        <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←) · right click: previous stream" hidden></button>
-        <button type="button" id="ch-next" title="Next chapter (Shift+→) · right click: next stream" hidden></button>
+        <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←) · right click: previous stream" hidden><Fragment set:html={icon("prev")} /></button>
+        <button type="button" id="ch-next" title="Next chapter (Shift+→) · right click: next stream" hidden><Fragment set:html={icon("next")} /></button>
         <span class="sep" id="embed-sep" hidden></span>
-        <button type="button" id="emb-prev" hidden></button>
-        <button type="button" id="emb-next" hidden></button>
+        <button type="button" id="emb-prev" hidden><Fragment set:html={icon("left") + "EMBED"} /></button>
+        <button type="button" id="emb-next" hidden><Fragment set:html={"EMBED" + icon("right")} /></button>
         <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Play, speed up or skip each kind of chapter (Shift+. and Shift+, change speed)"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
         <span class="tools">
           <button type="button" id="source" hidden><span class="lbl">KICK</span></button>
           <span class="skip-wrap" id="quality-wrap" hidden><button type="button" id="quality" aria-haspopup="true" aria-expanded="false" title="Video quality"><span class="lbl">AUTO</span></button><div id="quality-menu" hidden></div></span>
-          <span class="skip-wrap" id="clip-wrap" hidden><button type="button" id="clip-key" aria-haspopup="true" aria-expanded="false" aria-label="Make a clip" title="Make a clip of this recording (x)"></button>
+          <span class="skip-wrap" id="clip-wrap" hidden><button type="button" id="clip-key" aria-haspopup="true" aria-expanded="false" aria-label="Make a clip" title="Make a clip of this recording (x)"><Fragment set:html={icon("scissors")} /></button>
             <div id="clip-panel" hidden>
               <p class="h">CLIP <button type="button" id="clip-close" aria-label="Close">×</button></p>
               <div class="marks">
@@ -140,10 +144,10 @@ import "../styles/guide.css";
               <button type="button" id="clip-mine" class="mine" aria-expanded="false" aria-controls="clip-uploads">▸ MY UPLOADS</button>
               <div id="clip-uploads" hidden></div>
             </div></span>
-          <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden></button>
-          <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
-          <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
-          <button type="button" id="full" title="Full screen with chat (f)"></button>
+          <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden><Fragment set:html={icon("camera")} /></button>
+          <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"><Fragment set:html={icon("link")} /></button>
+          <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><Fragment set:html={icon("moon")} /><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
+          <button type="button" id="full" title="Full screen with chat (f)"><Fragment set:html={icon("full")} /></button>
           <button type="button" id="help-key" title="Keys and shortcuts (?)" aria-label="Keys and shortcuts">?</button>
         </span>
       </div>
@@ -161,7 +165,7 @@ import "../styles/guide.css";
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
     </footer>
   </section>
-  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs" role="tablist"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
 </main>
 <dialog id="when" aria-labelledby="when-h">
   <form id="when-form" method="dialog">

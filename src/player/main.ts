@@ -7,7 +7,6 @@ import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
 import { linkTime, parseTime } from "../lib/time";
 import { $, store, stored, typing, unstore } from "../ui/dom";
-import { icon } from "../ui/display";
 import { route } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
 import type { Player, PlayerEvents } from "./state";
@@ -235,16 +234,12 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
 }
 
 function wire() {
-  $("back").innerHTML = icon("back") + "10"; $("fwd").innerHTML = "10" + icon("fwd");
-  $("delay-down").innerHTML = icon("minus"); $("delay-up").innerHTML = icon("plus");
-  $("copy").insertAdjacentHTML("afterbegin", icon("link"));
   $("back").onclick = () => skip(-10); $("fwd").onclick = () => skip(10); $("play").onclick = toggle;
   $("delay-down").onclick = earlier; $("delay-up").onclick = later; $("delay-val").onclick = inSync;
   $("copy").onclick = () => state.ready && copy(shareUrl(now()), "Link copied");
   $("vod").onchange = () => open($<HTMLSelectElement>("vod").value, 0, null);
   const brand = $<HTMLAnchorElement>("brand");
   for (const ev of ["pointerdown", "focus", "click", "contextmenu"]) brand.addEventListener(ev, () => { brand.href = overviewHref(); });
-  $("ch-prev").innerHTML = icon("prev"); $("ch-next").innerHTML = icon("next");
   $("ch-prev").onclick = () => chapterJump(-1); $("ch-next").onclick = () => chapterJump(1);
 
   // Right click: the same key, further. Back/forward 60 s, chat sync 5 s, the link without a time,
@@ -255,7 +250,6 @@ function wire() {
   alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); void copy(u.toString(), "Link to the stream copied"); });
   alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
 
-  $("full").innerHTML = icon("full");
   $("full").onclick = fullScreen;
   // Keys stay with the page. A click in the video moves focus into YouTube's frame, where neither
   // these keys nor YouTube's speed keys reach (the embed has none), so focus comes straight back.
