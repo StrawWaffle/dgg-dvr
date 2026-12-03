@@ -33,6 +33,13 @@ body {
 }
 button { font: inherit; color: inherit; }
 
+/* Wide windows: scale everything up, so 1920 px at 100% looks like the 1600 px layout it was
+   made at instead of thin rows of small text. --z keeps vh/vw sums in page pixels. */
+:root { --z: 1; }
+@media (min-width: 1760px) { :root { --z: 1.2; zoom: 1.2; } }
+@media (min-width: 2300px) { :root { --z: 1.5; zoom: 1.5; } }
+@media (min-width: 3000px) { :root { --z: 2; zoom: 2; } }
+
 /* Top bar: the wordmark and the tape slot. */
 #bar {
   display: flex; align-items: center; gap: 16px;
@@ -47,7 +54,7 @@ button { font: inherit; color: inherit; }
 
 main { flex: 1; display: flex; min-height: 0; }
 #video { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 10px; overflow-y: auto; }
-#player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh - 250px); background: #000; border: 1px solid var(--line); }
+#player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh / var(--z) - 250px); background: #000; border: 1px solid var(--line); }
 /* Full screen (f): the player as big as fits above the deck, chat beside it, no credits. */
 main:fullscreen { background: var(--bg); }
 main:fullscreen #credits { display: none; }
@@ -278,7 +285,7 @@ body.resizing iframe { pointer-events: none; }
 #keys-row #sleep .lbl:empty { display: none; }
 #keys-row #sleep.on { color: var(--amber); border-color: #6b5a24; }
 #skip-menu {
-  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 330px; max-width: calc(100vw / var(--z) - 24px); padding: 10px 12px;
   background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
 }
 #skip-menu[hidden] { display: none; }
@@ -377,7 +384,7 @@ body.resizing iframe { pointer-events: none; }
 /* Paste a link: header form on both pages. */
 .paste { display: flex; }
 .paste input {
-  width: 220px; max-width: 40vw; height: 28px; padding: 0 10px;
+  width: 220px; max-width: calc(40vw / var(--z)); height: 28px; padding: 0 10px;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono);
 }
 .paste input:focus { outline: none; border-color: var(--vfd-dim); }

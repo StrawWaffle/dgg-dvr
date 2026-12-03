@@ -319,7 +319,7 @@ function drawHeat(t) {
     return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });
 }
-const stripTime = (e) => Math.min(1, Math.max(0, (e.clientX - heat.getBoundingClientRect().left) / heat.clientWidth)) * state.vod.duration;
+const stripTime = (e) => { const r = heat.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * state.vod.duration; };
 $("strip").addEventListener("click", (e) => { if (state.ready) state.player.seekTo(snapTime(stripTime(e)), true); });
 $("strip").addEventListener("mousemove", (e) => {
   if (!state.vod) return;
@@ -328,7 +328,7 @@ $("strip").addEventListener("mousemove", (e) => {
   const n = state.minutes[Math.floor(s / 60)] || 0;
   const i = chapterAt(s);
   tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}`;
-  tip.style.left = Math.min(Math.max(e.clientX - heat.getBoundingClientRect().left, 140), heat.clientWidth - 140) + "px";
+  tip.style.left = Math.min(Math.max((e.clientX - heat.getBoundingClientRect().left) / pageZoom(), 140), heat.clientWidth - 140) + "px";
   tip.hidden = false;
 });
 $("strip").addEventListener("mouseleave", () => ($("tip").hidden = true));

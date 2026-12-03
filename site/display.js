@@ -62,7 +62,7 @@ function strip(text) {
 function paintDots(canvas, rows, pitch, paint) {
   const box = canvas.parentElement.clientWidth;
   const cols = Math.max(1, Math.floor(box / pitch));
-  const dpr = Math.max(1, Math.round(devicePixelRatio || 1));
+  const dpr = Math.max(1, Math.ceil((devicePixelRatio || 1) * pageZoom())); // sharp when the page is zoomed too
   if (canvas.width !== cols * pitch * dpr || canvas.height !== rows * pitch * dpr) {
     canvas.width = cols * pitch * dpr; canvas.height = rows * pitch * dpr;
     canvas.style.width = cols * pitch + "px"; canvas.style.height = rows * pitch + "px";

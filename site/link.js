@@ -1,4 +1,8 @@
 "use strict";
+// How much style.css scales the page up on wide windows (html { zoom }). Mouse positions and
+// getBoundingClientRect() come in screen pixels; widths and style values are in page pixels.
+const pageZoom = () => parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+
 // A pasted YouTube link (or bare video id) as { id, t } for watch.html, or null.
 function parseVideoLink(text) {
   text = String(text || "").trim();

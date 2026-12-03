@@ -94,10 +94,10 @@ $("lines").addEventListener("click", (e) => {
     b.onclick = () => { userMenu.hidden = true; fn(); };
     userMenu.append(b);
   }
-  const box = $("chat").getBoundingClientRect(), r = a.getBoundingClientRect();
+  const box = $("chat").getBoundingClientRect(), r = a.getBoundingClientRect(), z = pageZoom();
   userMenu.hidden = false;
-  userMenu.style.left = Math.min(r.left - box.left, box.width - userMenu.offsetWidth - 8) + "px";
-  userMenu.style.top = Math.min(r.bottom - box.top + 4, box.height - userMenu.offsetHeight - 8) + "px";
+  userMenu.style.left = Math.min((r.left - box.left) / z, box.width / z - userMenu.offsetWidth - 8) + "px";
+  userMenu.style.top = Math.min((r.bottom - box.top) / z + 4, box.height / z - userMenu.offsetHeight - 8) + "px";
 });
 document.addEventListener("click", (e) => { if (!userMenu.hidden && !e.target.closest("#user-menu")) userMenu.hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") userMenu.hidden = true; });
@@ -113,7 +113,7 @@ $("lines").addEventListener("scroll", () => (userMenu.hidden = true));
 // Drag its left edge; double-click for the default. Wide screens only (on phones chat sits below).
 const CHAT_W = 380;
 function setChatWidth(w) {
-  w = Math.round(Math.max(260, Math.min(w, window.innerWidth * 0.6)));
+  w = Math.round(Math.max(260, Math.min(w, window.innerWidth / pageZoom() * 0.6)));
   $("chat").style.width = w === CHAT_W ? "" : w + "px";
   try { if (w === CHAT_W) localStorage.removeItem("dvr:chatw"); else localStorage.setItem("dvr:chatw", w); } catch { /* fine */ }
 }
@@ -123,7 +123,7 @@ $("chat-resize").addEventListener("pointerdown", (e) => {
   const handle = $("chat-resize");
   handle.setPointerCapture(e.pointerId);
   document.body.classList.add("resizing"); // the video frame would swallow the pointer otherwise
-  const move = (ev) => setChatWidth(window.innerWidth - ev.clientX);
+  const move = (ev) => setChatWidth((window.innerWidth - ev.clientX) / pageZoom());
   const up = () => { handle.removeEventListener("pointermove", move); document.body.classList.remove("resizing"); };
   handle.addEventListener("pointermove", move);
   handle.addEventListener("pointerup", up, { once: true });
