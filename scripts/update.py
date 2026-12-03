@@ -34,6 +34,7 @@ CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
 OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
 VODS = ROOT / "data" / "vods.json"
 CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
+RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/lwod.json", "data/lwod-months.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/emotes.json", "site/data/flairs.json"]
 
@@ -107,12 +108,22 @@ def match_sessions(vods):
     return found
 
 
+def no_captions(v):
+    """True when YouTube had no captions for this video and it isn't worth asking again yet.
+    A fresh upload has none for its first hours (automatic captions for a long stream take a
+    while), so videos up to a week old are asked again once the last answer is 2 h old."""
+    missing = captions.CAPTIONS / f"{v['youtube']}.en.missing.json"
+    if not missing.exists():
+        return False
+    recent = datetime.strptime(v["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) - timedelta(days=7)
+    return not recent or time.time() - missing.stat().st_mtime < RETRY_CAPTIONS
+
+
 def fetch_captions(vods):
     timing = load_json(ROOT / "data" / "timing.json", {})
     want = [v for v in sorted(vods, key=lambda v: v["date"], reverse=True)
             if not v.get("kick") and not OTHER.match(v["title"]) and v["youtube"] not in timing
-            and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists()
-            and not (captions.CAPTIONS / f"{v['youtube']}.en.missing.json").exists()]
+            and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists() and not no_captions(v)]
     for v in want[:CAPTIONS_PER_RUN]:
         try:
             ok = captions.fetch(v["youtube"])
