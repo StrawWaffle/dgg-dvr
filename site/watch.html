@@ -58,6 +58,7 @@
         <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Play, speed up or skip each kind of chapter (Shift+. and Shift+, change speed)"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
         <span class="tools">
           <span class="skip-wrap" id="quality-wrap" hidden><button type="button" id="quality" aria-haspopup="true" aria-expanded="false" title="Video quality"><span class="lbl">AUTO</span></button><div id="quality-menu" hidden></div></span>
+          <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden></button>
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
           <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
           <button type="button" id="full" title="Full screen with chat (f)"></button>
@@ -100,6 +101,7 @@
       <dt>F</dt><dd>Full screen with chat</dd>
       <dt>M</dt><dd>Mute</dd>
       <dt>C</dt><dd>Copy a link to this moment</dd>
+      <dt>S</dt><dd>Copy this frame (Kick recordings)</dd>
       <dt>[ · ]</dt><dd>Chat 1 s earlier or later</dd>
       <dt>\</dt><dd>Chat back in sync</dd>
       <dt>?</dt><dd>This list</dd>
@@ -111,6 +113,7 @@
       <dt>|◀ · ▶|</dt><dd>Previous or next stream</dd>
       <dt>Chat − · +</dt><dd>5 s instead of 1</dd>
       <dt>Copy</dt><dd>Link to the stream, no time</dd>
+      <dt>Screenshot</dt><dd>Save the frame as a picture</dd>
       <dt>Sleep</dt><dd>Any number of minutes</dd>
       <dt class="h">MOUSE</dt><dd></dd>
       <dt>Activity strip</dt><dd>Jump there (snaps to a chapter start)</dd>

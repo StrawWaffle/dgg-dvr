@@ -502,6 +502,7 @@ document.addEventListener("keydown", (e) => {
     ">": () => stepRate(1), "<": () => stepRate(-1),
     "[": earlier, "]": later, "\\": inSync,
     c: () => $("copy").click(),
+    s: () => { if (!$("shot").hidden) { press("shot"); shot(false); } },
     f: () => { press("full"); fullScreen(); },
     m: () => { if (state.player.isMuted()) { state.player.unMute(); osd("SOUND ON"); } else { state.player.mute(); osd("MUTED"); } },
   };

@@ -1,5 +1,5 @@
 "use strict";
-// Small conveniences on the deck: a speed key that cycles, and a sleep timer.
+// Small conveniences on the deck: a speed key that cycles, a sleep timer, and screenshots.
 // Uses app.js's state, press() and osd(), and chapters.js's rates() and chapterAt().
 
 // ---------- speed: one key, cycling 1x, 1.25x, 1.5x, 1.75x, 2x (what the player offers) ----------
@@ -140,3 +140,43 @@ function applyChatOpts() {
   document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest("#chat-menu")) { menu.hidden = true; $("chat-opts").setAttribute("aria-expanded", false); } });
   applyChatOpts();
 })();
+
+// ---------- screenshot (Kick recordings: they play in our own <video>; YouTube's embed can't be read) ----------
+// Click or S copies the frame as a picture; right click saves it as a PNG named for the channel and moment.
+function shotName() {
+  const t = state.player.getCurrentTime(), at = state.vod.start ? state.vod.start + t : null;
+  const who = ((state.vod.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
+  if (!at) return `${who}-${linkTime(t)}.png`;
+  const p = zoneParts(at, prefZone());
+  return `${who}-${p.y}-${pad2(p.m)}-${pad2(p.d)}-${pad2(p.h)}${pad2(p.mi)}${pad2(p.s)}.png`;
+}
+function frameBlob() {
+  const v = state.player && state.player.v;
+  if (!v || !v.videoWidth) return Promise.reject(new Error("no frame yet"));
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("no picture"))), "image/png"));
+}
+function save(blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = shotName();
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  flash("Screenshot saved"); osd("SCREENSHOT SAVED");
+}
+async function shot(toFile) {
+  if (!state.ready) return;
+  if (!state.player.v || !state.player.v.videoWidth) { osd("NO FRAME YET"); return; }
+  const blob = frameBlob(); // handed to the clipboard unfinished: Safari wants it within the click
+  try {
+    if (toFile || !window.ClipboardItem || !navigator.clipboard?.write) { save(await blob); return; }
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    flash("Frame copied"); osd("FRAME COPIED");
+  } catch {
+    try { save(await blob); } catch { osd("NO FRAME YET"); }
+  }
+}
+$("shot").innerHTML = icon("camera");
+$("shot").onclick = () => shot(false);
+$("shot").oncontextmenu = (e) => { e.preventDefault(); press("shot"); shot(true); };

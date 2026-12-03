@@ -32,6 +32,7 @@ class KickPlayer {
     this.state = -1; // YouTube's numbers: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering
     const v = this.v = document.createElement("video");
     v.id = elementId; v.controls = true; v.playsInline = true; v.preload = "auto";
+    v.crossOrigin = "anonymous"; // stream.kick.com allows any site, so frames can be read (screenshots)
     document.getElementById(elementId).replaceWith(v);
     const set = (s) => { this.state = s; this.events.onStateChange && this.events.onStateChange({ data: s, target: this }); };
     v.addEventListener("playing", () => set(1));
@@ -132,6 +133,7 @@ function kickQuality(player) {
 // Kick deletes a recording 30 days after it went live, unless the link says otherwise (&exp=).
 const KICK_KEEP = 30 * 86400;
 function kickOpened(vod) {
+  $("shot").hidden = false; // our own <video>: its frames can be copied
   if (!vod.expGiven) vod.exp = vod.start ? vod.start + KICK_KEEP : null;
   // For the overview's Continue watching: { id: { src, start, title, exp, at } }, newest 30, none expired.
   try {
