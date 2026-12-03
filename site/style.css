@@ -189,6 +189,14 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 /* Skip menu. */
 .skip-wrap { position: relative; display: inline-flex; }
 #keys-row #skip.on { color: var(--amber); border-color: #6b5a24; }
+/* Fixed widths: the labels change as you use them, and the menu above must not move. */
+#keys-row #skip { width: 210px; justify-content: flex-start; overflow: hidden; }
+#keys-row #skip .lbl, #keys-row #sleep .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#keys-row #speed { min-width: 58px; font: 20px/1 var(--display); }
+#keys-row #speed.on { color: var(--amber); }
+#keys-row #speed.fast { color: #c9a640; }
+#keys-row #sleep { width: 122px; justify-content: flex-start; }
+#keys-row #sleep.on { color: var(--amber); border-color: #6b5a24; }
 #skip-menu {
   position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
   background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;

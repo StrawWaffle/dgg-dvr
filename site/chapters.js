@@ -179,6 +179,7 @@ function rateChanged(r) {
 function showRate() {
   const r = state.ready ? state.player.getPlaybackRate() : 1;
   $("rate-read").textContent = fastI >= 0 ? `FAST ${r}×` : r !== 1 ? `SPEED ${r}×` : "";
+  showSpeedKey(r, fastI >= 0);
 }
 function endFast() {
   fastI = -1; ourRate = null;

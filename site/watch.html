@@ -39,6 +39,7 @@
         <button type="button" id="back" title="Back 10 s (j)"></button>
         <button type="button" id="play" title="Play or pause (space, k)"></button>
         <button type="button" id="fwd" title="Forward 10 s (l)"></button>
+        <button type="button" id="speed" title="Speed: click to go faster, right-click slower (Shift+. and Shift+,)">1×</button>
         <span class="sep"></span>
         <span class="group-label">CHAT SYNC</span>
         <span class="stepper">
@@ -49,6 +50,7 @@
         <span class="sep"></span>
         <button type="button" id="copy" title="Copy a link to this moment (c)"><span class="lbl">COPY LINK</span></button>
         <button type="button" id="full" title="Full screen with chat (f)"></button>
+        <button type="button" id="sleep" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause"><span class="lbl">SLEEP</span></button>
         <span class="sep" id="chapters-sep"></span>
         <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←)" hidden></button>
         <select id="chapters" aria-label="Jump to a chapter" title="Jump to a chapter" hidden></select>
@@ -84,6 +86,7 @@
 <script src="display.js"></script>
 <script src="app.js"></script>
 <script src="chapters.js"></script>
+<script src="qol.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
