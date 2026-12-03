@@ -2,6 +2,8 @@
 
     python -I scripts/kick_vods.py
 
+Also every recording of the channels in CHANNELS (listed in full on the overview).
+
 For every Kick embed in site/data/embeds.json from the last 30 days (top, 2nd and 3rd), the channel's
 video list (kick.com/<channel>/videos, one page per channel, newest ~30 recordings)
 gives each recording's go-live, length and expiry; a recording that was live during the
@@ -30,6 +32,8 @@ EMBEDS = ROOT / "site" / "data" / "embeds.json"
 OUT = ROOT / "site" / "data" / "kick-vods.json"
 KNOWN = ROOT / "data" / "cache" / "kick-vods.json"
 KEEP = 30 * 86400
+# Channels the overview lists in full (boring mode's channel switch), embedded or not.
+CHANNELS = ["anythingelse"]
 PACE = 3.0
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 _last = [0.0]
@@ -101,7 +105,26 @@ def main():
     for a0, e0, _, name in embeds:
         wanted.setdefault(name.lower(), []).append((a0, e0))
     found = 0
+    for channel in CHANNELS:
+        try:
+            recs = recordings(channel)
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print(f"{channel}: video list failed ({e})")
+            continue
+        for r in recs:
+            if r["id"] in known or any(v["channel"] == channel and v["start"] == r["start"] for v in known.values()) or r["expires"] <= now:
+                continue
+            try:
+                src = playlist(channel, r["id"])
+            except (urllib.error.URLError, TimeoutError) as e:
+                print(f"{channel} {r['id']}: page failed ({e})")
+                continue
+            if src:
+                known[r["id"]] = {**r, "channel": channel, "src": src}
+                found += 1
     for channel, spans in sorted(wanted.items()):
+        if channel in CHANNELS:
+            continue  # its whole list is read above
         have = [v for v in known.values() if v["channel"] == channel]
         missing = [s for s in spans if not any(v["start"] < s[1] and v["end"] > s[0] for v in have)]
         if not missing:
@@ -124,8 +147,8 @@ def main():
                 found += 1
     KNOWN.parent.mkdir(parents=True, exist_ok=True)
     KNOWN.write_text(json.dumps(known, indent=1), encoding="utf8")
-    # Only recordings that some embed points at; the cache may hold a few more.
-    used = [v for v in known.values() if any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
+    # Recordings that some embed points at, and every one of the listed channels.
+    used = [v for v in known.values() if v["channel"] in CHANNELS or any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
                                              for a, e, p, n in embeds if p == "kick")]
     used.sort(key=lambda v: -v["start"])
     OUT.write_text(json.dumps([[v["channel"], v["start"], v["end"], v["expires"], v["src"], v["title"]] for v in used],

@@ -126,6 +126,15 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .month.shelf .nav button:hover:not(:disabled) { color: var(--vfd); border-color: var(--vfd); }
 .month.shelf .nav button:disabled { opacity: .3; cursor: default; }
 .month.shelf .nav[hidden] { display: none; }
+.month.shelf .clear {
+  all: unset; margin-left: auto; padding: 0 8px; height: 22px; font: 12px/22px var(--mono); letter-spacing: .04em; color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: 3px; cursor: pointer;
+}
+.month.shelf .clear:hover, .month.shelf .clear:focus-visible { color: var(--vfd); border-color: var(--vfd); }
+.month.shelf .clear + .nav { margin-left: 6px; }
+.tile .kth.other .len { color: var(--muted); }
+body:not([data-view="list"]) #channels { display: none; }
+body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
 /* Shelves above the months (continue watching, chat watched): the heading folds them away. */

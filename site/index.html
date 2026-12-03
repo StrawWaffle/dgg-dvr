@@ -23,6 +23,9 @@
     <button type="button" id="view-clock" title="Each row is a day in your time zone">24 H CLOCK</button>
     <button type="button" id="view-stream" title="Each row is a stream, from its start">STREAM TIME</button>
   </div>
+  <div class="seg" id="channels" role="group" aria-label="Channel in boring mode">
+    <button type="button" data-ch="" title="Destiny's streams">DESTINY</button><button type="button" data-ch="anythingelse" title="anythingelse's Kick recordings, while Kick keeps them (30 days)">ANYTHINGELSE</button>
+  </div>
   <select id="tz" aria-label="Time zone" title="Time zone for the 24-hour view and every time shown"></select>
   <input id="tz-find" type="search" list="tz-all" placeholder="Search time zones" aria-label="Search time zones" autocomplete="off" hidden><datalist id="tz-all"></datalist>
   <select id="embeds" aria-label="Embeds between streams" title="Between streams in the 24 h view: what chat was watching, the most watched or the 2nd or 3rd">

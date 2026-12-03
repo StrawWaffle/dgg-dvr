@@ -13,11 +13,14 @@ const guide = $("guide"), tip = $("gtip");
 // (&q=), so a link opens the same page; ?at=<unix> (from the player) picks that moment's day.
 const params = new URLSearchParams(location.search);
 const VIEWS = ["list", "clock", "stream"];
+const CHANNELS = ["anythingelse"]; // as in scripts/kick_vods.py
 const prefs = (() => { try { return JSON.parse(localStorage.getItem("dvr:guide") || "{}"); } catch { return {}; } })();
 const rankParam = { off: -1, 1: 0, 2: 1, 3: 2 }[params.get("embeds")];
 const state = {
   vods: [], embeds: [], kick: [], positions: {},
   view: VIEWS.includes(params.get("view")) ? params.get("view") : VIEWS.includes(prefs.view) ? prefs.view : "list",
+  // Boring mode lists Destiny's streams, or one of CHANNELS' Kick recordings (while Kick keeps them).
+  channel: CHANNELS.includes(params.get("channel")) ? params.get("channel") : "",
   // Which embed the 24 h view shows between streams: -1 none, 0 the most watched, 1 the 2nd, 2 the 3rd.
   embedRank: rankParam ?? ([-1, 0, 1, 2].includes(prefs.embedRank) ? prefs.embedRank : prefs.embeds === false ? -1 : 0),
   tz: prefs.tz || "", // "" = the browser's own zone
@@ -30,6 +33,7 @@ function syncUrl() {
   u.searchParams.set("view", state.view);
   if (state.view === "clock" && state.embedRank !== 0) u.searchParams.set("embeds", state.embedRank < 0 ? "off" : state.embedRank + 1);
   else u.searchParams.delete("embeds");
+  if (state.view === "list" && state.channel) u.searchParams.set("channel", state.channel); else u.searchParams.delete("channel");
   u.searchParams.delete("at");
   history.replaceState(null, "", u);
 }
@@ -223,6 +227,7 @@ function renderGuide() {
 // Boring mode: a grid of thumbnails by month. Search and the legend narrow it to the
 // streams with a matching segment, and each tile then opens at that segment.
 function renderList() {
+  if (state.channel) return renderChannel(state.channel);
   const filtering = state.query || state.kind !== null;
   const items = [];
   for (const v of state.vods) {
@@ -279,10 +284,11 @@ function tile(v, hit, i) {
 }
 
 // A Kick recording as a tile: no thumbnail to show, so the channel's name in its place.
-function kickTile({ href, name, title, when, exp, prog, watched }) {
+function kickTile({ href, name, title, when, exp, prog, watched, label = "KICK", note = "" }) {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
-  a.innerHTML = `<div class="th kth"><span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+  if (note) a.title = note;
+  a.innerHTML = `<div class="th kth${note ? " other" : ""}"><span class="kname"></span><span class="len">${label}</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
     + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
     + `<div class="ti"></div>`;
   a.querySelector(".kname").textContent = name;
@@ -292,7 +298,7 @@ function kickTile({ href, name, title, when, exp, prog, watched }) {
 
 // A row of tiles above the months that scrolls sideways (‹ › or a trackpad), with a heading that
 // folds it away (remembered). Its tiles are as wide as the month grid's.
-function shelf(key, title, tiles) {
+function shelf(key, title, tiles, extra) {
   const h = document.createElement("div"), b = document.createElement("button"), row = document.createElement("div");
   const nav = document.createElement("span");
   nav.className = "nav";
@@ -321,6 +327,7 @@ function shelf(key, title, tiles) {
   };
   b.onclick = () => { state.collapsed[key] = !state.collapsed[key]; savePrefs(); show(); };
   row.append(...tiles); h.append(b, nav); show();
+  if (extra) nav.before(extra);
   guide.prepend(h, row);
   return { h, row, show };
 }
@@ -369,25 +376,69 @@ function continueRow() {
     wrap.append(el(), x);
     return wrap;
   });
-  const s = shelf("continue", "CONTINUE WATCHING", tiles);
+  const clear = document.createElement("button");
+  clear.type = "button"; clear.className = "clear"; clear.textContent = "CLEAR ALL";
+  clear.title = "Remove everything from continue watching (places in them are kept)";
+  clear.onclick = () => {
+    for (const { id } of items) dismissed[id] = Date.now();
+    try { localStorage.setItem("dvr:dismissed", JSON.stringify(dismissed)); } catch { /* fine */ }
+    s.h.remove(); s.row.remove();
+  };
+  const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
 }
 
-// What chat watched most on Kick while Destiny was off: of the recordings Kick still keeps, the
-// ones that were the top embed longest, each opening where chat started watching it.
+// Top embeds of the last 30 days: what chat had up longest while Destiny was off, on any platform.
+// A Kick embed counts per recording and plays it (where chat started watching); others count per
+// sitting (the same embed with gaps under 2 h) and open the 24 h view at that moment.
+const PLATFORM_NAME = { kick: "KICK", youtube: "YOUTUBE", twitch: "TWITCH", rumble: "RUMBLE", angelthump: "ANGELTHUMP", facebook: "FACEBOOK", vimeo: "VIMEO" };
 function chatWatchedRow() {
-  const recs = new Map();
-  for (const e of state.embeds) {
-    if (e[4] || e[2] !== "kick") continue;
-    const rec = kickRecording(e[3], e[0], e[1]);
-    if (!rec) continue;
-    const r = recs.get(rec.src) || { rec, name: e[3], first: e[0], watched: 0 };
-    r.watched += Math.min(e[1], rec.end) - Math.max(e[0], rec.start);
-    r.first = Math.min(r.first, Math.max(e[0], rec.start));
-    recs.set(rec.src, r);
+  const now = Date.now() / 1000, groups = new Map(), sitting = new Map();
+  for (const e of [...state.embeds].sort((a, b) => a[0] - b[0])) {
+    if (e[4] || e[1] < now - 30 * 86400) continue;
+    const rec = e[2] === "kick" ? kickRecording(e[3], e[0], e[1]) : null;
+    let key = rec && rec.src;
+    if (!key) {
+      const who = `${e[2]}|${e[3].toLowerCase()}`, s = sitting.get(who);
+      key = s && e[0] - s.last <= 7200 ? s.key : `${who}|${e[0]}`;
+      sitting.set(who, { key, last: e[1] });
+    }
+    const g = groups.get(key) || { rec, platform: e[2], name: e[3], first: Infinity, watched: 0 };
+    const a = rec ? Math.max(e[0], rec.start) : e[0], b = rec ? Math.min(e[1], rec.end) : e[1];
+    g.watched += b - a; g.first = Math.min(g.first, a);
+    groups.set(key, g);
   }
-  const top = [...recs.values()].filter((r) => r.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 30);
-  const tiles = top.map(({ rec, name, first, watched }) => kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched }));
-  if (tiles.length) shelf("watched", "MOST WATCHED ON KICK", tiles);
+  const top = [...groups.values()].filter((g) => g.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 30);
+  const tiles = top.map(({ rec, platform, name, first, watched }) => rec
+    ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched })
+    : kickTile({ href: `./?view=clock&at=${first}`, name, title: "", when: first, watched,
+      label: PLATFORM_NAME[platform] || platform.toUpperCase(), note: "Can't be played here: opens the 24 h view at that moment" }));
+  if (tiles.length) shelf("watched", "TOP EMBEDS · LAST 30 DAYS", tiles);
+}
+
+// Boring mode for one of CHANNELS: its Kick recordings, newest first, each with destiny.gg chat.
+const kickIdOf = (src) => "kick-" + ((/\/([\w-]+)\/media\//.exec(src) || [, "video"])[1]);
+function renderChannel(ch) {
+  const now = Date.now() / 1000;
+  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now && (!state.query || r[5].toLowerCase().includes(state.query)))
+    .sort((a, b) => b[1] - a[1])
+    .map(([, start, end, expires, src, title]) => ({ start, end, expires, src, title }));
+  state.rows = recs.map((rec) => ({ vods: [], url: kickUrl(rec, ch, rec.start) }));
+  let month = null, grid = null;
+  startDrawing(recs.length, (i, out) => {
+    const rec = recs[i], p = zoneParts(rec.start, state.tz), pos = state.positions[kickIdOf(rec.src)];
+    if (p.y * 12 + p.m !== month || !grid) {
+      month = p.y * 12 + p.m;
+      grid = document.createElement("div"); grid.className = "tiles";
+      out.append(monthHead(p.m, p.y), grid);
+    }
+    const t = kickTile({ href: pos ? kickUrl(rec, ch, rec.start + pos.t) : state.rows[i].url, name: hm(rec.end - rec.start), title: rec.title,
+      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0 });
+    t.dataset.i = i;
+    if (i === state.sel) t.classList.add("sel");
+    grid.append(t);
+  }, recs.length ? null : state.query ? "No recordings match." : "No recordings that Kick still keeps.",
+  (i) => zoneParts(recs[i].start, state.tz).y, () => true, (i) => state.rows[i].url);
+  return recs.length;
 }
 
 // ---------- drawing a little at a time ----------
@@ -479,11 +530,14 @@ addEventListener("resize", () => fill());
 
 function render() {
   document.body.dataset.view = state.view;
-  state.embHits = 0;
+  state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; // a tooltip from before would stay stuck
+  document.body.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
-  $("count").textContent = state.query || state.kind !== null
+  for (const b of $("channels").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.ch === state.channel);
+  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS${state.query ? " MATCH" : ""}`;
+  else $("count").textContent = state.query || state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""} MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
   $("view-list").setAttribute("aria-pressed", state.view === "list");
@@ -581,7 +635,7 @@ function moveRow(d) {
 }
 // Boring mode: ↑↓ go to the tile above or below on screen (months break the grid, so by position).
 function moveTile(d) {
-  if (state.sel < 0) { select(0); return; }
+  if (state.sel < 0) { if (d > 0 && shelves().length) shelfFocus(shelves()[0], 0); else select(0); return; }
   fill(state.sel + 40);
   const cur = guide.querySelector(`.tile[data-i="${state.sel}"]`);
   if (!cur) { select(state.sel + d); return; }
@@ -596,6 +650,45 @@ function moveTile(d) {
     if (closer || x < dx) { best = t; top = q.top; dx = x; }
   }
   if (best) select(+best.dataset.i);
+  else if (d < 0 && shelves().length) shelfFocus(shelves().at(-1), cx); // up from the first row: the shelves
+}
+// The shelves above the months, by keyboard: ↑ from the first row of months reaches them, ←→ move
+// along one, ↑↓ between them, ↓ from the last goes back to the months, Enter opens.
+const shelves = () => [...guide.querySelectorAll(".tiles.continue:not([hidden])")].filter((r) => r.querySelector("a.tile"));
+const midX = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+function shelfFocus(row, cx) {
+  const tiles = [...row.querySelectorAll("a.tile")], box = row.getBoundingClientRect();
+  let i = 0, best = Infinity;
+  tiles.forEach((t, j) => {
+    const r = t.getBoundingClientRect();
+    if (r.right < box.left || r.left > box.right) return; // scrolled out of sight
+    const dx = Math.abs(r.left + r.width / 2 - cx);
+    if (dx < best) { best = dx; i = j; }
+  });
+  guide.querySelectorAll(".sel").forEach((r) => r.classList.remove("sel"));
+  state.sel = -1;
+  tiles[i].focus({ preventScroll: true });
+  tiles[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function shelfKey(e, row) {
+  const tiles = [...row.querySelectorAll("a.tile")];
+  const cur = e.target.closest(".cw")?.querySelector("a.tile") || e.target.closest("a.tile");
+  const i = tiles.indexOf(cur), cx = midX(cur);
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const t = tiles[Math.max(0, Math.min(tiles.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+    t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest", inline: "nearest" });
+    return;
+  }
+  const list = shelves(), k = list.indexOf(row);
+  if (e.key === "ArrowUp") { if (k > 0) shelfFocus(list[k - 1], cx); return; }
+  if (k < list.length - 1) { shelfFocus(list[k + 1], cx); return; }
+  // Down into the months: the tile of their first row nearest below.
+  const first = [...guide.querySelectorAll(".tile[data-i]")].slice(0, 12);
+  if (!first.length) return;
+  cur.blur();
+  const top0 = first[0].getBoundingClientRect().top;
+  const row0 = first.filter((t) => Math.abs(t.getBoundingClientRect().top - top0) < 5);
+  select(+row0.reduce((b, t) => (Math.abs(midX(t) - cx) < Math.abs(midX(b) - cx) ? t : b)).dataset.i);
 }
 function openBlock(el) {
   const b = el._b;
@@ -605,6 +698,8 @@ function openBlock(el) {
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
   const grid = state.view !== "list";
+  const inShelf = e.target.closest(".tiles.continue");
+  if (inShelf && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { e.preventDefault(); shelfKey(e, inShelf); return; }
   if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); grid ? moveRow(1) : moveTile(1); }
   else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); grid ? moveRow(-1) : moveTile(-1); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -616,6 +711,7 @@ document.addEventListener("keydown", (e) => {
     if (n) pick(state.cur < 0 ? (d > 0 ? 0 : n - 1) : Math.max(0, state.cur + d));
   } else if (e.key === "Enter" && state.sel >= 0) {
     if (grid && state.cur >= 0) { const el = blocksOf(state.sel)[state.cur]; if (el) openBlock(el); return; }
+    if (state.rows[state.sel].url) { location.href = state.rows[state.sel].url; return; }
     const v = state.rows[state.sel].vods[0];
     if (v) location.href = watchUrl(v.id, state.positions[v.id] ? state.positions[v.id].t : 0);
   } else if (e.key === "Escape" && state.cur >= 0) pick(-1);
@@ -651,6 +747,7 @@ const zoneShort = () => new Intl.DateTimeFormat("en-US", { timeZone: zoneName(st
   find.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== find) close(); }, 150));
 })();
 for (const v of VIEWS) $(`view-${v}`).onclick = () => { state.view = v; state.sel = -1; savePrefs(); render(); };
+for (const b of $("channels").querySelectorAll("button")) b.onclick = () => { state.channel = b.dataset.ch; state.sel = -1; render(); scrollTo(0, 0); };
 $("embeds").onchange = () => { state.embedRank = Number($("embeds").value); savePrefs(); render(); };
 let searchTimer;
 $("search").addEventListener("input", () => {
