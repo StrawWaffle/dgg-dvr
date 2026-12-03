@@ -55,15 +55,26 @@ replays screen opens. `site/data/app.json` says which format they're in:
 
 The pages are Astro 7 and TypeScript, no UI framework:
 
-- `src/pages/`: the overview (`index.astro`) and the player (`watch.astro`).
+- One page holds both views (`src/components/Shell.astro`); `index.astro` and
+  `watch.astro` are that page with the overview's or the player's code loaded
+  first. `src/app.ts` routes between them without a page load (old `/?v=`
+  links still open the player). On the overview a playing tape carries on in
+  a corner, the miniplayer (`src/player/mini.ts`, moved by CSS only; `i`
+  toggles it).
 - `src/lib/`: what both use and the tests cover: times, time zones, the
   chat-to-video time mapping (`sync.ts`, the same numbers as Glorp's DvrTest),
-  the emote history, links.
+  the emote history, links, the player's list (`tapes.ts`).
 - `src/guide/`: the overview. `src/player/`: the player, one module per part
   (chat, the deck, chapters, Kick recordings, clips, search, chatters).
-- `src/ui/`: the dot-matrix display, DOM helpers, the paste box.
+- `src/ui/`: the dot-matrix display, DOM helpers, the paste box, `go()`.
 - `site/` is served as it is (Astro's `publicDir`): the lists the updater
-  writes (`site/data`), the favicon and the Kick userscript.
+  writes (`site/data`), the favicon, the Kick userscript and the service
+  worker (`sw.js`: keeps the hashed code, the emote history's files and chat
+  for hours long past).
+- The build adds the player's copy of the list (`scripts/site-data.mjs`):
+  `data/tapes.json` (every stream without chapters, 65 KB gzipped against
+  vods.json's 734 KB) and `data/chapters/<0-63>.json`. `vods.json` itself is
+  unchanged; the overview and Glorp read it.
 
 `npm ci`, then `npm run dev` (http://localhost:4321/dgg-dvr/), `npm test`
 (vitest), `npm run build` (`astro check`, then `dist/`). The YouTube Data API
