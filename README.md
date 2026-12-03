@@ -13,6 +13,19 @@ not linked from strawwaffle.dev yet), published from `site/` by `.github/workflo
 - Start times: `site/data/vods.json`, built ahead of time. No server needed;
   a daily GitHub Action would run the two scripts below.
 
+## Lists other apps read
+
+Glorp (the destiny.gg Android app) reads `site/data/vods.json` and
+`site/data/kick-vods.json` straight from the site, every time its Stream
+replays screen opens. `site/data/app.json` says which format they're in:
+`{"format": 1}`. Installed copies of Glorp can't be changed, so:
+
+- Adding a field, or a row, is always fine: Glorp skips fields it doesn't know.
+- Renaming, removing or reshaping a field breaks installed copies. If that's
+  ever needed, raise `format` in the same push. Glorp checks it before reading
+  the lists, and a copy that knows only an older format says to update Glorp
+  instead of reading them wrong.
+
 ## Scripts (`python -I scripts/<name>.py`)
 
 - `match.py [videos.tsv]`: OmniBased uploads (a TSV index of earlier uploads plus
