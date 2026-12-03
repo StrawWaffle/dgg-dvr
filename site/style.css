@@ -78,28 +78,28 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 
 #keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 8px; }
 #keys-row .tools { display: inline-flex; gap: 6px; margin-left: auto; }
-#keys-row button {
+#keys-row button, #sync button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; min-width: 38px; padding: 0 10px;
   background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
 }
-#keys-row button:hover { border-color: var(--hover-line); }
-#keys-row button:active, #keys-row button.hit { background: var(--vfd-dim); border-color: var(--vfd); color: var(--glass); }
-#keys-row button.hit svg path { fill: var(--glass); }
+#keys-row button:hover, #sync button:hover { border-color: var(--hover-line); }
+#keys-row button:active, #keys-row button.hit, #sync button:active, #sync button.hit { background: var(--vfd-dim); border-color: var(--vfd); color: var(--glass); }
+#keys-row button.hit svg path, #sync button.hit svg path { fill: var(--glass); }
 .stepper { display: inline-flex; }
-#keys-row .stepper button { border-radius: 0; }
-#keys-row .stepper button:first-child { border-radius: 4px 0 0 4px; }
-#keys-row .stepper button:last-child { border-radius: 0 4px 4px 0; }
-#keys-row #delay-val {
+#sync .stepper button { border-radius: 0; }
+#sync .stepper button:first-child { border-radius: 4px 0 0 4px; }
+#sync .stepper button:last-child { border-radius: 0 4px 4px 0; }
+#sync #delay-val {
   min-width: 56px; border-left: 0; border-right: 0; background: var(--glass);
   color: var(--vfd-dim); font: 22px/1 var(--display); padding: 0 8px;
 }
-#keys-row #delay-val.off { color: var(--amber); }
-#keys-row #delay-val.hit { background: var(--vfd-dim); color: var(--glass); }
+#sync #delay-val.off { color: var(--amber); }
+#sync #delay-val.hit { background: var(--vfd-dim); color: var(--glass); }
 #delay-read, #rate-read { color: var(--amber); flex: none; }
 #rate-read:empty, #delay-read:empty { display: none; }
 #rate-read { margin-left: auto; }
-#keys-row button svg { width: 12px; height: 12px; }
+#keys-row button svg, #sync button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
 #keys-row .sep[hidden], #keys-row button[hidden] { display: none; }
@@ -115,6 +115,8 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 }
 #keys-row #sleep-menu button { height: 26px; min-width: 0; background: var(--amber); color: var(--glass); border: 0; font: 12px var(--mono); }
 .group-label { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+/* Chat sync sits in the top bar, at the right. */
+#sync { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 
 /* Credits under the deck. */
 #credits { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 2px 8px; }
@@ -271,7 +273,9 @@ body.resizing iframe { pointer-events: none; }
 #keys-row #speed { min-width: 58px; font: 20px/1 var(--display); }
 #keys-row #speed.on { color: var(--amber); }
 #keys-row #speed.fast { color: #c9a640; }
-#keys-row #sleep { min-width: 104px; font-variant-numeric: tabular-nums; }
+#keys-row #sleep { font-variant-numeric: tabular-nums; }
+#keys-row #sleep.on { min-width: 86px; }
+#keys-row #sleep .lbl:empty { display: none; }
 #keys-row #sleep.on { color: var(--amber); border-color: #6b5a24; }
 #skip-menu {
   position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
@@ -364,6 +368,7 @@ body.resizing iframe { pointer-events: none; }
   #mode { width: 60px; }
   #chat { width: auto !important; border-left: 0; border-top: 1px solid var(--line); flex: 1 0 320px; }
   #chat-resize { display: none; }
+  #bar { flex-wrap: wrap; row-gap: 6px; }
   #endcard .cards { grid-template-columns: repeat(2, 1fr); }
   #endcard .card:nth-child(n+5) { display: none; }
   #toast { bottom: 48px; left: 8px; max-width: calc(100% - 16px); }

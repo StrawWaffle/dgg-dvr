@@ -36,11 +36,11 @@ function setSleep(v) {
   showSleep();
 }
 function showSleep() {
-  let text = "SLEEP";
-  if (sleep === "chapter") text = "SLEEP: CH END";
+  let text = ""; // just the moon while it's off
+  if (sleep === "chapter") text = "CH END";
   else if (sleep) {
     const s = Math.max(0, Math.ceil((sleepAt - Date.now()) / 1000));
-    text = `SLEEP ${Math.floor(s / 3600) ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    text = `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
   $("sleep").querySelector(".lbl").textContent = text;
   $("sleep").classList.toggle("on", !!sleep);
