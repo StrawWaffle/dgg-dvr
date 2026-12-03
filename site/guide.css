@@ -138,7 +138,6 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .month.shelf .sorts button + button { border-left: 1px solid var(--line-strong); }
 .month.shelf .sorts button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); }
 .month.shelf .sorts button:hover:not([aria-pressed="true"]), .month.shelf .sorts button:focus-visible { color: var(--text); }
-.tile .kth.other .len { color: var(--muted); }
 body:not([data-view="list"]) #channels { display: none; }
 body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }

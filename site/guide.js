@@ -284,13 +284,12 @@ function tile(v, hit, i) {
     return a;
 }
 
-// A Kick recording (or another platform's embed) as a tile: Kick's thumbnail with the channel's
-// name on it, or without one the name in its place.
-function kickTile({ href, name, title, when, exp, prog, watched, thumb, label = "KICK", note = "" }) {
+// A Kick recording as a tile: Kick's thumbnail with the channel's name on it, or without one the
+// name in its place.
+function kickTile({ href, name, title, when, exp, prog, watched, thumb }) {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
-  if (note) a.title = note;
-  a.innerHTML = `<div class="th kth${note ? " other" : ""}${thumb ? " pic" : ""}">${thumb ? `<img loading="lazy" alt="">` : ""}<span class="kname"></span><span class="len">${label}</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+  a.innerHTML = `<div class="th kth${thumb ? " pic" : ""}">${thumb ? `<img loading="lazy" alt="">` : ""}<span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
     + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
     + `<div class="ti"></div>`;
   a.querySelector(".kname").textContent = name;
@@ -390,32 +389,24 @@ function continueRow() {
   const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
 }
 
-// Top embeds of the last 30 days: what chat had up longest while Destiny was off, on any platform.
-// A Kick embed counts per recording and plays it (where chat started watching); others count per
-// sitting (the same embed with gaps under 2 h) and open the 24 h view at that moment.
-const PLATFORM_NAME = { kick: "KICK", youtube: "YOUTUBE", twitch: "TWITCH", rumble: "RUMBLE", angelthump: "ANGELTHUMP", facebook: "FACEBOOK", vimeo: "VIMEO" };
+// Top embeds of the last 30 days: what chat had up longest while Destiny was off, counted per
+// recording and opened where chat started watching.
 function chatWatchedRow() {
-  const now = Date.now() / 1000, groups = new Map(), sitting = new Map();
-  for (const e of [...state.embeds].sort((a, b) => a[0] - b[0])) {
-    if (e[4] || e[1] < now - 30 * 86400) continue;
-    const rec = e[2] === "kick" ? kickRecording(e[3], e[0], e[1]) : null;
-    let key = rec && rec.src;
-    if (!key) {
-      const who = `${e[2]}|${e[3].toLowerCase()}`, s = sitting.get(who);
-      key = s && e[0] - s.last <= 7200 ? s.key : `${who}|${e[0]}`;
-      sitting.set(who, { key, last: e[1] });
-    }
-    const g = groups.get(key) || { rec, platform: e[2], name: e[3], first: Infinity, watched: 0 };
-    const a = rec ? Math.max(e[0], rec.start) : e[0], b = rec ? Math.min(e[1], rec.end) : e[1];
+  // Only what plays here: Kick recordings that Kick still keeps, one tile per recording.
+  const now = Date.now() / 1000, groups = new Map();
+  for (const e of state.embeds) {
+    if (e[4] || e[2] !== "kick" || e[1] < now - 30 * 86400) continue;
+    const rec = kickRecording(e[3], e[0], e[1]);
+    if (!rec) continue;
+    const g = groups.get(rec.src) || { rec, name: e[3], first: Infinity, watched: 0 };
+    const a = Math.max(e[0], rec.start), b = Math.min(e[1], rec.end);
     g.watched += b - a; g.first = Math.min(g.first, a);
-    groups.set(key, g);
+    groups.set(rec.src, g);
   }
   const all = [...groups.values()].filter((g) => g.watched >= 1800);
   const tiles = () => all.sort(state.embedSort === "new" ? (a, b) => b.first - a.first : (a, b) => b.watched - a.watched).slice(0, 30)
-    .map(({ rec, platform, name, first, watched }) => rec
-      ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched, thumb: rec.thumb })
-      : kickTile({ href: `./?view=clock&at=${first}`, name, title: "", when: first, watched,
-        label: PLATFORM_NAME[platform] || platform.toUpperCase(), note: "Can't be played here: opens the 24 h view at that moment" }));
+    .map(({ rec, name, first, watched }) =>
+      kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched, thumb: rec.thumb }));
   if (!all.length) return;
   // Order: longest watched, or newest first (remembered).
   const sorts = document.createElement("span");
