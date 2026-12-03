@@ -311,12 +311,12 @@ function drawHeat(t) {
   const max = Math.max(1, ...level);
   for (const [c] of state.vod.chapters) marks.add(Math.floor(c / per));
   const head = Math.floor(t / per);
-  const skipped = state.vod.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i >= 0 && isSkipped(i); }) : [];
+  const skipped = state.vod.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? "" : isSkipped(i) ? "skip" : isFast(i) ? "fast" : ""; }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
     if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white; the playhead is red
     const on = Math.ceil(Math.sqrt(level[x] / max) * (HEAT_ROWS - 1));
-    return HEAT_ROWS - y <= on ? (skipped[x] ? VFD.skip : VFD.lit) : VFD.dim; // chapters you skip: dimmer
+    return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });
 }
 const stripTime = (e) => Math.min(1, Math.max(0, (e.clientX - heat.getBoundingClientRect().left) / heat.clientWidth)) * state.vod.duration;
@@ -327,7 +327,7 @@ $("strip").addEventListener("mousemove", (e) => {
   const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
   const n = state.minutes[Math.floor(s / 60)] || 0;
   const i = chapterAt(s);
-  tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : ""}`;
+  tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}`;
   tip.style.left = Math.min(Math.max(e.clientX - heat.getBoundingClientRect().left, 140), heat.clientWidth - 140) + "px";
   tip.hidden = false;
 });
@@ -461,6 +461,7 @@ document.addEventListener("keydown", (e) => {
     " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
     j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
     ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-5)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(5)),
+    ">": () => stepRate(1), "<": () => stepRate(-1),
     "[": earlier, "]": later, "\\": inSync,
     c: () => $("copy").click(),
   };
@@ -506,6 +507,7 @@ function open(id, t, msg, start) {
     events: {
       onReady: ready,
       onStateChange: (e) => onPlayerState(e.data),
+      onPlaybackRateChange: (e) => rateChanged(e.data),
       onError: (e) => { lines.textContent = ""; note(`YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`); },
     },
   });

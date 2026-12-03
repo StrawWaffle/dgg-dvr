@@ -90,7 +90,9 @@ main { flex: 1; display: flex; min-height: 0; }
 }
 #keys-row #delay-val.off { color: var(--amber); }
 #keys-row #delay-val.hit { background: var(--vfd-dim); color: var(--glass); }
-#delay-read { color: var(--amber); }
+#delay-read, #rate-read { color: var(--amber); flex: none; }
+#rate-read:empty, #delay-read:empty { display: none; }
+#rate-read { margin-left: auto; }
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
@@ -176,12 +178,14 @@ main { flex: 1; display: flex; min-height: 0; }
 #chap-list li.now .t { color: var(--vfd); }
 #chap-list li.skip .x, #chap-list li.skip .t { opacity: .45; }
 #chap-list li.skip .k::after { content: " · SKIPPED"; color: var(--amber); }
+#chap-list li.fast .k::after { content: " · FAST"; color: #c9a640; }
+#chap-list li.fast .x { opacity: .7; }
 
 /* Skip menu. */
 .skip-wrap { position: relative; display: inline-flex; }
 #keys-row #skip.on { color: var(--amber); border-color: #6b5a24; }
 #skip-menu {
-  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; width: 300px; padding: 10px 12px;
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; width: 330px; max-width: calc(100vw - 24px); padding: 10px 12px;
   background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
 }
 #skip-menu[hidden] { display: none; }
@@ -192,10 +196,23 @@ main { flex: 1; display: flex; min-height: 0; }
   border-radius: 3px; font: 11px var(--mono); cursor: pointer;
 }
 #skip-menu .presets button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
-#skip-menu .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
-#skip-menu label { display: flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
-#skip-menu label input { margin: 0; accent-color: var(--amber); }
-#skip-menu label i { width: 9px; height: 9px; }
+#skip-menu .rules { display: flex; flex-direction: column; gap: 3px; }
+#skip-menu .rule { display: grid; grid-template-columns: 9px 1fr auto; gap: 8px; align-items: center; }
+#skip-menu .rule i { width: 9px; height: 9px; }
+#skip-menu .seg3, #skip-menu .rates { display: inline-flex; }
+#skip-menu .rates { align-items: center; gap: 4px; margin-top: 10px; color: var(--muted); }
+#skip-menu .rates span { margin-right: 6px; }
+#skip-menu .seg3 button, #skip-menu .rates button {
+  height: 22px; padding: 0 7px; background: var(--raised); color: var(--muted); border: 1px solid var(--line-strong);
+  font: 11px var(--mono); cursor: pointer;
+}
+#skip-menu .seg3 button + button { border-left: 0; }
+#skip-menu .seg3 button:first-child { border-radius: 3px 0 0 3px; }
+#skip-menu .seg3 button:last-child { border-radius: 0 3px 3px 0; }
+#skip-menu .rates button { border-radius: 3px; }
+#skip-menu .seg3 button[aria-pressed="true"][data-rule="play"] { background: var(--line-strong); color: var(--text); }
+#skip-menu .seg3 button[aria-pressed="true"][data-rule="fast"], #skip-menu .rates button[aria-pressed="true"] { background: #c9a640; color: var(--glass); border-color: #c9a640; }
+#skip-menu .seg3 button[aria-pressed="true"][data-rule="skip"] { background: var(--amber); color: var(--glass); border-color: var(--amber); }
 #skip-menu .note { margin: 8px 0 0; color: var(--muted); line-height: 1.4; }
 
 /* A note over the bottom of the player (what was skipped, and a way back). */

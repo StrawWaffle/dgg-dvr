@@ -44,7 +44,7 @@ function fillChapterList() {
     li.append(b);
     list.append(li);
   });
-  markSkipped();
+  saveRules();
   showSide(side);
 }
 $("chap-list").addEventListener("click", (e) => {
@@ -67,66 +67,150 @@ function syncChapterList(i) {
   listNow = i;
 }
 
-// ---------- skipping kinds of chapter ----------
-// The kinds to skip are the viewer's own, in this browser. Playback that runs into a skipped
-// chapter jumps to the next one that isn't, and says so with a way back.
-const PRESETS = [["NOTHING", []], ["AFK", ["AFK"]], ["AFK + CHATTING", ["AFK", "Chatting"]]];
-let skipKinds = new Set();
-try { skipKinds = new Set(JSON.parse(localStorage.getItem("dvr:skip") || "[]")); } catch { /* fine */ }
-const isSkipped = (i) => { const k = chapterKind(i); return k >= 0 && skipKinds.has(KINDS[k][0]); };
+// ---------- what to do with each kind of chapter: play, play fast, or skip ----------
+// The viewer's own choice per kind, in this browser. A FAST chapter plays at the fast speed and
+// the viewer's own speed comes back after it. Playback that runs into a SKIP chapter jumps to the
+// next one it doesn't skip. Both say so, with a way back. A chapter picked by hand plays normally.
+const PRESETS = [["PLAY ALL", {}], ["FAST AFK", { AFK: "fast" }], ["SKIP AFK", { AFK: "skip" }],
+  ["FAST AFK + CHATTING", { AFK: "fast", Chatting: "fast" }]];
+const RULES = [["play", "PLAY"], ["fast", "FAST"], ["skip", "SKIP"]];
+let rules = {};
+try {
+  rules = JSON.parse(localStorage.getItem("dvr:chapters") || "null")
+    || Object.fromEntries(JSON.parse(localStorage.getItem("dvr:skip") || "[]").map((k) => [k, "skip"])); // the first version's list
+} catch { rules = {}; }
+let fastRate = 2;
+try { fastRate = +localStorage.getItem("dvr:fast") || 2; } catch { /* fine */ }
+const ruleOf = (i) => { const k = chapterKind(i); return (k >= 0 && rules[KINDS[k][0]]) || "play"; };
+const isSkipped = (i) => ruleOf(i) === "skip";
+const isFast = (i) => ruleOf(i) === "fast";
 let allowed = -1, lastI = null, lastT = null;
+let userRate = 1, ourRate = null, fastI = -1; // speeds: the viewer's own, the one a FAST chapter set
 
-function saveSkip() {
-  try { localStorage.setItem("dvr:skip", JSON.stringify([...skipKinds])); } catch { /* fine */ }
+function saveRules() {
+  try {
+    localStorage.setItem("dvr:chapters", JSON.stringify(rules));
+    localStorage.setItem("dvr:fast", fastRate);
+    localStorage.removeItem("dvr:skip");
+  } catch { /* fine */ }
+  const set = Object.entries(rules).filter(([, r]) => r !== "play");
+  const fast = set.filter(([, r]) => r === "fast").map(([k]) => k), skip = set.filter(([, r]) => r === "skip").map(([k]) => k);
   const b = $("skip");
-  const n = skipKinds.size;
-  b.querySelector(".lbl").textContent = n === 0 ? "SKIP: OFF" : n <= 2 ? `SKIP: ${[...skipKinds].join(" + ").toUpperCase()}` : `SKIP: ${n} KINDS`;
-  b.classList.toggle("on", n > 0);
+  b.querySelector(".lbl").textContent = !set.length ? "PLAY ALL"
+    : set.length <= 2 ? [fast.length && `FAST ${fast.join(" + ")}`, skip.length && `SKIP ${skip.join(" + ")}`].filter(Boolean).join(" · ").toUpperCase()
+    : [fast.length && `${fast.length} FAST`, skip.length && `${skip.length} SKIP`].filter(Boolean).join(" · ");
+  b.classList.toggle("on", set.length > 0);
   const menu = $("skip-menu");
-  menu.querySelectorAll("input[data-kind]").forEach((c) => (c.checked = skipKinds.has(c.dataset.kind)));
+  menu.querySelectorAll("button[data-rule]").forEach((x) => x.setAttribute("aria-pressed", (rules[x.dataset.kind] || "play") === x.dataset.rule));
   menu.querySelectorAll("button[data-preset]").forEach((p) => {
-    const set = PRESETS[+p.dataset.preset][1];
-    p.setAttribute("aria-pressed", set.length === skipKinds.size && set.every((k) => skipKinds.has(k)));
+    const want = PRESETS[+p.dataset.preset][1];
+    p.setAttribute("aria-pressed", KINDS.every(([k]) => (want[k] || "play") === (rules[k] || "play")));
   });
-  markSkipped();
+  menu.querySelectorAll("button[data-rate]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.rate === fastRate));
+  [...$("chap-list").children].forEach((li, i) => { li.classList.toggle("skip", isSkipped(i)); li.classList.toggle("fast", isFast(i)); });
+  if (fastI >= 0) { fastI = -1; checkFast(); }
 }
-function markSkipped() {
-  [...$("chap-list").children].forEach((li, i) => li.classList.toggle("skip", isSkipped(i)));
+function fillRates() {
+  const box = $("skip-menu").querySelector(".rates");
+  const fast = rates().filter((r) => r > 1);
+  box.querySelectorAll("button").forEach((x) => x.remove());
+  if (!fast.includes(fastRate)) fastRate = fast[fast.length - 1] || 2;
+  fast.forEach((r) => {
+    const x = document.createElement("button");
+    x.type = "button"; x.dataset.rate = r; x.textContent = `${r}×`;
+    x.onclick = () => { fastRate = r; saveRules(); };
+    box.append(x);
+  });
+  saveRules();
 }
 (() => {
   const menu = $("skip-menu");
-  menu.innerHTML = `<p class="h">SKIP THESE WHILE PLAYING</p><div class="presets"></div><div class="kinds"></div>`
-    + `<p class="note">When playback reaches one, it jumps to the next chapter you keep and shows what it skipped, with a button to go back. Picking a chapter yourself always plays it. Saved in this browser.</p>`;
+  menu.innerHTML = `<p class="h">WHILE PLAYING</p><div class="presets"></div><div class="rules"></div>`
+    + `<div class="rates"><span>FAST SPEED</span></div>`
+    + `<p class="note">FAST plays those chapters sped up, then your own speed comes back. SKIP jumps past them. Either way a note says what happened, with a button to undo it. A chapter you pick yourself always plays normally. Saved in this browser.</p>`;
   PRESETS.forEach(([name], i) => {
     const p = document.createElement("button");
     p.type = "button"; p.dataset.preset = i; p.textContent = name;
-    p.onclick = () => { skipKinds = new Set(PRESETS[i][1]); saveSkip(); };
+    p.onclick = () => { rules = { ...PRESETS[i][1] }; saveRules(); };
     menu.querySelector(".presets").append(p);
   });
   KINDS.forEach(([name, color]) => {
-    const l = document.createElement("label");
-    l.innerHTML = `<input type="checkbox" data-kind="${name}"><i style="background:${color}"></i>`;
-    l.append(name.toUpperCase());
-    l.querySelector("input").onchange = (e) => { if (e.target.checked) skipKinds.add(name); else skipKinds.delete(name); saveSkip(); };
-    menu.querySelector(".kinds").append(l);
+    const row = document.createElement("div");
+    row.className = "rule";
+    row.innerHTML = `<i style="background:${color}"></i><span class="n"></span><span class="seg3"></span>`;
+    row.querySelector(".n").textContent = name.toUpperCase();
+    RULES.forEach(([rule, label]) => {
+      const x = document.createElement("button");
+      x.type = "button"; x.dataset.kind = name; x.dataset.rule = rule; x.textContent = label;
+      x.onclick = () => { if (rule === "play") delete rules[name]; else rules[name] = rule; saveRules(); };
+      row.querySelector(".seg3").append(x);
+    });
+    menu.querySelector(".rules").append(row);
   });
   $("skip").insertAdjacentHTML("afterbegin", icon("next"));
-  $("skip").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $("skip").setAttribute("aria-expanded", !menu.hidden); };
+  $("skip").onclick = (e) => {
+    e.stopPropagation(); menu.hidden = !menu.hidden; $("skip").setAttribute("aria-expanded", !menu.hidden);
+    if (!menu.hidden) fillRates();
+  };
   document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest("#skip-menu")) { menu.hidden = true; $("skip").setAttribute("aria-expanded", false); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; $("skip").focus(); } });
-  saveSkip();
+  saveRules();
 })();
+
+// ---------- playback speed ----------
+// The embed offers what getAvailablePlaybackRates says (0.25 to 2 today). YouTube's own keys
+// (Shift+. and Shift+,) only reach the player while it has focus, so the page handles them too.
+const rates = () => { try { const r = state.player.getAvailablePlaybackRates(); if (r && r.length) return r; } catch { /* not ready */ } return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]; };
+function stepRate(dir) {
+  if (!state.ready) return;
+  const list = rates(), now = state.player.getPlaybackRate();
+  const next = dir > 0 ? list.find((r) => r > now) : [...list].reverse().find((r) => r < now);
+  if (next) state.player.setPlaybackRate(next);
+  else osd(`SPEED ${now}× · ${dir > 0 ? "FASTEST" : "SLOWEST"}`);
+}
+// From the player's onPlaybackRateChange: ours (a FAST chapter), or the viewer's (keys or YouTube's menu).
+function rateChanged(r) {
+  if (ourRate !== null && r === ourRate) { showRate(); return; }
+  userRate = r; ourRate = null;
+  if (fastI >= 0) { allowed = fastI; fastI = -1; } // they chose a speed in a FAST chapter: keep theirs
+  osd(`SPEED ${r}×`);
+  showRate();
+}
+function showRate() {
+  const r = state.ready ? state.player.getPlaybackRate() : 1;
+  $("rate-read").textContent = fastI >= 0 ? `FAST ${r}×` : r !== 1 ? `SPEED ${r}×` : "";
+}
+function endFast() {
+  fastI = -1; ourRate = null;
+  if (state.ready && state.player.getPlaybackRate() !== userRate) state.player.setPlaybackRate(userRate);
+  showRate();
+}
+function checkFast() {
+  const i = chapterAt(state.ready ? state.player.getCurrentTime() || 0 : 0);
+  const fast = i >= 0 && i !== allowed && isFast(i) && fastRate > userRate;
+  if (fast && fastI !== i) {
+    const kind = KINDS[chapterKind(i)][0].toUpperCase();
+    if (fastI < 0) {
+      osd(`${kind} AT ${fastRate}×`);
+      toast(`Playing ${kind} at ${fastRate}×: ${chapterText(i)}`, ["NORMAL SPEED", () => { allowed = i; endFast(); }]);
+    }
+    fastI = i; ourRate = fastRate;
+    if (state.player.getPlaybackRate() !== fastRate) state.player.setPlaybackRate(fastRate);
+    showRate();
+  } else if (!fast && fastI >= 0) endFast();
+}
 
 // Called from tick() with the playing time.
 function chapterTick(t) {
   const ch = state.vod.chapters;
-  if (!ch.length) return;
+  if (!ch.length) { if (fastI >= 0) endFast(); return; }
   const i = chapterAt(t);
   syncChapterList(i);
   // Only when playback itself ran into the chapter: not after a seek, and not when opened there.
-  const ranInto = playing() && lastI !== null && i !== lastI && t - lastT >= 0 && t - lastT < 2.5;
+  const ranInto = playing() && lastI !== null && i !== lastI && t - lastT >= 0 && t - lastT < 2.5 * Math.max(1, fastRate);
   if (i !== lastI && i !== allowed) allowed = -1;
   lastI = i; lastT = t;
+  checkFast();
   if (!ranInto || i < 0 || i === allowed || !isSkipped(i)) return;
   let j = i;
   while (j < ch.length && isSkipped(j)) j++;
@@ -209,6 +293,6 @@ function showEndCard() {
 // Called from open() for each new tape.
 function chaptersOpened() {
   $("endcard").hidden = true; $("toast").hidden = true;
-  allowed = -1; lastI = null; lastT = null; listNow = -2;
+  allowed = -1; lastI = null; lastT = null; listNow = -2; fastI = -1; ourRate = null;
   fillChapterList();
 }
