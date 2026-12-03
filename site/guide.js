@@ -139,7 +139,7 @@ function clockRows() {
 }
 
 // The Kick recording of an embedded channel that was live during [a, e), while Kick still has it
-// (data/kick-vods.json: [channel, start, end, expires, playlist, title], from the updater).
+// (data/kick-vods.json: [channel, start, end, expires, playlist, title, thumbnail], from the updater).
 function kickRecording(name, a, e) {
   const ch = name.toLowerCase(), now = Date.now() / 1000;
   let best = null, most = 0;
@@ -148,7 +148,7 @@ function kickRecording(name, a, e) {
     const overlap = Math.min(e, r[2]) - Math.max(a, r[1]);
     if (overlap > most) { most = overlap; best = r; }
   }
-  return best && { channel: best[0], start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5] };
+  return best && { channel: best[0], start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5], thumb: best[6] };
 }
 // Plays the recording at the moment `at` (unix), with destiny.gg chat from then.
 function kickUrl(rec, name, at) {
@@ -284,16 +284,18 @@ function tile(v, hit, i) {
     return a;
 }
 
-// A Kick recording as a tile: no thumbnail to show, so the channel's name in its place.
-function kickTile({ href, name, title, when, exp, prog, watched, label = "KICK", note = "" }) {
+// A Kick recording (or another platform's embed) as a tile: Kick's thumbnail with the channel's
+// name on it, or without one the name in its place.
+function kickTile({ href, name, title, when, exp, prog, watched, thumb, label = "KICK", note = "" }) {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
   if (note) a.title = note;
-  a.innerHTML = `<div class="th kth${note ? " other" : ""}"><span class="kname"></span><span class="len">${label}</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+  a.innerHTML = `<div class="th kth${note ? " other" : ""}${thumb ? " pic" : ""}">${thumb ? `<img loading="lazy" alt="">` : ""}<span class="kname"></span><span class="len">${label}</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
     + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
     + `<div class="ti"></div>`;
   a.querySelector(".kname").textContent = name;
   a.querySelector(".ti").textContent = title;
+  if (thumb) { const img = a.querySelector("img"); img.src = thumb; img.onerror = () => { img.remove(); a.querySelector(".th").classList.remove("pic"); }; }
   return a;
 }
 
@@ -356,7 +358,7 @@ function continueRow() {
       if (r.exp) u.set("exp", r.exp);
       u.set("t", linkTime(p.t));
       items.push({ id, at: p.at || 0, label: r.title || "Kick VOD", el: () => kickTile({ href: "watch.html?" + u, name: rest.length ? name : "Kick", title: rest.length ? rest.join(": ") : name,
-        when: (r.start || 0) + p.t, exp: r.exp, prog: len ? p.t / len * 100 : 0 }) });
+        when: (r.start || 0) + p.t, exp: r.exp, prog: len ? p.t / len * 100 : 0, thumb: rec?.[6] }) });
     }
   }
   items.sort((a, b) => b.at - a.at).splice(30);
@@ -411,7 +413,7 @@ function chatWatchedRow() {
   const all = [...groups.values()].filter((g) => g.watched >= 1800);
   const tiles = () => all.sort(state.embedSort === "new" ? (a, b) => b.first - a.first : (a, b) => b.watched - a.watched).slice(0, 30)
     .map(({ rec, platform, name, first, watched }) => rec
-      ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched })
+      ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched, thumb: rec.thumb })
       : kickTile({ href: `./?view=clock&at=${first}`, name, title: "", when: first, watched,
         label: PLATFORM_NAME[platform] || platform.toUpperCase(), note: "Can't be played here: opens the 24 h view at that moment" }));
   if (!all.length) return;
@@ -439,7 +441,7 @@ function renderChannel(ch) {
   const now = Date.now() / 1000;
   const recs = state.kick.filter((r) => r[0] === ch && r[3] > now && (!state.query || r[5].toLowerCase().includes(state.query)))
     .sort((a, b) => b[1] - a[1])
-    .map(([, start, end, expires, src, title]) => ({ start, end, expires, src, title }));
+    .map(([, start, end, expires, src, title, thumb]) => ({ start, end, expires, src, title, thumb }));
   state.rows = recs.map((rec) => ({ vods: [], url: kickUrl(rec, ch, rec.start) }));
   let month = null, grid = null;
   startDrawing(recs.length, (i, out) => {
@@ -450,7 +452,7 @@ function renderChannel(ch) {
       out.append(monthHead(p.m, p.y), grid);
     }
     const t = kickTile({ href: pos ? kickUrl(rec, ch, rec.start + pos.t) : state.rows[i].url, name: hm(rec.end - rec.start), title: rec.title,
-      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0 });
+      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
     t.dataset.i = i;
     if (i === state.sel) t.classList.add("sel");
     grid.append(t);
@@ -563,8 +565,9 @@ function render() {
   $("view-stream").setAttribute("aria-pressed", state.view === "stream");
   $("embeds").value = state.embedRank;
   $("embeds").disabled = state.view !== "clock";
-  $("legend-note").textContent = state.view === "list" ? "↑↓←→ ENTER" : `${touch.matches ? "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY" : "CLICK A SEGMENT TO PLAY FROM THERE"} · ↑↓←→ ENTER`;
+  $("legend-note").textContent = state.view === "list" ? "↑↓←→ ENTER" : `${touch.matches ? "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY" : "CLICK A SEGMENT TO PLAY"} · ↑↓←→ ENTER`;
   [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", state.kind === i));
+  $("legend-play").hidden = state.view !== "clock" || state.embedRank < 0;
 }
 
 // ---------- interaction ----------
@@ -789,7 +792,7 @@ KINDS.forEach(([name, color], i) => {
   b.onclick = () => { state.kind = state.kind === i ? null : i; render(); };
   $("legend").append(b);
 });
-$("legend").insertAdjacentHTML("beforeend", `<span class="note" id="legend-note"></span><span id="years"></span>`);
+$("legend").insertAdjacentHTML("beforeend", `<span class="play" id="legend-play" title="A Kick recording chat watched, which Kick still keeps: it plays here, with destiny.gg chat">▶ PLAYS HERE</span><span class="note" id="legend-note"></span><span id="years"></span>`);
 const stuck = new ResizeObserver(() => {
   document.body.style.setProperty("--bar-h", $("bar").offsetHeight + "px");
   document.body.style.setProperty("--legend-h", $("legend").offsetHeight + "px");

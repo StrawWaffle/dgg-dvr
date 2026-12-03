@@ -11,8 +11,9 @@ embed is the one chat watched. Its own page then gives the playlist (the VideoOb
 contentUrl on stream.kick.com, which any site may play). Kick deletes recordings 30 days
 after go-live, so entries are dropped at original_expires_at.
 
-Writes [[channel, start, end, expires, playlist, title], ...] (unix seconds, channel in
-lower case), newest first. The overview matches an embed block to these by channel and
+Writes [[channel, start, end, expires, playlist, title, thumbnail], ...] (unix seconds, channel in
+lower case), newest first. The thumbnail is the list's signed web.kick.com link (its token
+carries no expiry; Kick serves it to any site). The overview matches an embed block to these by channel and
 time. Known recordings are kept in data/cache/kick-vods.json, so each page is read once.
 An embed of an old VOD (nothing live then) or a channel that hides its recordings simply
 gets no entry.
@@ -74,7 +75,7 @@ def recordings(channel):
         start = unix(v["start_time"])
         out.append({"id": v["id"], "start": start, "end": start + int(v["duration"]),
                     "expires": unix(v["original_expires_at"]) if v.get("original_expires_at") else start + KEEP,
-                    "title": v.get("title") or ""})
+                    "title": v.get("title") or "", "thumb": (v.get("thumbnail") or {}).get("src") or ""})
     return out
 
 
@@ -96,18 +97,33 @@ def playlist(channel, vid):
 def main():
     now = int(time.time())
     known = load_json(KNOWN, {})
-    for ch, start, end, expires, src, title in load_json(OUT, []):  # the published list, if the cache was lost
+    for ch, start, end, expires, src, title, *thumb in load_json(OUT, []):  # the published list, if the cache was lost
         if not any(v["src"] == src for v in known.values()):
-            known[src] = {"id": src, "start": start, "end": end, "expires": expires, "title": title, "channel": ch, "src": src}
+            known[src] = {"id": src, "start": start, "end": end, "expires": expires, "title": title, "channel": ch, "src": src,
+                          "thumb": thumb[0] if thumb else ""}
     known = {k: v for k, v in known.items() if v["expires"] > now}
     embeds = [e[:4] for e in load_json(EMBEDS, []) if e[2] == "kick" and e[1] > now - KEEP]  # every rank
     wanted = {}
     for a0, e0, _, name in embeds:
         wanted.setdefault(name.lower(), []).append((a0, e0))
     found = 0
+    lists = {}
+
+    def listed(channel):
+        """The channel's video list, read once per run; known recordings get their thumbnails from it."""
+        if channel not in lists:
+            lists[channel] = recordings(channel)
+            for r in lists[channel]:
+                for v in known.values():
+                    if v["channel"] == channel and v["start"] == r["start"] and r["thumb"]:
+                        v["thumb"] = r["thumb"]
+            for v in known.values():  # past the list's end: asked once, none to be had
+                if v["channel"] == channel:
+                    v.setdefault("thumb", "")
+        return lists[channel]
     for channel in CHANNELS:
         try:
-            recs = recordings(channel)
+            recs = listed(channel)
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             print(f"{channel}: video list failed ({e})")
             continue
@@ -127,10 +143,11 @@ def main():
             continue  # its whole list is read above
         have = [v for v in known.values() if v["channel"] == channel]
         missing = [s for s in spans if not any(v["start"] < s[1] and v["end"] > s[0] for v in have)]
-        if not missing:
+        # Recordings found before thumbnails were kept: read the list once more for them.
+        if not missing and all("thumb" in v for v in have):
             continue
         try:
-            recs = recordings(channel)
+            recs = listed(channel)
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             print(f"{channel}: video list failed ({e})")
             continue
@@ -151,7 +168,7 @@ def main():
     used = [v for v in known.values() if v["channel"] in CHANNELS or any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
                                              for a, e, p, n in embeds if p == "kick")]
     used.sort(key=lambda v: -v["start"])
-    OUT.write_text(json.dumps([[v["channel"], v["start"], v["end"], v["expires"], v["src"], v["title"]] for v in used],
+    OUT.write_text(json.dumps([[v["channel"], v["start"], v["end"], v["expires"], v["src"], v["title"], v.get("thumb", "")] for v in used],
                               separators=(",", ":"), ensure_ascii=False), encoding="utf8")
     covered = sum(1 for a, e, p, n in embeds if any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a for v in used))
     print(f"kick vods: {found} new, {len(used)} listed; {covered} of {len(embeds)} Kick embeds in the last 30 days have one")

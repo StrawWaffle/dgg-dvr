@@ -150,6 +150,10 @@ body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /*
 .tile .kth { display: flex; align-items: center; justify-content: center; background: #0c1110; }
 .tile .kname { max-width: calc(100% - 16px); color: var(--vfd); font: 30px/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .kth .len { color: #53fc18; }
+/* With Kick's thumbnail: the name moves to a caption in the corner. */
+.tile .kth.pic .kname { position: absolute; left: 4px; bottom: 8px; max-width: calc(100% - 80px); padding: 2px 5px 1px; background: var(--glass); font-size: 18px; }
+#legend .play { color: #53fc18; font-size: 12px; align-self: center; margin-left: 4px; cursor: help; }
+#legend .play[hidden] { display: none; }
 .cw .dismiss {
   position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 3px;
