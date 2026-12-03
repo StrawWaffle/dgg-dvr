@@ -18,7 +18,7 @@ function showSide(which) {
   try { localStorage.setItem("dvr:side", which); } catch { /* fine */ }
   const hasCh = !!(state.vod && state.vod.chapters.length);
   if (!hasCh) which = "chat";
-  $("side-tabs").hidden = !hasCh;
+  $("tab-chapters").hidden = !hasCh; // the tabs stay for chat options
   $("tab-chat").setAttribute("aria-selected", which === "chat");
   $("tab-chapters").setAttribute("aria-selected", which === "chapters");
   $("lines").hidden = which !== "chat";

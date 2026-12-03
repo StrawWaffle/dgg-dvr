@@ -405,14 +405,10 @@ $("delay-down").onclick = earlier; $("delay-up").onclick = later; $("delay-val")
 $("copy").onclick = () => state.ready && copy(shareUrl(state.player.getCurrentTime()), "Link copied");
 $("vod").onchange = () => open($("vod").value, 0, null);
 
-// Chapters: a list to jump to, kept on the one playing.
+// Chapters: the skip keys show only when the tape has chapters (the list is beside chat).
 function fillChapters() {
-  const sel = $("chapters"), ch = state.vod.chapters;
-  sel.textContent = "";
-  sel.hidden = $("chapters-sep").hidden = $("ch-prev").hidden = $("ch-next").hidden = !ch.length;
-  ch.forEach(([t, label], i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${fmt(t)}  ${label}`; sel.append(o); });
+  $("chapters-sep").hidden = $("ch-prev").hidden = $("ch-next").hidden = !state.vod.chapters.length;
 }
-$("chapters").onchange = () => { const c = state.vod.chapters[+$("chapters").value]; if (c && state.ready) state.player.seekTo(c[0] + 1, true); $("chapters").blur(); };
 // Chapter skip: back goes to the start of this chapter, or to the one before when within
 // 3 s of its start (like a CD player); forward goes to the next chapter's start.
 function chapterJump(dir) {
@@ -428,13 +424,21 @@ function chapterJump(dir) {
 }
 $("ch-prev").innerHTML = icon("prev"); $("ch-next").innerHTML = icon("next");
 $("ch-prev").onclick = () => chapterJump(-1); $("ch-next").onclick = () => chapterJump(1);
-function syncChapter(t) {
-  const sel = $("chapters");
-  if (sel.hidden || document.activeElement === sel) return;
-  let i = -1;
-  state.vod.chapters.forEach(([c], j) => { if (c <= t) i = j; });
-  if (i >= 0 && sel.selectedIndex !== i) sel.selectedIndex = i;
+
+// Right click: the same key, further. Back/forward 60 s, chat sync 5 s, the link without a time,
+// and the chapter keys go to the previous or next stream.
+function alt(id, fn) {
+  $(id).addEventListener("contextmenu", (e) => { e.preventDefault(); if (!state.ready) return; press(id); fn(); });
 }
+alt("back", () => skip(-60)); alt("fwd", () => skip(60));
+alt("delay-down", () => setDelay(state.delay - 5)); alt("delay-up", () => setDelay(state.delay + 5));
+alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); copy(u.toString(), "Link to the stream copied"); });
+function stream(dir) { // dir 1: the next (newer) stream; the list is newest first
+  const i = state.vods.findIndex((v) => v.id === state.vod.id);
+  const v = i < 0 ? null : state.vods[i - dir];
+  if (v) { osd(dir > 0 ? "NEXT STREAM" : "PREVIOUS STREAM"); open(v.id, 0, null); } else osd(dir > 0 ? "NEWEST STREAM" : "OLDEST STREAM");
+}
+alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
 
 // The display: mode, counter, and the chapter (or the tape's title) on the dot matrix.
 const counter = new Matrix($("counter"), 3, "right"), title = new Matrix($("title"), 3);
@@ -448,7 +452,6 @@ function drawDisplay(t) {
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
   counter.set(fmt(t));
-  syncChapter(t);
   const ch = state.vod.chapters.filter(([c]) => c <= t).pop();
   if (Date.now() < osdUntil) title.set(osdText, VFD.amber);
   else title.set(ch ? ch[1] : state.vod.title.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, ""));

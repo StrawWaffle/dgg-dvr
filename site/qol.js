@@ -22,42 +22,40 @@ function showSpeedKey(r, fast) {
 }
 
 // ---------- sleep timer ----------
-// Each press steps OFF, 15, 30, 60 min, END OF CHAPTER, OFF. The last 20 s fade the sound
-// out, then the video pauses and the volume comes back for next time.
+// A click steps OFF, 15, 30, 60 min, END OF CHAPTER, OFF; a right click asks for any number of
+// minutes. The last 20 s fade the sound out, then the video pauses and the volume comes back.
 const SLEEP = [0, 15, 30, 60, "chapter"];
-let sleepStep = 0, sleepAt = 0, sleepChapter = -1, fadeFrom = null;
-function setSleep(step) {
-  sleepStep = step % SLEEP.length;
-  const v = SLEEP[sleepStep];
+let sleep = 0, sleepAt = 0, sleepChapter = -1, fadeFrom = null; // sleep: 0, minutes, or "chapter"
+function setSleep(v) {
   if (fadeFrom !== null && state.ready) { state.player.setVolume(fadeFrom); fadeFrom = null; }
-  sleepAt = typeof v === "number" && v ? Date.now() + v * 60000 : 0;
   sleepChapter = v === "chapter" && state.ready ? chapterAt(state.player.getCurrentTime() || 0) : -1;
-  if (v === "chapter" && sleepChapter < 0) { setSleep(sleepStep + 1); return; } // no chapters here: skip that step
+  if (v === "chapter" && sleepChapter < 0) v = 0; // no chapters here
+  sleep = v;
+  sleepAt = typeof v === "number" && v ? Date.now() + v * 60000 : 0;
   osd(!v ? "SLEEP TIMER OFF" : v === "chapter" ? "SLEEP AT END OF CHAPTER" : `SLEEP IN ${v} MIN`);
   showSleep();
 }
 function showSleep() {
-  const b = $("sleep"), v = SLEEP[sleepStep];
   let text = "SLEEP";
-  if (v === "chapter") text = "SLEEP: CH END";
-  else if (v) {
+  if (sleep === "chapter") text = "SLEEP: CH END";
+  else if (sleep) {
     const s = Math.max(0, Math.ceil((sleepAt - Date.now()) / 1000));
-    text = `SLEEP ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    text = `SLEEP ${Math.floor(s / 3600) ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
-  b.querySelector(".lbl").textContent = text;
-  b.classList.toggle("on", !!v);
+  $("sleep").querySelector(".lbl").textContent = text;
+  $("sleep").classList.toggle("on", !!sleep);
 }
 function sleepNow() {
   state.player.pauseVideo();
   if (fadeFrom !== null) { state.player.setVolume(fadeFrom); fadeFrom = null; }
-  sleepStep = 0; sleepAt = 0; sleepChapter = -1;
+  sleep = 0; sleepAt = 0; sleepChapter = -1;
   osd("SLEEP TIMER · PAUSED");
   toast("Paused by the sleep timer.", null);
   showSleep();
 }
 setInterval(() => {
-  if (!SLEEP[sleepStep] || !state.ready) return;
-  if (SLEEP[sleepStep] === "chapter") {
+  if (!sleep || !state.ready) return;
+  if (sleep === "chapter") {
     if (playing() && chapterAt(state.player.getCurrentTime() || 0) !== sleepChapter) sleepNow();
     return;
   }
@@ -70,4 +68,56 @@ setInterval(() => {
   showSleep();
 }, 1000);
 $("sleep").insertAdjacentHTML("afterbegin", icon("moon"));
-$("sleep").onclick = () => { press("sleep"); setSleep(sleepStep + 1); };
+$("sleep").onclick = () => {
+  press("sleep");
+  const i = SLEEP.indexOf(sleep); // a custom time steps on to OFF
+  setSleep(SLEEP[i < 0 ? 0 : (i + 1) % SLEEP.length]);
+};
+$("sleep").oncontextmenu = (e) => {
+  e.preventDefault();
+  const menu = $("sleep-menu");
+  menu.hidden = !menu.hidden;
+  if (!menu.hidden) { $("sleep-min").value = typeof sleep === "number" && sleep ? sleep : 45; $("sleep-min").select(); }
+};
+$("sleep-menu").onsubmit = (e) => {
+  e.preventDefault();
+  const m = Math.round(+$("sleep-min").value);
+  $("sleep-menu").hidden = true;
+  if (m > 0) setSleep(m);
+};
+document.addEventListener("click", (e) => { if (!$("sleep-menu").hidden && !e.target.closest(".skip-wrap #sleep-menu")) $("sleep-menu").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("sleep-menu").hidden = true; });
+
+// ---------- chat options: timestamps, flairs, text size ----------
+// From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
+const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true]];
+let chatOpts = {};
+try { chatOpts = JSON.parse(localStorage.getItem("dvr:chat") || "{}"); } catch { /* fine */ }
+function applyChatOpts() {
+  const lines = $("lines");
+  for (const [k, , on] of CHAT_OPTS) lines.classList.toggle(`no-${k}`, !(chatOpts[k] ?? on));
+  lines.dataset.size = chatOpts.size || "m";
+  $("chat-menu").querySelectorAll("input[data-opt]").forEach((c) => (c.checked = chatOpts[c.dataset.opt] ?? true));
+  $("chat-menu").querySelectorAll("button[data-size]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.size === (chatOpts.size || "m")));
+  try { localStorage.setItem("dvr:chat", JSON.stringify(chatOpts)); } catch { /* fine */ }
+}
+(() => {
+  const menu = $("chat-menu");
+  menu.innerHTML = `<p class="h">CHAT</p><div class="opts"></div><div class="sizes"><span>TEXT</span></div>`;
+  for (const [k, label] of CHAT_OPTS) {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" data-opt="${k}">`;
+    l.append(label);
+    l.querySelector("input").onchange = (e) => { chatOpts[k] = e.target.checked; applyChatOpts(); };
+    menu.querySelector(".opts").append(l);
+  }
+  [["s", "SMALL"], ["m", "MEDIUM"], ["l", "LARGE"]].forEach(([k, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.size = k; b.textContent = label;
+    b.onclick = () => { chatOpts.size = k; applyChatOpts(); };
+    menu.querySelector(".sizes").append(b);
+  });
+  $("chat-opts").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $("chat-opts").setAttribute("aria-expanded", !menu.hidden); };
+  document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest("#chat-menu")) { menu.hidden = true; $("chat-opts").setAttribute("aria-expanded", false); } });
+  applyChatOpts();
+})();

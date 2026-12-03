@@ -101,12 +101,18 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 #keys-row button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
-#keys-row .sep[hidden], #chapters[hidden], #keys-row button[hidden] { display: none; }
-#chapters {
-  flex: 1 1 220px; min-width: 0; max-width: 460px; height: 30px; padding: 0 8px;
-  background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px;
-  font: 12px var(--mono); color-scheme: dark;
+#keys-row .sep[hidden], #keys-row button[hidden] { display: none; }
+#sleep-menu {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px;
+  font-size: 12px; color: var(--muted); white-space: nowrap;
 }
+#sleep-menu[hidden] { display: none; }
+#sleep-menu input {
+  width: 64px; height: 26px; margin: 0 4px; padding: 0 6px; background: var(--raised); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 3px; font: 13px var(--mono); color-scheme: dark;
+}
+#keys-row #sleep-menu button { height: 26px; min-width: 0; background: var(--amber); color: var(--glass); border: 0; font: 12px var(--mono); }
 .group-label { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
 
 /* Credits under the deck. */
@@ -167,6 +173,34 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
   color: var(--muted); font: 13px var(--mono); letter-spacing: .06em; cursor: pointer;
 }
 #side-tabs button:hover { color: var(--text); }
+#side-tabs { position: relative; }
+#side-tabs #tab-chapters[hidden] { display: none; }
+#side-tabs #chat-opts { flex: none; width: 36px; font: 15px/1 system-ui, sans-serif; }
+#side-tabs #chat-opts[aria-expanded="true"] { color: var(--vfd); }
+#chat-menu {
+  position: absolute; top: calc(100% + 4px); right: 6px; z-index: 4; width: 220px; padding: 10px 12px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono);
+}
+#chat-menu[hidden] { display: none; }
+#chat-menu .h { margin: 0 0 8px; color: var(--vfd); letter-spacing: .06em; }
+#chat-menu .opts { display: flex; flex-direction: column; gap: 4px; }
+#chat-menu label { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+#chat-menu label input { margin: 0; accent-color: var(--vfd); }
+#chat-menu .sizes { display: flex; align-items: center; gap: 4px; margin-top: 10px; color: var(--muted); }
+#chat-menu .sizes span { margin-right: 6px; }
+#chat-menu .sizes button {
+  flex: none; width: auto; height: 22px; padding: 0 7px; background: var(--raised); color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: 3px; font: 11px var(--mono);
+}
+#chat-menu .sizes button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
+/* Chat options. Emotes as text: the name shows instead of the picture. */
+#lines.no-time time { display: none; }
+#lines.no-flair .flair { display: none; }
+#lines.no-emote .emote { display: inline; text-indent: 0; overflow: visible; background: none !important; width: auto !important; height: auto !important; margin: 0 !important; top: 0 !important; color: #c9cbd0; }
+#lines.no-emote .emote::before, #lines.no-emote .emote::after { display: none !important; }
+#lines[data-size="s"] { font-size: 12px; }
+#lines[data-size="s"] li { padding: 2px 10px; }
+#lines[data-size="l"] { font-size: 16px; }
 #side-tabs button[aria-selected="true"] { color: var(--vfd); border-bottom-color: var(--vfd); }
 #chap-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; font-size: 13px; }
 #chap-list button {
