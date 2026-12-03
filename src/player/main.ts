@@ -18,7 +18,7 @@ import { initQol, shot } from "./qol";
 import { initClip } from "./clip";
 import { initSearch } from "./search";
 import { initChatters } from "./chatters";
-import { KickPlayer, destinyRecording, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, sourceKey, sourcePref } from "./kick";
+import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
 
 // ---------- links ----------
@@ -119,12 +119,13 @@ function fullScreen() {
 
 // ---------- the tape ----------
 async function tick() {
-  if (!state.ready || !state.vod) return;
+  if (!state.vod) return;
   const t = now();
-  if (!state.vod.start || !state.vod.duration) { drawDisplay(t); return; } // a pasted video still waiting for its start time
+  if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
   chatTick(t);
   drawHeat(t);
   drawDisplay(t);
+  if (!state.ready) return; // chat shows the opening moment while the player starts
   chapterTick(t);
   savePosition(t);
   followUrl(t);
@@ -137,7 +138,7 @@ function addTapeOption(id: string, text: string) {
 }
 
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
-export function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): void {
+export async function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
   let v: Vod | undefined = known;
   // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
@@ -156,13 +157,15 @@ export function open(id: string, t: number, msg: string | null, start?: number |
   const tape = v;
   tape.viaKick = viaKick ? rec : null;
   sourceKey(rec, viaKick);
-  state.vod = tape; state.focus = msg; state.pieces = new Map(); state.last = null;
+  state.vod = tape; state.focus = msg; state.pieces = new Map(); state.last = null; state.openAt = t || 0;
   setDelay(delays[id] || 0, false);
   $<HTMLSelectElement>("vod").value = id;
   $("ch-prev").hidden = $("ch-next").hidden = !tape.chapters.length;
   chaptersOpened();
   resetHeat();
   history.replaceState(null, "", shareUrl(t || 0, msg));
+  // Chat, and the emotes and flairs of the moment, load while the player starts.
+  if (!tape.custom) beginChat(t);
   const events: PlayerEvents = {
     onReady: () => { state.ready = true; if (tape.custom) fillPasted(t); },
     onStateChange: (e) => onPlayerState(e.data),
@@ -188,12 +191,14 @@ export function open(id: string, t: number, msg: string | null, start?: number |
   } else if (state.player && state.ready) {
     state.player.loadVideoById!({ videoId: id, startSeconds: t || 0 });
     if (tape.custom) fillPasted(t);
-  } else state.player = new window.YT!.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
+  } else {
+    await youTubeApi();
+    if (state.vod !== tape) return; // another tape was picked meanwhile
+    state.player = new window.YT!.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
+  }
   if (tape.custom) { status(); return; }
-  beginChat(t);
 }
 
-// ---------- starting ----------
 function wire() {
   $("back").innerHTML = icon("back") + "10"; $("fwd").innerHTML = "10" + icon("fwd");
   $("delay-down").innerHTML = icon("minus"); $("delay-up").innerHTML = icon("plus");
@@ -243,39 +248,76 @@ function wire() {
   pasteBox($<HTMLFormElement>("paste-form"), $<HTMLInputElement>("paste"));
 }
 
+// ---------- starting ----------
+// Everything the first moment needs starts at once, side by side: the lists, the emote history,
+// YouTube's player script, and hls.js for Kick recordings (cached after the first visit).
+let youTube: Promise<void> | null = null;
+/** YouTube's IFrame API, loaded once. */
+function youTubeApi(): Promise<void> {
+  youTube ??= new Promise<void>((ok) => {
+    if (window.YT && window.YT.loaded) { ok(); return; }
+    const before = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { before?.(); ok(); };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    document.head.append(s);
+  });
+  return youTube;
+}
+
 async function boot() {
-  const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
-  const [vods] = await Promise.all([get<VodRecord[]>("data/vods.json"), loadHistory()]);
-  state.vods = vods;
-  state.kickRecs = await fetch("data/kick-vods.json").then((r) => (r.ok ? (r.json() as Promise<KickRecord[]>) : [])).catch(() => []);
-  for (const v of state.vods) {
-    const o = document.createElement("option");
-    o.value = v.id; o.textContent = v.title;
-    $("vod").append(o);
-  }
   const q = new URLSearchParams(location.search);
   const msg = q.get("m");
   let t = parseTime(q.get("t"));
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
   const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp } : null;
-  const id = kick ? kickId(kick.src) : q.get("v") || state.vods[0]!.id;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
-  if (t === null && msg) {
-    const known = state.vods.find((v) => v.id === id);
-    const timed: Vod | null = known ?? (start ? { id, title: "", date: "", start, duration: 0, source: "manual", fixes: [], chapters: [] } : null);
-    if (timed) {
-      state.vod = timed;
-      setDelay(delays[id] || 0, false); // this stream's own sync, for where its message is
-      t = Math.ceil(video(+msg.split("-")[0]!));
+  // A Kick link needs only hls.js; one of Destiny's streams may play from Kick's copy or YouTube.
+  void loadHls().catch(() => {});
+  if (!kick) void youTubeApi();
+  void loadHistory().catch(() => {});
+
+  const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
+  const lists = Promise.all([
+    get<VodRecord[]>("data/vods.json"),
+    fetch("data/kick-vods.json").then((r) => (r.ok ? (r.json() as Promise<KickRecord[]>) : [])).catch(() => [] as KickRecord[]),
+  ]).then(([vods, recs]) => {
+    state.vods = vods;
+    state.kickRecs = recs;
+    const frag = document.createDocumentFragment();
+    for (const v of vods) {
+      const o = document.createElement("option");
+      o.value = v.id; o.textContent = v.title;
+      frag.append(o);
     }
-  }
+    $("vod").append(frag);
+  });
   unstore("dvr:delay"); // one offset for every stream, before Dec 2026
-  open(id, t || 0, msg, start, kick);
+  // A message link without a time opens where that message was, with the tape's own sync.
+  const atMessage = (id: string, known: VodRecord | undefined) => {
+    if (t !== null || !msg) return;
+    const timed: Vod | null = known ?? (start ? { id, title: "", date: "", start, duration: 0, source: "manual", fixes: [], chapters: [] } : null);
+    if (!timed) return;
+    state.vod = timed;
+    setDelay(delays[id] || 0, false);
+    t = Math.ceil(video(+msg.split("-")[0]!));
+  };
+  if (kick) {
+    // A Kick recording needs nothing from the lists: it plays while they load.
+    atMessage(kickId(kick.src), undefined);
+    await open(kickId(kick.src), t || 0, msg, start, kick);
+    await lists;
+  } else {
+    await lists;
+    const id = q.get("v") || state.vods[0]!.id;
+    atMessage(id, state.vods.find((v) => v.id === id));
+    await open(id, t || 0, msg, start, null);
+  }
   setInterval(tick, 250);
 }
 
-/** Wires the player page and starts it once YouTube's API is in. */
+/** Wires the player page and starts it. */
 export function initPlayer(): void {
   delays = stored("dvr:delays", {});
   initKick();
@@ -289,12 +331,5 @@ export function initPlayer(): void {
   initClip();
   initSearch();
   initChatters();
-  const ready = () => { void boot(); };
-  if (window.YT && window.YT.loaded) ready();
-  else {
-    window.onYouTubeIframeAPIReady = ready;
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    document.body.append(s);
-  }
+  void boot();
 }

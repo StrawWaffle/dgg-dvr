@@ -4,7 +4,7 @@ import type { ChatMessage } from "../lib/types";
 import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib/emotes";
 import { fmt, iso } from "../lib/time";
 import { $ } from "../ui/dom";
-import { state, vod, video, wall } from "./state";
+import { now, state, vod, video, wall } from "./state";
 import { copy, status } from "./deck";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
@@ -28,7 +28,11 @@ let historyLoad: Promise<void> | null = null;
 export function loadHistory(): Promise<void> {
   const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
   historyLoad ??= Promise.all([get<HistoryIndex>(HIST + "index.json"), get<HistoryNames>(HIST + "emote-names.json")])
-    .then(([index, names]) => { hist = new EmoteHistory(index, names); state.last = null; });
+    .then(([index, names]) => {
+      hist = new EmoteHistory(index, names);
+      state.last = null; // drawn again with emotes
+      if (state.vod && state.vod.start) stylesAt(wall(now()));
+    });
   return historyLoad;
 }
 
@@ -274,6 +278,7 @@ export function chatTick(t: number): void {
 export function beginChat(t: number): void {
   state.pieces = new Map(); state.last = null; state.loadGen++;
   resetHeat();
+  stylesAt(wall(t || 0)); // the emotes and flairs of the moment, before the player is ready
   const v = vod();
   if (v.start! < 1654041600) note("vyneer.me's chat logs start in 2022, so there may be no chat for this stream.");
   const gen = state.loadGen;

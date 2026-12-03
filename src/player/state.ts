@@ -59,6 +59,8 @@ export const state = {
   /** Messages per minute of video, for the activity strip. */
   minutes: [] as number[],
   loadGen: 0,
+  /** Where the tape was opened, for chat before the player is ready. */
+  openAt: 0,
   /** data/kick-vods.json */
   kickRecs: [] as KickRecord[],
 };
@@ -68,8 +70,8 @@ export const vod = () => state.vod!;
 /** The player, ready. */
 export const player = () => state.player!;
 export const playing = () => state.ready && state.player!.getPlayerState() === 1;
-/** The playing time, or 0 before the player is ready. */
-export const now = () => (state.ready ? state.player!.getCurrentTime() || 0 : 0);
+/** The playing time, or where the tape opens before the player is ready. */
+export const now = () => (state.ready ? state.player!.getCurrentTime() || 0 : state.openAt);
 
 /** The unix time chat is at when the video is at t. */
 export const wall = (t: number) => wallAt(vod(), state.delay, t);
