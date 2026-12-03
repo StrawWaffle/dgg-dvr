@@ -13,7 +13,7 @@ exports them at <ARCHIVE_URL>/assets/export/:
 Everything but the two index files is named by its content and never
 changes, so only what's missing here is fetched. Images are found through
 the files' own links (the export has no listing). The replay page picks the
-versions in force at each moment (site/app.js).
+versions in force at each moment (src/lib/emotes.ts, src/player/chat.ts).
 
   python -I scripts/emote_history.py
 """

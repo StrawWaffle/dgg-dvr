@@ -1,0 +1,59 @@
+// The lists in site/data, as the updater writes them (README: "Lists other apps read").
+
+/** data/vods.json: one of Destiny's streams. */
+export interface VodRecord {
+  id: string;
+  title: string;
+  date: string;
+  /** Unix go-live time. */
+  start: number;
+  duration: number;
+  /** How the start was found: "chat", "live" (rough, from !live), "screen", "kick". */
+  source: string;
+  /** [video time, seconds chat is off there], measured per hour of video. */
+  fixes: [number, number][];
+  /** [video time, "Kind: text"]. */
+  chapters: [number, string][];
+}
+
+/** data/embeds.json: [start, end, platform, name, rank?] (rank 0 or none: the most watched). */
+export type EmbedRecord = [number, number, string, string, number?];
+
+/** data/kick-vods.json: [channel, start, end, expires, playlist, title, thumbnail?]. */
+export type KickRecord = [string, number, number, number, string, string, string?];
+
+/** A Kick recording of Destiny's that covers a stream, while Kick keeps it. */
+export interface DestinyRecording {
+  start: number;
+  end: number;
+  expires: number;
+  src: string;
+  title: string;
+}
+
+/** A tape in the player: a stream from the list, a pasted YouTube video or a Kick recording. */
+export interface Vod extends Omit<VodRecord, "start"> {
+  start: number | null;
+  custom?: boolean;
+  /** A Kick recording's playlist. */
+  kick?: string;
+  /** Where a custom tape's start came from: "kick", "kick-path", "youtube", "hand". */
+  startFrom?: string;
+  exp?: number | null;
+  expGiven?: boolean;
+  author?: string;
+  /** Kick's copy of one of Destiny's streams, when that plays instead of the upload. */
+  viaKick?: DestinyRecording | null;
+  /** The embeds around a Kick recording that have Kick recordings of their own. */
+  embeds?: { e: EmbedRecord; rec: KickRecord }[];
+}
+
+/** One chat message from vyneer's logs. */
+export interface ChatMessage {
+  ts: number;
+  /** Its place among the messages of the same second. */
+  n: number;
+  nick: string;
+  text: string;
+  flairs: string[];
+}

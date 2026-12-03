@@ -1,0 +1,300 @@
+// DGG DVR's player: a YouTube VOD (or a Kick recording) with destiny.gg chat replayed beside it.
+// Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json.
+import type { KickRecord, Vod, VodRecord } from "../lib/types";
+import { isKickPlaylist, kickId, kickPathStart, watchUrl } from "../lib/links";
+import { kickMap } from "../lib/sync";
+import { linkTime, parseTime } from "../lib/time";
+import { $, store, stored, typing, unstore } from "../ui/dom";
+import { icon } from "../ui/display";
+import { go } from "../ui/nav";
+import { pasteBox } from "../ui/paste";
+import type { Player, PlayerEvents } from "./state";
+import { now, playing, state, vod, video } from "./state";
+import { copy, drawDisplay, initDeck, osd, press, status } from "./deck";
+import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
+import { drawHeat, initHeat, resetHeat } from "./heat";
+import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
+import { initQol, shot } from "./qol";
+import { initClip } from "./clip";
+import { initSearch } from "./search";
+import { initChatters } from "./chatters";
+import { KickPlayer, destinyRecording, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, sourceKey, sourcePref } from "./kick";
+import { fillPasted, initPasted } from "./pasted";
+
+// ---------- links ----------
+/** This tape at t seconds, as a link (with a message to highlight, m=). */
+export function shareUrl(t: number, msg?: string | null): string {
+  const v = vod(), u = new URL(location.href);
+  u.search = "";
+  if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
+    u.searchParams.set("kick", v.kick);
+    if (v.title) u.searchParams.set("title", v.title);
+    if (v.expGiven && v.exp) u.searchParams.set("exp", String(v.exp)); // when Kick deletes it, if the link said
+  } else u.searchParams.set("v", v.id);
+  u.searchParams.set("t", linkTime(t));
+  if (v.custom && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
+  if (msg) u.searchParams.set("m", msg);
+  return u.toString();
+}
+
+// The address bar follows playback (each whole second, replacing rather than adding history),
+// so a refresh or a copied address resumes here. A message link's m= stays until the
+// video moves on from where it opened.
+let urlSecond = -1, urlMsg: string | null = null, urlVod: Vod | null = null;
+function followUrl(t: number) {
+  if (urlVod !== state.vod) { urlVod = state.vod; urlMsg = state.focus; urlSecond = -1; }
+  const s = Math.floor(t);
+  if (s === urlSecond) return;
+  if (urlSecond >= 0) urlMsg = null; // it played on or was moved: the moment is the link now
+  urlSecond = s;
+  history.replaceState(null, "", shareUrl(s, urlMsg));
+}
+
+// Where each tape was left, in this browser only, for the overview's Continue watching.
+let lastSave = 0;
+function savePosition(t: number) {
+  if (!playing() || Date.now() - lastSave < 5000) return;
+  lastSave = Date.now();
+  const all = stored<Record<string, { t: number; at: number }>>("dvr:positions", {});
+  all[vod().id] = { t: Math.floor(t), at: Date.now() };
+  store("dvr:positions", all);
+}
+
+// ---------- chat sync ----------
+// A viewer's own offset, in whole seconds (positive = chat later). Remembered per stream in this
+// browser (timing is off by a different amount on each stream), never put in links. Each change
+// shows on the dot matrix for a moment.
+let delays: Record<string, number> = {};
+export function setDelay(d: number, announce = true): void {
+  state.delay = d; state.last = null; resetHeat();
+  const s = `${d > 0 ? "+" : ""}${d}`;
+  $("delay-val").textContent = s + "s";
+  $("delay-val").classList.toggle("off", d !== 0);
+  $("delay-read").textContent = d ? `CHAT ${s}S` : "";
+  if (state.vod && announce) {
+    if (d) delays[state.vod.id] = d; else delete delays[state.vod.id];
+    store("dvr:delays", delays);
+  }
+  if (announce) osd(d === 0 ? "CHAT IN SYNC" : `CHAT ${s}S · ${d > 0 ? "LATER" : "EARLIER"}`);
+}
+
+// ---------- keys ----------
+const toggle = () => state.ready && (playing() ? state.player!.pauseVideo() : state.player!.playVideo());
+const skip = (s: number) => state.ready && state.player!.seekTo(Math.max(0, now() + s), true);
+const earlier = () => { press("delay-down"); setDelay(state.delay - 1); };
+const later = () => { press("delay-up"); setDelay(state.delay + 1); };
+const inSync = () => { press("delay-val"); setDelay(0); };
+
+// The wordmark goes back to the overview at the moment playing here (its clock view).
+function overviewHref() {
+  if (!state.vod || !state.vod.start) return "./";
+  return `./?view=clock&at=${Math.floor(state.vod.start + now())}`;
+}
+
+// Chapter skip: back goes to the start of this chapter, or to the one before when within
+// 3 s of its start (like a CD player); forward goes to the next chapter's start.
+function chapterJump(dir: number) {
+  const ch = state.vod && state.vod.chapters;
+  if (!state.ready || !ch || !ch.length) return;
+  const t = now();
+  let i = -1;
+  ch.forEach(([c], j) => { if (c <= t + 0.5) i = j; });
+  press(dir < 0 ? "ch-prev" : "ch-next");
+  if (dir > 0 && i + 1 >= ch.length) { osd("LAST CHAPTER"); return; }
+  const to = dir > 0 ? ch[i + 1]![0] : i >= 0 && t - ch[i]![0] > 3 ? ch[i]![0] : ch[Math.max(0, i - 1)]![0];
+  state.player!.seekTo(to, true);
+}
+function stream(dir: number) { // dir 1: the next (newer) stream; the list is newest first
+  const i = state.vods.findIndex((v) => v.id === vod().id);
+  const v = i < 0 ? null : state.vods[i - dir];
+  if (v) { osd(dir > 0 ? "NEXT STREAM" : "PREVIOUS STREAM"); open(v.id, 0, null); } else osd(dir > 0 ? "NEWEST STREAM" : "OLDEST STREAM");
+}
+
+// Full screen: the player, the deck and chat together, so the keys below keep working
+// (YouTube's own full screen takes only its frame).
+function fullScreen() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else document.querySelector("main")!.requestFullscreen().catch(() => {});
+}
+
+// ---------- the tape ----------
+async function tick() {
+  if (!state.ready || !state.vod) return;
+  const t = now();
+  if (!state.vod.start || !state.vod.duration) { drawDisplay(t); return; } // a pasted video still waiting for its start time
+  chatTick(t);
+  drawHeat(t);
+  drawDisplay(t);
+  chapterTick(t);
+  savePosition(t);
+  followUrl(t);
+  if (state.vod.kick) kickTick(t);
+}
+
+function addTapeOption(id: string, text: string) {
+  const o = document.createElement("option");
+  o.value = id; o.textContent = text; $("vod").prepend(o);
+}
+
+/** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
+export function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): void {
+  const known = state.vods.find((v) => v.id === id);
+  let v: Vod | undefined = known;
+  // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
+  const rec = !kick && v ? destinyRecording(v) : null, viaKick = !!rec && sourcePref() === "kick";
+  // A Kick recording plays in its own <video> (kick.ts); changing between that and YouTube's player reloads the page.
+  if (state.player && !kick && (state.player.isKick || viaKick)) { go(watchUrl(id, t)); return; }
+  if (kick) {
+    v = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
+      startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp };
+    addTapeOption(id, `Kick: ${v.title}`);
+  } else if (!v) {
+    // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
+    v = { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual" };
+    if (!$("vod").querySelector(`option[value="${CSS.escape(id)}"]`)) addTapeOption(id, "Pasted video");
+  }
+  const tape = v;
+  tape.viaKick = viaKick ? rec : null;
+  sourceKey(rec, viaKick);
+  state.vod = tape; state.focus = msg; state.pieces = new Map(); state.last = null;
+  setDelay(delays[id] || 0, false);
+  $<HTMLSelectElement>("vod").value = id;
+  $("ch-prev").hidden = $("ch-next").hidden = !tape.chapters.length;
+  chaptersOpened();
+  resetHeat();
+  history.replaceState(null, "", shareUrl(t || 0, msg));
+  const events: PlayerEvents = {
+    onReady: () => { state.ready = true; if (tape.custom) fillPasted(t); },
+    onStateChange: (e) => onPlayerState(e.data),
+    onPlaybackRateChange: (e) => rateChanged(e.data),
+    onError: (e) => {
+      clearChat();
+      note(tape.viaKick ? `Kick's copy of this stream won't play here (${e.data}). Press SOURCE (KICK) under the video to play the YouTube upload.`
+        : tape.kick ? `This Kick video won't play here (${e.data}): Kick may have removed it or changed how its videos load.`
+        : `YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`);
+    },
+  };
+  if (tape.kick) {
+    const p = new KickPlayer("player", { src: tape.kick, start: t || 0, title: tape.title, author: "Kick", events });
+    state.player = p;
+    kickQuality(p);
+    kickOpened(tape);
+    kickEmbeds(tape);
+  } else if (viaKick && rec && known) {
+    const p = new KickPlayer("player", { src: rec.src, start: t || 0, title: tape.title, author: "Kick", events, map: kickMap(known, rec.start) });
+    state.player = p;
+    kickQuality(p);
+    kickTools();
+  } else if (state.player && state.ready) {
+    state.player.loadVideoById!({ videoId: id, startSeconds: t || 0 });
+    if (tape.custom) fillPasted(t);
+  } else state.player = new window.YT!.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
+  if (tape.custom) { status(); return; }
+  beginChat(t);
+}
+
+// ---------- starting ----------
+function wire() {
+  $("back").innerHTML = icon("back") + "10"; $("fwd").innerHTML = "10" + icon("fwd");
+  $("delay-down").innerHTML = icon("minus"); $("delay-up").innerHTML = icon("plus");
+  $("copy").insertAdjacentHTML("afterbegin", icon("link"));
+  $("back").onclick = () => skip(-10); $("fwd").onclick = () => skip(10); $("play").onclick = toggle;
+  $("delay-down").onclick = earlier; $("delay-up").onclick = later; $("delay-val").onclick = inSync;
+  $("copy").onclick = () => state.ready && copy(shareUrl(now()), "Link copied");
+  $("vod").onchange = () => open($<HTMLSelectElement>("vod").value, 0, null);
+  const brand = $<HTMLAnchorElement>("brand");
+  for (const ev of ["pointerdown", "focus", "click", "contextmenu"]) brand.addEventListener(ev, () => { brand.href = overviewHref(); });
+  $("ch-prev").innerHTML = icon("prev"); $("ch-next").innerHTML = icon("next");
+  $("ch-prev").onclick = () => chapterJump(-1); $("ch-next").onclick = () => chapterJump(1);
+
+  // Right click: the same key, further. Back/forward 60 s, chat sync 5 s, the link without a time,
+  // and the chapter keys go to the previous or next stream.
+  const alt = (id: string, fn: () => void) => $(id).addEventListener("contextmenu", (e) => { e.preventDefault(); if (!state.ready) return; press(id); fn(); });
+  alt("back", () => skip(-60)); alt("fwd", () => skip(60));
+  alt("delay-down", () => setDelay(state.delay - 5)); alt("delay-up", () => setDelay(state.delay + 5));
+  alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); void copy(u.toString(), "Link to the stream copied"); });
+  alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
+
+  $("full").innerHTML = icon("full");
+  $("full").onclick = fullScreen;
+  // Keys stay with the page. A click in the video moves focus into YouTube's frame, where neither
+  // these keys nor YouTube's speed keys reach (the embed has none), so focus comes straight back.
+  window.addEventListener("blur", () => setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) (a as HTMLElement).blur();
+  }, 0));
+  document.addEventListener("keydown", (e) => {
+    if (!state.ready || typing(e)) return;
+    if ((e.target as Element).closest("button") && (e.key === " " || e.key === "Enter")) return;
+    const keys: Record<string, () => unknown> = {
+      " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
+      j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
+      ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-5)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(5)),
+      ">": () => stepRate(1), "<": () => stepRate(-1),
+      "[": earlier, "]": later, "\\": inSync,
+      c: () => $("copy").click(),
+      s: () => { if (!$("shot").hidden) { press("shot"); void shot(false); } },
+      f: () => { press("full"); fullScreen(); },
+      m: () => { const p: Player = state.player!; if (p.isMuted()) { p.unMute(); osd("SOUND ON"); } else { p.mute(); osd("MUTED"); } },
+    };
+    const fn = keys[e.key];
+    if (fn) { e.preventDefault(); fn(); }
+  });
+  pasteBox($<HTMLFormElement>("paste-form"), $<HTMLInputElement>("paste"));
+}
+
+async function boot() {
+  const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
+  const [vods] = await Promise.all([get<VodRecord[]>("data/vods.json"), loadHistory()]);
+  state.vods = vods;
+  state.kickRecs = await fetch("data/kick-vods.json").then((r) => (r.ok ? (r.json() as Promise<KickRecord[]>) : [])).catch(() => []);
+  for (const v of state.vods) {
+    const o = document.createElement("option");
+    o.value = v.id; o.textContent = v.title;
+    $("vod").append(o);
+  }
+  const q = new URLSearchParams(location.search);
+  const msg = q.get("m");
+  let t = parseTime(q.get("t"));
+  const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
+  const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
+  const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp } : null;
+  const id = kick ? kickId(kick.src) : q.get("v") || state.vods[0]!.id;
+  const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
+  if (t === null && msg) {
+    const known = state.vods.find((v) => v.id === id);
+    const timed: Vod | null = known ?? (start ? { id, title: "", date: "", start, duration: 0, source: "manual", fixes: [], chapters: [] } : null);
+    if (timed) {
+      state.vod = timed;
+      setDelay(delays[id] || 0, false); // this stream's own sync, for where its message is
+      t = Math.ceil(video(+msg.split("-")[0]!));
+    }
+  }
+  unstore("dvr:delay"); // one offset for every stream, before Dec 2026
+  open(id, t || 0, msg, start, kick);
+  setInterval(tick, 250);
+}
+
+/** Wires the player page and starts it once YouTube's API is in. */
+export function initPlayer(): void {
+  delays = stored("dvr:delays", {});
+  initKick();
+  initDeck();
+  initChat();
+  initHeat();
+  wire();
+  initPasted();
+  initChapters();
+  initQol();
+  initClip();
+  initSearch();
+  initChatters();
+  const ready = () => { void boot(); };
+  if (window.YT && window.YT.loaded) ready();
+  else {
+    window.onYouTubeIframeAPIReady = ready;
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    document.body.append(s);
+  }
+}

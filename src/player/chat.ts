@@ -1,0 +1,292 @@
+// destiny.gg chat replayed beside the video: from vyneer.me/tools/logs in 30-minute pieces,
+// drawn the way destiny.gg's chat draws it, with the emotes and flairs of the moment watched.
+import type { ChatMessage } from "../lib/types";
+import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib/emotes";
+import { fmt, iso } from "../lib/time";
+import { $ } from "../ui/dom";
+import { state, vod, video, wall } from "./state";
+import { copy, status } from "./deck";
+import { addToHeat, resetHeat } from "./heat";
+import { kickOpened } from "./kick";
+import { shareUrl } from "./main";
+
+const LOGS = "https://vyneer.me/tools/logs";
+export const PIECE = 1800; // seconds of chat per request
+const KEEP = 400; // lines kept in the chat list
+
+// ---------- emotes and flairs as they were ----------
+// Chat shows the versions in force at the moment being watched, switching when the replay
+// crosses a change (lib/emotes.ts).
+interface Flair { name: string; label?: string; color?: string; priority: number; hidden?: boolean; image?: { url: string }[] }
+let hist: EmoteHistory | null = null;
+let flairs = new Map<string, Flair>();
+const flairMaps = new Map<string, Map<string, Flair>>();
+let flairFile: string | null = null, since = Infinity, until = -Infinity;
+
+/** data/emote-history's two index files, once. */
+let historyLoad: Promise<void> | null = null;
+export function loadHistory(): Promise<void> {
+  const get = <T>(path: string) => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(`${path}: ${r.status}`))));
+  historyLoad ??= Promise.all([get<HistoryIndex>(HIST + "index.json"), get<HistoryNames>(HIST + "emote-names.json")])
+    .then(([index, names]) => { hist = new EmoteHistory(index, names); state.last = null; });
+  return historyLoad;
+}
+
+export const emoteAt = (word: string, ts: number) => (hist ? hist.emoteAt(word, ts) : null);
+
+// A new <link> loads beside the old one, which goes once it's in: no moment without emotes.
+function swapStyle(id: string, href: string) {
+  const old = $<HTMLLinkElement>(id);
+  if (old.getAttribute("href") === href) return;
+  if (!old.getAttribute("href")) { old.setAttribute("href", href); return; }
+  const next = old.cloneNode() as HTMLLinkElement;
+  next.removeAttribute("id");
+  next.onload = next.onerror = () => { old.remove(); next.id = id; };
+  next.setAttribute("href", href);
+  old.after(next);
+}
+async function loadFlairs(file: string) {
+  if (!flairMaps.has(file)) {
+    const list: Flair[] = await fetch(HIST + file).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    const map = new Map<string, Flair>();
+    for (const f of list) {
+      // Image links in the export are relative to its root; lost ones keep the CDN's address.
+      for (const im of f.image || []) if (im.url && !/^https?:/.test(im.url)) im.url = HIST + im.url;
+      map.set(f.name, f);
+    }
+    flairMaps.set(file, map);
+  }
+  if (flairFile !== file || flairs === flairMaps.get(file)) return;
+  flairs = flairMaps.get(file)!;
+  state.last = null; // the next tick draws the last two minutes again, with these flairs
+}
+// Called as the replay plays; does anything only when ts leaves the span the current versions share.
+const STYLE_KEYS = ["emotes/emotes.css", "flairs/flairs.css", "flairs/flairs.json"];
+function stylesAt(ts: number) {
+  if (!hist || (ts >= since && ts < until)) return;
+  const [emotes, flairCss, flairJson] = STYLE_KEYS.map((k) => hist!.inForce(k, ts));
+  [since, until] = hist.span(STYLE_KEYS, ts);
+  if (emotes) swapStyle("emote-css", HIST + emotes.file);
+  if (flairCss) swapStyle("flair-css", HIST + flairCss.file);
+  if (flairJson && flairJson.file !== flairFile) { flairFile = flairJson.file; void loadFlairs(flairJson.file); }
+}
+
+// ---------- the pieces ----------
+interface LogLine { username: string; message: string; features?: string }
+function piece(i: number): Promise<ChatMessage[]> {
+  const have = state.pieces.get(i);
+  if (have) return Promise.resolve(have);
+  const map = state.pieces, from = vod().start! + i * PIECE, to = from + PIECE;
+  const p = fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
+    .then((r) => (r.ok ? (r.json() as Promise<Record<string, LogLine[]>>) : Promise.reject(new Error(String(r.status)))))
+    .then((body) => {
+      const list: ChatMessage[] = [];
+      for (const [sec, msgs] of Object.entries(body)) {
+        const ts = +sec;
+        if (ts < from || ts >= to) continue;
+        msgs.forEach((m, n) => list.push({
+          ts, n, nick: m.username, text: m.message,
+          flairs: (m.features || "").replace(/[{}[\]"]/g, "").split(",").filter(Boolean),
+        }));
+      }
+      list.sort((a, b) => a.ts - b.ts || a.n - b.n);
+      if (state.pieces === map) { map.set(i, list); addToHeat(list); } // not if the tape changed since
+      return list;
+    })
+    .catch((e) => { if (map.get(i) === p) map.delete(i); throw e; });
+  state.pieces.set(i, p);
+  return p;
+}
+export const pieceOf = (ts: number) => Math.floor((ts - vod().start!) / PIECE);
+const loaded = (i: number) => Array.isArray(state.pieces.get(i));
+
+/** Every piece loaded so far, for search. */
+export function loadedPieces(): { have: number; of: number; all: ChatMessage[] } {
+  const n = Math.ceil(vod().duration / PIECE) + 1, all: ChatMessage[] = [];
+  let have = 0;
+  for (let i = 0; i < n; i++) { const p = state.pieces.get(i); if (Array.isArray(p)) { have++; all.push(...p); } }
+  return { have, of: n, all };
+}
+
+// Everything, one piece at a time, for the activity strip.
+async function loadAll(gen: number) {
+  const n = Math.ceil(vod().duration / PIECE) + 1;
+  for (let i = 0; i < n && gen === state.loadGen; i++) {
+    if (loaded(i)) continue;
+    try { await piece(i); } catch { /* retried when playback reaches it */ }
+    status();
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+function between(a: number, b: number): ChatMessage[] { // messages with a < ts <= b, from loaded pieces
+  const out: ChatMessage[] = [];
+  for (let i = pieceOf(a + 1); i <= pieceOf(b); i++) {
+    const list = state.pieces.get(i);
+    if (!Array.isArray(list)) continue;
+    for (const m of list) if (m.ts > a && m.ts <= b) out.push(m);
+  }
+  return out;
+}
+
+// ---------- rendering ----------
+// Lines are built the way destiny.gg's chat-gui builds them, so the site's emotes.css (which places
+// emotes over the line above, pairs neighbours and dresses combos) styles them exactly as on the site:
+//   li.msg-chat.msg-user.<flairs>[data-username] > span.features, a.user, span.ctrl, span.text > div.emote.NAME
+//   li.msg-chat.msg-emote[data-combo][data-combo-group] > span.text > div.emote, span.chat-combo
+function emoteEl(name: string) {
+  const d = document.createElement("div");
+  d.className = "emote " + name; d.title = name; d.textContent = name;
+  d.setAttribute("role", "img"); d.setAttribute("aria-label", name);
+  return d;
+}
+function renderText(text: string, ts: number) {
+  const outer = document.createElement("span");
+  outer.className = "text";
+  let el = outer;
+  if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
+  for (const [i, word] of text.split(/(\s+)/).entries()) {
+    if (i % 2) { el.append(word); continue; }
+    const em = emoteAt(word, ts);
+    if (em) el.append(emoteEl(em));
+    else if (/^https?:\/\/\S+$/i.test(word)) {
+      const a = document.createElement("a");
+      a.className = "externallink"; a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      el.append(a);
+    } else el.append(word);
+  }
+  return outer;
+}
+function timeEl(m: ChatMessage, li: HTMLElement) {
+  const t = document.createElement("time");
+  const vt = video(m.ts);
+  t.className = "time"; t.textContent = fmt(vt);
+  t.title = "Copy a link to this message";
+  t.onclick = () => copy(shareUrl(Math.ceil(vt), li.dataset.key), "Message link copied");
+  return t;
+}
+function line(m: ChatMessage) {
+  const li = document.createElement("li");
+  li.dataset.key = `${m.ts}-${m.nick}`;
+  li.dataset.username = m.nick.toLowerCase();
+  li.className = ["msg-chat", "msg-user", ...m.flairs.filter((f) => /^[\w-]+$/.test(f))].join(" ");
+  li.append(timeEl(m, li));
+  let color: string | null = null, best = Infinity;
+  const features = document.createElement("span");
+  features.className = "features";
+  for (const name of m.flairs) {
+    const f = flairs.get(name);
+    if (!f) continue;
+    if (f.color && f.priority < best) { best = f.priority; color = f.color; }
+    if (!f.hidden && f.image && f.image[0]) {
+      const img = new Image();
+      img.src = f.image[0].url; img.alt = ""; img.title = f.label ?? ""; img.className = "flair";
+      features.append(img);
+    }
+  }
+  const user = document.createElement("a");
+  user.className = "user"; user.textContent = m.nick;
+  if (color) user.style.color = color;
+  const ctrl = document.createElement("span");
+  ctrl.className = "ctrl"; ctrl.textContent = ": ";
+  li.append(features, user, ctrl, renderText(m.text, m.ts));
+  if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
+  return li;
+}
+
+// Combos: the same lone emote from several messages in a row folds into one line that counts up,
+// "N X HITS", then "C-C-C-COMBO" once a different message breaks it (as chat-gui does).
+interface Combo { emote: string; li: HTMLElement; time: Element | null; count: number; done: boolean }
+const loneEmote = (m: ChatMessage) => { const w = m.text.trim(); return /\s/.test(w) ? null : emoteAt(w, m.ts); };
+const comboGroup = (n: number) => (n >= 50 ? "x50" : n >= 30 ? "x30" : n >= 20 ? "x20" : n >= 10 ? "x10" : n >= 5 ? "x5" : "x2");
+let combo: Combo | null = null, lastLone: { emote: string; li: HTMLElement } | null = null;
+function drawCombo(c: Combo) {
+  const g = comboGroup(c.count);
+  c.li.className = "msg-chat msg-emote" + (c.li.classList.contains("hl") ? " hl" : "");
+  c.li.dataset.combo = String(c.count); c.li.dataset.comboGroup = g;
+  const text = document.createElement("span");
+  text.className = "text"; text.append(emoteEl(c.emote));
+  const tag = document.createElement("span");
+  tag.className = `chat-combo ${g}${c.done ? " combo-complete" : ""}`;
+  for (const [cls, t] of [["count", c.count], ["x", "X"], ["hit", "Hits"], ["combo", "C-C-C-COMBO"]] as const) {
+    const i = document.createElement("i"); i.className = cls; i.textContent = String(t); tag.append(i);
+  }
+  c.li.replaceChildren(...(c.time ? [c.time] : []), text, tag);
+}
+function endCombo() { if (combo && !combo.done) { combo.done = true; drawCombo(combo); } combo = null; }
+
+let lines: HTMLOListElement;
+/** Whether chat follows the newest line (scrolled up: it stays put). */
+export let pinned = true;
+
+function append(msgs: ChatMessage[], reset: boolean) {
+  if (reset) { lines.textContent = ""; combo = null; lastLone = null; }
+  const frag = document.createDocumentFragment();
+  for (const m of msgs) {
+    const lone = loneEmote(m);
+    if (lone && combo && combo.emote === lone) { combo.count++; drawCombo(combo); continue; }
+    if (lone && lastLone && lastLone.emote === lone) {
+      combo = { emote: lone, li: lastLone.li, time: lastLone.li.querySelector("time"), count: 2, done: false };
+      drawCombo(combo); lastLone = null; continue;
+    }
+    endCombo();
+    const li = line(m);
+    frag.append(li);
+    lastLone = lone ? { emote: lone, li } : null;
+  }
+  lines.append(frag);
+  if (pinned) while (lines.children.length > KEEP) lines.firstElementChild!.remove();
+  if (pinned) lines.scrollTop = lines.scrollHeight;
+  const hl = state.focus && lines.querySelector("li.hl");
+  if (reset && hl) { hl.scrollIntoView({ block: "center" }); pinned = false; $("resume").hidden = lines.hidden; }
+}
+
+export function note(text: string): void {
+  const li = document.createElement("li");
+  li.className = "note"; li.textContent = text;
+  lines.append(li);
+}
+export function clearChat(): void { lines.textContent = ""; }
+
+/** From tick(): the chat up to the moment playing. */
+export function chatTick(t: number): void {
+  const at = wall(t);
+  stylesAt(at);
+  const jumped = state.last === null || at < state.last - 1 || at > state.last + 60;
+  const need = jumped ? [pieceOf(at - 120), pieceOf(at)] : [pieceOf(at)];
+  const missing = need.filter((i) => i >= 0 && !loaded(i));
+  if (missing.length) {
+    if (missing.some((i) => !state.pieces.has(i))) {
+      lines.textContent = ""; note("Loading chat…");
+      for (const i of missing) piece(i).catch(() => note("Couldn't load chat for this part. Retrying when you seek."));
+    }
+    state.last = null;
+  } else if (jumped) {
+    append(between(at - 120, at).slice(-150), true); // jumped: show what came just before
+    state.last = at;
+  } else if (at > state.last!) {
+    append(between(state.last!, at), false);
+    state.last = at;
+  }
+}
+
+/** Chat for the current tape: from where the video is now, then the rest in the background. */
+export function beginChat(t: number): void {
+  state.pieces = new Map(); state.last = null; state.loadGen++;
+  resetHeat();
+  const v = vod();
+  if (v.start! < 1654041600) note("vyneer.me's chat logs start in 2022, so there may be no chat for this stream.");
+  const gen = state.loadGen;
+  piece(pieceOf(wall(t || 0))).catch(() => {}).finally(() => loadAll(gen));
+  if (v.kick) kickOpened(v); // its start may be known only now
+  status();
+}
+
+export function initChat(): void {
+  lines = $<HTMLOListElement>("lines");
+  lines.addEventListener("scroll", () => {
+    pinned = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
+    $("resume").hidden = pinned;
+  });
+  $("resume").onclick = () => { pinned = true; lines.scrollTop = lines.scrollHeight; $("resume").hidden = true; };
+}

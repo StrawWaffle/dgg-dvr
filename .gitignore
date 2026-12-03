@@ -1,4 +1,6 @@
 data/cache/
 data/captions/
 __pycache__/
-site/config.js
+node_modules/
+dist/
+.astro/

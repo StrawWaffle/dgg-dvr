@@ -1,0 +1,163 @@
+---
+// The player: a stream (or any YouTube video, or a Kick recording) with destiny.gg chat beside it.
+import "../styles/style.css";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DGG DVR</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
+<!-- destiny.gg's emotes and flairs as they were at the moment watched (player/chat.ts, stylesAt) -->
+<link rel="stylesheet" id="emote-css">
+<link rel="stylesheet" id="flair-css">
+</head>
+<body>
+<header id="bar">
+  <a id="brand" href="./" title="Back to the overview, at this moment">DGG DVR</a>
+  <label id="tape-label">TAPE
+    <select id="vod" aria-label="Stream"></select>
+  </label>
+  <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube link" aria-label="Paste a YouTube link" autocomplete="off"></form>
+  <div id="sync" title="Move chat earlier or later if it doesn't match the video">
+    <span class="group-label">CHAT SYNC</span>
+    <span class="stepper">
+      <button type="button" id="delay-down" title="Show chat 1 s earlier ([) · right click: 5 s"></button>
+      <button type="button" id="delay-val" title="Chat offset. Click to reset to 0 (\)">0s</button>
+      <button type="button" id="delay-up" title="Show chat 1 s later (]) · right click: 5 s"></button>
+    </span>
+    <button type="button" id="sync-find" title="Sync to a message: search chat for one you can see on screen in the video">FIND</button>
+  </div>
+</header>
+<main>
+  <section id="video">
+    <div id="player-wrap"><div id="player"></div><div id="toast" role="status" hidden></div><div id="endcard" hidden></div></div>
+    <div id="deck">
+      <div id="display">
+        <div id="display-top">
+          <span id="mode" aria-live="polite"></span>
+          <div class="dots" id="counter-box"><canvas id="counter" aria-hidden="true"></canvas></div>
+          <div class="dots" id="title-box"><canvas id="title" aria-hidden="true"></canvas></div>
+        </div>
+        <div id="display-sub"><span id="status"></span><span id="rate-read"></span><span id="delay-read"></span></div>
+        <div id="strip" title="Chat activity per minute. Click to jump.">
+          <canvas id="heat"></canvas>
+          <div id="tip" hidden></div>
+        </div>
+      </div>
+      <div id="keys-row">
+        <button type="button" id="back" title="Back 10 s (j) · right click: 60 s"></button>
+        <button type="button" id="play" title="Play or pause (space, k)"></button>
+        <button type="button" id="fwd" title="Forward 10 s (l) · right click: 60 s"></button>
+        <button type="button" id="speed" title="Speed: click to go faster, right-click slower (Shift+. and Shift+,)">1×</button>
+        <span class="sep"></span>
+        <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←) · right click: previous stream" hidden></button>
+        <button type="button" id="ch-next" title="Next chapter (Shift+→) · right click: next stream" hidden></button>
+        <span class="sep" id="embed-sep" hidden></span>
+        <button type="button" id="emb-prev" hidden></button>
+        <button type="button" id="emb-next" hidden></button>
+        <span class="skip-wrap"><button type="button" id="skip" aria-haspopup="true" aria-expanded="false" title="Play, speed up or skip each kind of chapter (Shift+. and Shift+, change speed)"><span class="lbl">SKIP: OFF</span></button><div id="skip-menu" hidden></div></span>
+        <span class="tools">
+          <button type="button" id="source" hidden><span class="lbl">KICK</span></button>
+          <span class="skip-wrap" id="quality-wrap" hidden><button type="button" id="quality" aria-haspopup="true" aria-expanded="false" title="Video quality"><span class="lbl">AUTO</span></button><div id="quality-menu" hidden></div></span>
+          <span class="skip-wrap" id="clip-wrap" hidden><button type="button" id="clip-key" aria-haspopup="true" aria-expanded="false" aria-label="Make a clip" title="Make a clip of this recording (x)"></button>
+            <div id="clip-panel" hidden>
+              <p class="h">CLIP <button type="button" id="clip-close" aria-label="Close">×</button></p>
+              <div class="marks">
+                <label>IN <input id="clip-in" inputmode="numeric" autocomplete="off" aria-label="Clip starts at"></label><button type="button" id="clip-in-now" title="Set IN to where the video is now">NOW</button>
+                <label>OUT <input id="clip-out" inputmode="numeric" autocomplete="off" aria-label="Clip ends at"></label><button type="button" id="clip-out-now" title="Set OUT to where the video is now">NOW</button>
+              </div>
+              <p id="clip-len"></p>
+              <div class="row"><label>QUALITY <select id="clip-q"></select></label>
+                <label class="tick" title="Unticked (fast, full quality): the video is copied as it is, and the file tells players to start at IN, as ffmpeg's own cuts do. Browsers and Apple's players follow that; some other players show a few seconds before IN first. Ticked: the picture is encoded again so the file itself starts at IN, for any player (slower, about real time, and slightly softer)"><input type="checkbox" id="clip-encode"> MAX COMPATIBILITY</label></div>
+              <button type="button" id="clip-make" class="go">MAKE CLIP</button>
+              <p id="clip-status" aria-live="polite"></p>
+              <div id="clip-result" hidden>
+                <video id="clip-video" controls playsinline preload="metadata"></video>
+                <button type="button" id="clip-save" class="go">SAVE MP4</button>
+                <div class="row"><select id="clip-host" aria-label="Upload to"></select><select id="clip-time" aria-label="Keep for" hidden></select><button type="button" id="clip-up" class="go">UPLOAD</button></div>
+                <p class="fine"><span id="clip-keep"></span> · <a id="clip-terms" target="_blank" rel="noopener noreferrer"></a></p>
+                <div class="row" id="clip-link" hidden><input id="clip-url" readonly aria-label="Clip link"><button type="button" id="clip-copy">COPY</button></div>
+                <p class="fine"><a id="clip-del" target="_blank" rel="noopener noreferrer" hidden>Delete link (also kept in MY UPLOADS)</a></p>
+              </div>
+              <button type="button" id="clip-mine" class="mine" aria-expanded="false" aria-controls="clip-uploads">▸ MY UPLOADS</button>
+              <div id="clip-uploads" hidden></div>
+            </div></span>
+          <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden></button>
+          <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
+          <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
+          <button type="button" id="full" title="Full screen with chat (f)"></button>
+          <button type="button" id="help-key" title="Keys and shortcuts (?)" aria-label="Keys and shortcuts">?</button>
+        </span>
+      </div>
+    </div>
+    <footer id="credits">
+      <h2>CREDITS</h2>
+      <ul>
+        <li><b>Chat logs</b> <a href="https://vyneer.me/" rel="noopener">vyneer.me</a> by vyneer, who keeps destiny.gg's chat logged and lets this page read it. Thank you.</li>
+        <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
+        <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
+        <li><b>Pasted links</b> a pasted YouTube livestream's start time is looked up with the YouTube Data API (<a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms</a>, <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>). DGG DVR keeps nothing about visitors; your settings and positions stay in your browser.</li>
+        <li><b>Clips</b> Kick clips are cut in your browser with <a href="https://mediabunny.dev" rel="noopener">Mediabunny</a> (MPL-2.0, by Vanilagy and contributors), downloaded unchanged from jsDelivr the first time you make one. An upload goes only where you pick (femboy.beauty or Litterbox), under that site's terms.</li>
+    <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
+      </ul>
+      <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
+    </footer>
+  </section>
+  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs" role="tablist"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+</main>
+<dialog id="when" aria-labelledby="when-h">
+  <form id="when-form" method="dialog">
+    <h2 id="when-h">WHEN DID THIS STREAM START?</h2>
+    <p id="when-note"></p>
+    <label>Went live at <input id="when-at" type="datetime-local" step="1" required></label>
+    <p class="when-tz" id="when-tz"></p>
+    <div class="when-keys"><button type="button" id="when-cancel">CANCEL</button><button type="submit" id="when-ok">REPLAY CHAT</button></div>
+  </form>
+</dialog>
+<dialog id="help" aria-labelledby="help-h">
+  <h2 id="help-h">KEYS</h2>
+  <div class="cols">
+    <dl>
+      <dt>Space · K</dt><dd>Play or pause</dd>
+      <dt>J · L</dt><dd>Back or forward 10 s</dd>
+      <dt>← · →</dt><dd>Back or forward 5 s</dd>
+      <dt>Shift + ← · →</dt><dd>Previous or next chapter</dd>
+      <dt>Shift + , · .</dt><dd>Slower or faster</dd>
+      <dt>F</dt><dd>Full screen with chat</dd>
+      <dt>M</dt><dd>Mute</dd>
+      <dt>C</dt><dd>Copy a link to this moment</dd>
+      <dt>S</dt><dd>Copy this frame (Kick recordings)</dd>
+      <dt>X</dt><dd>Make a clip (Kick recordings)</dd>
+      <dt>[ · ]</dt><dd>Chat 1 s earlier or later</dd>
+      <dt>\</dt><dd>Chat back in sync</dd>
+      <dt>?</dt><dd>This list</dd>
+    </dl>
+    <dl>
+      <dt class="h">RIGHT CLICK</dt><dd></dd>
+      <dt>10 s keys</dt><dd>60 s instead</dd>
+      <dt>Speed</dt><dd>Slower</dd>
+      <dt>|◀ · ▶|</dt><dd>Previous or next stream</dd>
+      <dt>Chat − · +</dt><dd>5 s instead of 1</dd>
+      <dt>Copy</dt><dd>Link to the stream, no time</dd>
+      <dt>Screenshot</dt><dd>Save the frame as a picture</dd>
+      <dt>Sleep</dt><dd>Any number of minutes</dd>
+      <dt class="h">MOUSE</dt><dd></dd>
+      <dt>Activity strip</dt><dd>Jump there (snaps to a chapter start)</dd>
+      <dt>A name in chat</dt><dd>Highlight, hide or search them</dd>
+      <dt>Chat's left edge</dt><dd>Drag to resize</dd>
+      <dt>Chat sync FIND</dt><dd>Search a message seen on screen, SYNC to it</dd>
+    </dl>
+  </div>
+  <form method="dialog"><button>CLOSE</button></form>
+</dialog>
+<script>
+  import { initPlayer } from "../player/main";
+  initPlayer();
+</script>
+</body>
+</html>

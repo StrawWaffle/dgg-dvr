@@ -1,0 +1,20 @@
+{
+  "name": "dgg-dvr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "astro": "7.4.13",
+    "hls.js": "1.5.17"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11"
+  }
+}

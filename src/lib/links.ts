@@ -1,0 +1,46 @@
+// Links into the player, and what can be pasted into it.
+import { linkTime } from "./time";
+
+/** A pasted YouTube link (or bare video id) as { id, t }, or null. */
+export function parseVideoLink(text: string): { id: string; t: string | null } | null {
+  text = String(text || "").trim();
+  if (/^[\w-]{11}$/.test(text)) return { id: text, t: null };
+  let u: URL;
+  try { u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  let id: string | null = null;
+  if (host === "youtu.be") id = u.pathname.slice(1, 12);
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = u.searchParams.get("v") || /^\/(?:live|shorts|embed|v)\/([\w-]{11})/.exec(u.pathname)?.[1] || null;
+  }
+  if (!id || !/^[\w-]{11}$/.test(id)) return null;
+  const t = u.searchParams.get("t") || u.searchParams.get("start");
+  return { id, t: t && /^(\d+|(\d+h)?(\d+m)?(\d+s)?)$/.test(t) ? t : null };
+}
+
+// ---------- Kick recordings ----------
+// Kick's recordings are HLS playlists on stream.kick.com, which any site may load.
+export const isKickPlaylist = (u: string | null | undefined) => /^https:\/\/stream\.kick\.com\/.+\.m3u8(\?.*)?$/.test(u || "");
+
+/** Kick's recording paths carry the go-live minute (UTC): .../2026/12/3/4/19/<recording>/media/... */
+export function kickPathStart(u: string): number | null {
+  const m = /\/(20\d\d)\/(\d{1,2})\/(\d{1,2})\/(\d{1,2})\/(\d{1,2})\/[\w-]+\/media\//.exec(u || "");
+  return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!) / 1000 : null;
+}
+
+/** A short id for a recording, for positions, chat sync and the address: its last path part. */
+export const kickId = (u: string) => "kick-" + (/\/([\w-]+)\/media\//.exec(u || "")?.[1] ?? "video");
+
+// ---------- the player's addresses ----------
+/** One of the list's streams (or any YouTube video) at t seconds. */
+export const watchUrl = (id: string, t = 0) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
+
+/** A Kick recording at t seconds, with destiny.gg chat from then. */
+export function kickWatchUrl(rec: { src: string; start?: number | null; title?: string; exp?: number | null }, t = 0): string {
+  const u = new URLSearchParams({ kick: rec.src });
+  if (rec.start) u.set("start", String(rec.start));
+  if (rec.title) u.set("title", rec.title.slice(0, 200));
+  if (rec.exp) u.set("exp", String(rec.exp));
+  if (t > 1) u.set("t", linkTime(t));
+  return "watch.html?" + u;
+}

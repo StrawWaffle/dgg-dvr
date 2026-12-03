@@ -2,7 +2,7 @@
 
 Tests for a replacement of vyneer.me/vods: Destiny's streams with destiny.gg chat
 replayed beside them. Test build at https://strawwaffle.dev/dgg-dvr/ (noindex,
-not linked from strawwaffle.dev yet), published from `site/` by `.github/workflows/pages.yml`.
+not linked from strawwaffle.dev yet), built with Astro and TypeScript and published by `.github/workflows/pages.yml`.
 
 ## How it fits together
 
@@ -53,12 +53,26 @@ replays screen opens. `site/data/app.json` says which format they're in:
   removed emote typed later is plain text, as chat showed it. `ARCHIVE_URL` is
   the archive's address; keep it out of the repo.
 
-`site/` is plain static files (no build step): GitHub Pages serves it as is. To try it
-locally any static server will do, e.g. `python -I -m http.server 8791 --bind 127.0.0.1`
-in `site/` (the YouTube player won't run from `file://`).
+The pages are Astro 7 and TypeScript, no UI framework:
+
+- `src/pages/`: the overview (`index.astro`) and the player (`watch.astro`).
+- `src/lib/`: what both use and the tests cover: times, time zones, the
+  chat-to-video time mapping (`sync.ts`, the same numbers as Glorp's DvrTest),
+  the emote history, links.
+- `src/guide/`: the overview. `src/player/`: the player, one module per part
+  (chat, the deck, chapters, Kick recordings, clips, search, chatters).
+- `src/ui/`: the dot-matrix display, DOM helpers, the paste box.
+- `site/` is served as it is (Astro's `publicDir`): the lists the updater
+  writes (`site/data`), the favicon and the Kick userscript.
+
+`npm ci`, then `npm run dev` (http://localhost:4321/dgg-dvr/), `npm test`
+(vitest), `npm run build` (`astro check`, then `dist/`). The YouTube Data API
+key for pasted videos comes from `PUBLIC_YT_KEY` at build time (the workflow
+sets it from the `YT_API_KEY` Actions variable); without it the viewer types
+the start time.
 
 Look: a tape deck after the DGG Radio card in Glorp's userscript: flat 1px lines,
-VT323 and Share Tech Mono, a dot-matrix display (`display.js`, the radio card's 5x7
+VT323 and Share Tech Mono, a dot-matrix display (`src/ui/display.ts`, the radio card's 5x7
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 

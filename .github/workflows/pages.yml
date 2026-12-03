@@ -1,11 +1,11 @@
-# Publishes site/ (plain static files, no build) to GitHub Pages, where it is
-# served at https://strawwaffle.dev/dgg-dvr/.
+# Builds the site (Astro, src/; site/ is copied as it is) and publishes it to GitHub Pages,
+# where it is served at https://strawwaffle.dev/dgg-dvr/.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "tsconfig.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,16 +22,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
       # The YouTube Data API key (an Actions variable, restricted to strawwaffle.dev) goes into
-      # the page at deploy time only, so it is never in the repo.
-      - name: Write config.js
+      # the page at build time only, so it is never in the repo.
+      - name: Build
         env:
-          YT_API_KEY: ${{ vars.YT_API_KEY }}
-        run: echo "window.DVR_YT_KEY = \"$YT_API_KEY\";" > site/config.js
+          PUBLIC_YT_KEY: ${{ vars.YT_API_KEY }}
+        run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: dist
   deploy:
     needs: build
     runs-on: ubuntu-latest
