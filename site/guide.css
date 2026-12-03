@@ -131,7 +131,12 @@ body[data-view="list"] .month { margin-bottom: 10px; }
   border: 1px solid var(--line-strong); border-radius: 3px; cursor: pointer;
 }
 .month.shelf .clear:hover, .month.shelf .clear:focus-visible { color: var(--vfd); border-color: var(--vfd); }
-.month.shelf .clear + .nav { margin-left: 6px; }
+.month.shelf .clear + .nav, .month.shelf .sorts + .nav { margin-left: 6px; }
+.month.shelf .sorts { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 3px; overflow: hidden; }
+.month.shelf .sorts button { all: unset; padding: 0 8px; height: 22px; font: 12px/22px var(--mono); letter-spacing: .04em; color: var(--muted); cursor: pointer; }
+.month.shelf .sorts button + button { border-left: 1px solid var(--line-strong); }
+.month.shelf .sorts button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); }
+.month.shelf .sorts button:hover:not([aria-pressed="true"]), .month.shelf .sorts button:focus-visible { color: var(--text); }
 .tile .kth.other .len { color: var(--muted); }
 body:not([data-view="list"]) #channels { display: none; }
 body[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */

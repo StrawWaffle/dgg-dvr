@@ -25,9 +25,10 @@ const state = {
   embedRank: rankParam ?? ([-1, 0, 1, 2].includes(prefs.embedRank) ? prefs.embedRank : prefs.embeds === false ? -1 : 0),
   tz: prefs.tz || "", // "" = the browser's own zone
   collapsed: prefs.collapsed || {}, // shelves above the months that the viewer folded away
+  embedSort: prefs.embedSort === "new" ? "new" : "watched", // top embeds: longest watched, or newest first
   kind: null, query: "", rows: [], sel: -1, cur: -1, // cur: the picked block in the selected row (←→)
 };
-const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embedRank: state.embedRank, tz: state.tz, collapsed: state.collapsed })); } catch { /* fine */ } };
+const savePrefs = () => { try { localStorage.setItem("dvr:guide", JSON.stringify({ view: state.view, embedRank: state.embedRank, tz: state.tz, collapsed: state.collapsed, embedSort: state.embedSort })); } catch { /* fine */ } };
 function syncUrl() {
   const u = new URL(location.href);
   u.searchParams.set("view", state.view);
@@ -329,7 +330,7 @@ function shelf(key, title, tiles, extra) {
   row.append(...tiles); h.append(b, nav); show();
   if (extra) nav.before(extra);
   guide.prepend(h, row);
-  return { h, row, show };
+  return { h, row, show, ends };
 }
 
 // Continue watching: streams started in this browser (the positions the player saves) and not
@@ -407,12 +408,29 @@ function chatWatchedRow() {
     g.watched += b - a; g.first = Math.min(g.first, a);
     groups.set(key, g);
   }
-  const top = [...groups.values()].filter((g) => g.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 30);
-  const tiles = top.map(({ rec, platform, name, first, watched }) => rec
-    ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched })
-    : kickTile({ href: `./?view=clock&at=${first}`, name, title: "", when: first, watched,
-      label: PLATFORM_NAME[platform] || platform.toUpperCase(), note: "Can't be played here: opens the 24 h view at that moment" }));
-  if (tiles.length) shelf("watched", "TOP EMBEDS · LAST 30 DAYS", tiles);
+  const all = [...groups.values()].filter((g) => g.watched >= 1800);
+  const tiles = () => all.sort(state.embedSort === "new" ? (a, b) => b.first - a.first : (a, b) => b.watched - a.watched).slice(0, 30)
+    .map(({ rec, platform, name, first, watched }) => rec
+      ? kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched })
+      : kickTile({ href: `./?view=clock&at=${first}`, name, title: "", when: first, watched,
+        label: PLATFORM_NAME[platform] || platform.toUpperCase(), note: "Can't be played here: opens the 24 h view at that moment" }));
+  if (!all.length) return;
+  // Order: longest watched, or newest first (remembered).
+  const sorts = document.createElement("span");
+  sorts.className = "sorts";
+  for (const [k, label, title] of [["watched", "MOST WATCHED", "Longest watched first"], ["new", "NEWEST", "Newest first"]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.title = title; b.dataset.sort = k;
+    b.setAttribute("aria-pressed", state.embedSort === k);
+    b.onclick = () => {
+      if (state.embedSort === k) return;
+      state.embedSort = k; savePrefs();
+      sorts.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.sort === k));
+      s.row.replaceChildren(...tiles()); s.row.scrollLeft = 0; s.ends();
+    };
+    sorts.append(b);
+  }
+  const s = shelf("watched", "TOP EMBEDS · LAST 30 DAYS", tiles(), sorts);
 }
 
 // Boring mode for one of CHANNELS: its Kick recordings, newest first, each with destiny.gg chat.
