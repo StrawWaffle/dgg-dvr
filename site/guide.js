@@ -687,6 +687,9 @@ function shelfFocus(row, cx) {
   state.sel = -1;
   tiles[i].focus({ preventScroll: true });
   tiles[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+  // Keep the shelf's heading in sight too; the first shelf takes the page back to the top.
+  if (row === shelves()[0]) scrollTo({ top: 0 });
+  else row.previousElementSibling?.scrollIntoView({ block: "nearest" });
 }
 function shelfKey(e, row) {
   const tiles = [...row.querySelectorAll("a.tile")];
