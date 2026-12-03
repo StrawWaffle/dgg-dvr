@@ -40,8 +40,12 @@ const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zoneName = (tz) => tz || browserZone();
 const zoneFormats = new Map();
 // Calendar parts of a unix time in a zone: { y, m, d, h, mi, s, dow }.
+// Both are slow-ish (Intl formatting) and the overview asks for thousands, so answers are kept.
+const zoneMemo = new Map();
 function zoneParts(unix, tz) {
-  const zone = zoneName(tz);
+  const zone = zoneName(tz), key = zone + unix;
+  if (zoneMemo.has(key)) return { ...zoneMemo.get(key) };
+  if (zoneMemo.size > 50000) zoneMemo.clear();
   if (!zoneFormats.has(zone)) {
     zoneFormats.set(zone, new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }));
   }
@@ -49,16 +53,19 @@ function zoneParts(unix, tz) {
   for (const { type, value } of zoneFormats.get(zone).formatToParts(new Date(unix * 1000))) p[type] = +value;
   const parts = { y: p.year, m: p.month, d: p.day, h: p.hour % 24, mi: p.minute, s: p.second };
   parts.dow = new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay();
-  return parts;
+  zoneMemo.set(key, parts);
+  return { ...parts };
 }
 // Unix time of a wall-clock moment (y, m 1-12, d, h, mi, s) in a zone; DST-safe.
 function zoneTime(y, m, d, h = 0, mi = 0, s = 0, tz) {
-  const want = Date.UTC(y, m - 1, d, h, mi, s) / 1000;
+  const want = Date.UTC(y, m - 1, d, h, mi, s) / 1000, key = `t${zoneName(tz)}${want}`;
+  if (zoneMemo.has(key)) return zoneMemo.get(key);
   let guess = want;
   for (let i = 0; i < 2; i++) {
     const p = zoneParts(guess, tz);
     guess += want - Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) / 1000;
   }
+  zoneMemo.set(key, guess);
   return guess;
 }
 // Zones for a picker: common ones first, then every zone the browser knows.

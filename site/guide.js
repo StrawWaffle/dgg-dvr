@@ -29,17 +29,19 @@ const watchUrl = (id, t) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t
 const cleanTitle = (t) => t.replace(/^\d{4}[- ]\d\d[- ]\d\d\s+(destiny\s+)?/i, "") || t;
 
 // A stream as segments [start, end) in seconds of video, each with its kind and text.
+// Worked out once per stream: with every year listed that is 30,000+ segments.
 function segments(v) {
-  if (!v.chapters.length) return [{ a: 0, e: v.duration, kind: -1, text: cleanTitle(v.title) }];
-  return v.chapters.map(([t, label], i) => ({
+  if (v._segs) return v._segs;
+  if (!v.chapters.length) return (v._segs = [{ a: 0, e: v.duration, kind: -1, text: cleanTitle(v.title) }]);
+  return (v._segs = v.chapters.map(([t, label], i) => ({
     a: t, e: i + 1 < v.chapters.length ? v.chapters[i + 1][0] : v.duration,
-    kind: kindOf(label), text: label,
-  })).filter((s) => s.e > s.a);
+    kind: kindOf(label), text: label, low: label.toLowerCase(),
+  })).filter((s) => s.e > s.a));
 }
 
 function matches(s, v) {
   if (state.kind !== null && s.kind !== state.kind) return false;
-  if (state.query && !s.text.toLowerCase().includes(state.query) && !v.title.toLowerCase().includes(state.query)) return false;
+  if (state.query && !(s.low ?? s.text.toLowerCase()).includes(state.query) && !(v._low ??= v.title.toLowerCase()).includes(state.query)) return false;
   return true;
 }
 
@@ -67,15 +69,24 @@ function clockRows() {
   // Days in the chosen zone, newest first; each runs from its local midnight to the next (23 or 25 h across DST).
   const top = zoneParts(newest, state.tz), bottom = zoneParts(oldest, state.tz);
   const firstDay = Date.UTC(bottom.y, bottom.m - 1, bottom.d);
-  const streams = state.vods.map((v) => [v.start, v.start + v.duration, v]);
+  const streams = state.vods.map((v) => [v.start, v.start + v.duration, v]); // newest start first
+  const longest = Math.max(...state.vods.map((v) => v.duration));
+  let from = 0; // first stream that started before this day ends (days go newest first too)
+  const embeds = [...state.embeds].sort((a, b) => b[0] - a[0]);
+  const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
+  let embedFrom = 0;
+  let d1 = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
-    const d0 = zoneTime(y, m, dd, 0, 0, 0, state.tz);
-    const next = new Date(day + 86400000);
-    const d1 = zoneTime(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, 0, state.tz);
+    // Usually exactly a day before the next midnight; ask the slow way only across a DST change.
+    let d0 = d1 === null ? null : d1 - 86400;
+    if (d0 === null || (({ h, mi }) => h || mi)(zoneParts(d0, state.tz))) d0 = zoneTime(y, m, dd, 0, 0, 0, state.tz);
+    if (d1 === null) { const next = new Date(day + 86400000); d1 = zoneTime(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, 0, state.tz); }
     const blocks = [], vods = [], marks = [], cover = [];
-    for (const [s0, s1, v] of streams) {
-      if (s1 <= d0 || s0 >= d1) continue;
+    while (from < streams.length && streams[from][0] >= d1) from++;
+    for (let j = from; j < streams.length && streams[j][0] > d0 - longest; j++) {
+      const [s0, s1, v] = streams[j];
+      if (s1 <= d0) continue;
       vods.push(v); cover.push([s0, s1]);
       for (const s of segments(v)) {
         const a = Math.max(s0 + s.a, d0), e = Math.min(s0 + s.e, d1);
@@ -85,8 +96,10 @@ function clockRows() {
       if (p && s0 + p.t >= d0 && s0 + p.t < d1) marks.push((s0 + p.t - d0) / (d1 - d0) * span);
     }
     if (state.showEmbeds) {
-      for (const [a0, e0, platform, name] of state.embeds) {
-        if (e0 <= d0 || a0 >= d1) continue;
+      while (embedFrom < embeds.length && embeds[embedFrom][0] >= d1) embedFrom++;
+      for (let j = embedFrom; j < embeds.length && embeds[j][0] > d0 - longestEmbed; j++) {
+        const [a0, e0, platform, name] = embeds[j];
+        if (e0 <= d0) continue;
         // Only the parts no stream covers.
         let pieces = [[Math.max(a0, d0), Math.min(e0, d1)]];
         for (const [c0, c1] of cover) pieces = pieces.flatMap(([a, e]) => [[a, Math.min(e, c0)], [Math.max(a, c1), e]]).filter(([a, e]) => e - a >= 300);
@@ -98,7 +111,7 @@ function clockRows() {
       month: y * 12 + m - 1, y, m, label: dayLabel({ dow, m, d: dd }),
       weekend: dow === 0 || dow === 6, span, vods, blocks, marks,
       now: Date.now() / 1000 >= d0 && Date.now() / 1000 < d1 ? (Date.now() / 1000 - d0) / (d1 - d0) * span : null,
-    });
+    });  d1 = d0;
   }
   return { rows, span, ticks: Array.from({ length: 9 }, (_, i) => [i * 10800, `${pad(i * 3 % 24)}:00`]) };
 }
@@ -110,14 +123,18 @@ function renderGuide() {
   state.rows = rows;
   $("ticks").innerHTML = ticks.map(([t, l]) => `<span style="left:${t / span * 100}%">${l}</span>`).join("");
   guide.style.setProperty("--tick", `calc(100% / ${ticks.length - 1})`);
-  const frag = document.createDocumentFragment();
-  let month = null, shown = 0;
-  rows.forEach((r, i) => {
+  const filtering = state.query || state.kind !== null;
+  let shown = 0;
+  for (const r of rows) {
+    r.any = r.blocks.some((b) => !b.emb && matches(b, b.v));
+    if (r.any || (!filtering && r.vods.length)) shown += r.vods.length;
+  }
+  let month = null;
+  startDrawing(rows.length, (i, out) => {
+    const r = rows[i];
     if (r.month !== month) {
       month = r.month;
-      const h = document.createElement("div");
-      h.className = "month"; h.textContent = `${MONTH[r.m - 1]} ${r.y}`;
-      frag.append(h);
+      out.append(monthHead(r.m, r.y));
     }
     const row = document.createElement("div");
     row.className = "row"; row.dataset.i = i;
@@ -129,7 +146,6 @@ function renderGuide() {
     if (r.sub) { const t = document.createElement("span"); t.className = "t"; t.textContent = r.sub; who.append(t); }
     const track = document.createElement("div");
     track.className = "track";
-    let any = false;
     for (const b of r.blocks) {
       const el = document.createElement(b.emb ? "span" : "a");
       el.className = "blk" + (b.emb ? " emb" : b.kind < 0 ? " plain" : "");
@@ -137,12 +153,11 @@ function renderGuide() {
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
         el.dataset.p = PLATFORM[b.platform] || b.platform;
-        if (state.query || state.kind !== null) el.classList.add("dim");
+        if (filtering) el.classList.add("dim");
       } else {
         el.style.background = b.kind >= 0 ? KINDS[b.kind][1] : "";
         el.href = watchUrl(b.v.id, b.at);
-        const hit = matches(b, b.v);
-        if (!hit) el.classList.add("dim"); else any = true;
+        if (!matches(b, b.v)) el.classList.add("dim");
       }
       if (b.w / span > 0.045) el.append(b.text.replace(/^[^:]{1,30}:\s*/, ""));
       el._b = b;
@@ -150,39 +165,34 @@ function renderGuide() {
     }
     for (const m of r.marks) { const k = document.createElement("span"); k.className = "mark"; k.style.left = (m / span * 100) + "%"; track.append(k); }
     if (r.now !== null && r.now !== undefined) { const k = document.createElement("span"); k.className = "nowline"; k.style.left = (r.now / span * 100) + "%"; track.append(k); }
-    if ((state.query || state.kind !== null) && !any) row.classList.add("off");
+    if (filtering && !r.any) row.classList.add("off");
     if (i === state.sel) row.classList.add("sel");
-    if (any || (!state.query && state.kind === null && r.vods.length)) shown += r.vods.length;
     row.append(who, track);
-    frag.append(row);
-  });
-  guide.textContent = "";
-  if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "No streams yet."; frag.append(p); }
-  guide.append(frag);
+    out.append(row);
+  }, rows.length ? null : "No streams yet.", (i) => rows[i].y);
   return shown;
 }
 
 // Boring mode: a grid of thumbnails by month. Search and the legend narrow it to the
 // streams with a matching segment, and each tile then opens at that segment.
 function renderList() {
-  state.rows = [];
   const filtering = state.query || state.kind !== null;
-  const frag = document.createDocumentFragment();
-  let month = null, grid = null;
+  const items = [];
   for (const v of state.vods) {
-    const segs = segments(v);
-    const hit = filtering ? segs.find((s) => matches(s, v)) : null;
-    if (filtering && !hit) continue;
+    const hit = filtering ? segments(v).find((s) => matches(s, v)) : null;
+    if (!filtering || hit) items.push({ v, hit });
+  }
+  state.rows = items.map(({ v }) => ({ vods: [v] }));
+  let month = null, grid = null;
+  startDrawing(items.length, (i, out) => {
+    const { v, hit } = items[i], segs = segments(v);
     const p = zoneParts(v.start, state.tz);
-    if (p.y * 12 + p.m !== month) {
+    if (p.y * 12 + p.m !== month || !grid) {
       month = p.y * 12 + p.m;
-      const h = document.createElement("div");
-      h.className = "month"; h.textContent = `${MONTH[p.m - 1]} ${p.y}`;
       grid = document.createElement("div"); grid.className = "tiles";
-      frag.append(h, grid);
+      out.append(monthHead(p.m, p.y), grid);
     }
-    const i = state.rows.length, pos = state.positions[v.id];
-    state.rows.push({ vods: [v] });
+    const pos = state.positions[v.id];
     const a = document.createElement("a");
     a.className = "tile" + (i === state.sel ? " sel" : ""); a.dataset.i = i;
     a.href = watchUrl(v.id, hit ? hit.a : pos ? pos.t : 0);
@@ -199,12 +209,69 @@ function renderList() {
       a.append(h);
     }
     grid.append(a);
+  }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i].v.start, state.tz).y);
+  return items.length;
+}
+
+// ---------- drawing a little at a time ----------
+// Every year at once is tens of thousands of elements, so only what is near the screen is
+// drawn: the newest months first, more as the page scrolls towards the end.
+const AHEAD = 2500; // px below the window to have ready
+const draw = { n: 0, done: 0, item: null, end: document.createElement("div") };
+draw.end.className = "draw-end";
+function monthHead(m, y) {
+  const h = document.createElement("div");
+  h.className = "month"; h.dataset.ym = `${y}-${pad(m)}`; h.textContent = `${MONTH[m - 1]} ${y}`;
+  return h;
+}
+function startDrawing(n, item, empty, yearOf) {
+  Object.assign(draw, { n, done: 0, item });
+  // Year links: where each year's first item is (rows run newest first).
+  const first = new Map();
+  for (let i = 0; i < n; i++) { const y = yearOf(i); if (!first.has(y)) first.set(y, i); }
+  const years = $("years");
+  years.textContent = "";
+  if (first.size > 1) {
+    years.append("JUMP TO");
+    for (const [y, i] of first) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = y; b.title = `Scroll to ${y}`;
+      b.onclick = () => {
+        fill(i + 60); // and a screenful past it, so the year can scroll to the top
+        guide.querySelector(`[data-i="${i}"]`)?.closest(".tiles, #guide > .row")?.previousElementSibling?.scrollIntoView();
+        markYear();
+      };
+      years.append(b);
+    }
   }
   guide.textContent = "";
-  if (!state.rows.length) { const e = document.createElement("p"); e.className = "empty"; e.textContent = filtering ? "No streams match." : "No streams yet."; frag.append(e); }
-  guide.append(frag);
-  return state.rows.length;
+  if (empty) { const p = document.createElement("p"); p.className = "empty"; p.textContent = empty; guide.append(p); }
+  guide.append(draw.end);
+  fill();
+  markYear();
 }
+// Draws items up to index `upto` (or until the end marker is AHEAD px below the window).
+function fill(upto = -1) {
+  const t0 = performance.now();
+  while (draw.done < draw.n && (draw.done <= upto || draw.end.getBoundingClientRect().top < innerHeight + AHEAD * pageZoom())) {
+    const frag = document.createDocumentFragment();
+    const stop = Math.min(draw.n, draw.done + 24);
+    for (; draw.done < stop; draw.done++) draw.item(draw.done, frag);
+    draw.end.before(frag);
+    if (upto < 0 && performance.now() - t0 > 40) { requestAnimationFrame(() => fill()); break; } // keep scrolling smooth
+  }
+}
+// The year being looked at, lit in the year links.
+function markYear() {
+  const top = Math.max(0, $("legend").getBoundingClientRect().bottom) + 60 * pageZoom();
+  let ym = null;
+  for (const h of guide.querySelectorAll(".month")) { if (h.getBoundingClientRect().top > top) break; ym = h.dataset.ym; }
+  ym ??= guide.querySelector(".month")?.dataset.ym;
+  for (const b of $("years").querySelectorAll("button")) b.setAttribute("aria-current", !!ym && ym.startsWith(b.textContent + "-"));
+}
+let fillQueued = false;
+addEventListener("scroll", () => { if (!fillQueued) { fillQueued = true; requestAnimationFrame(() => { fillQueued = false; fill(); markYear(); }); } }, { passive: true });
+addEventListener("resize", () => fill());
 
 function render() {
   document.body.dataset.view = state.view;
@@ -265,6 +332,7 @@ function select(i) {
   const rows = state.rows;
   if (!rows.length) return;
   state.sel = Math.max(0, Math.min(rows.length - 1, i));
+  fill(state.sel);
   guide.querySelectorAll(".sel").forEach((r) => r.classList.remove("sel"));
   const row = guide.querySelector(`[data-i="${state.sel}"]`);
   if (row) { row.classList.add("sel"); row.scrollIntoView({ block: "nearest" }); }
@@ -314,8 +382,12 @@ KINDS.forEach(([name, color], i) => {
   b.onclick = () => { state.kind = state.kind === i ? null : i; render(); };
   $("legend").append(b);
 });
-$("legend").insertAdjacentHTML("beforeend", `<span class="note" id="legend-note"></span>`);
-new ResizeObserver(() => document.body.style.setProperty("--bar-h", $("bar").offsetHeight + "px")).observe($("bar"));
+$("legend").insertAdjacentHTML("beforeend", `<span class="note" id="legend-note"></span><span id="years"></span>`);
+const stuck = new ResizeObserver(() => {
+  document.body.style.setProperty("--bar-h", $("bar").offsetHeight + "px");
+  document.body.style.setProperty("--legend-h", $("legend").offsetHeight + "px");
+});
+stuck.observe($("bar")); stuck.observe($("legend"));
 
 (async () => {
   try { state.positions = JSON.parse(localStorage.getItem("dvr:positions") || "{}"); } catch { state.positions = {}; }

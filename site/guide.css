@@ -1,5 +1,5 @@
 /* The guide: every day (or stream) one row, its segments laid out along it. Colours and fonts from style.css. */
-body.guide-page { display: block; min-height: 100%; --label: 132px; --row: 19px; }
+body.guide-page { display: block; height: auto; min-height: 100%; /* auto: the sticky bar, legend and ruler need a body as tall as the page */ --label: 132px; --row: 19px; }
 .guide-page #bar { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; }
 
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; }
@@ -23,7 +23,7 @@ body.guide-page { display: block; min-height: 100%; --label: 132px; --row: 19px;
 }
 #count { color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; margin-left: auto; white-space: nowrap; }
 
-#legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 6px; }
+#legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 6px; position: sticky; top: var(--bar-h, 41px); z-index: 2; background: var(--bg); }
 #legend button {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px;
   background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
@@ -33,9 +33,12 @@ body.guide-page { display: block; min-height: 100%; --label: 132px; --row: 19px;
 #legend button:hover { color: var(--text); border-color: var(--line-strong); }
 #legend button[aria-pressed="true"] { color: var(--text); border-color: var(--vfd-dim); }
 #legend .note { color: var(--vfd-dim); font-size: 12px; align-self: center; margin-left: 4px; }
+#years { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--vfd-dim); font-size: 12px; }
+#years:empty { display: none; }
+#years button[aria-current="true"] { color: var(--vfd); border-color: var(--vfd-dim); }
 
 #ruler {
-  position: sticky; top: var(--bar-h, 41px); z-index: 2; display: grid; grid-template-columns: var(--label) 1fr;
+  position: sticky; top: calc(var(--bar-h, 41px) + var(--legend-h, 36px)); z-index: 2; display: grid; grid-template-columns: var(--label) 1fr;
   padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 11px;
 }
 #ticks { position: relative; height: 16px; }
@@ -45,6 +48,7 @@ body.guide-page { display: block; min-height: 100%; --label: 132px; --row: 19px;
 
 #guide { display: block; padding: 0 12px 16px; outline: none; }
 .month { color: var(--vfd); font: 20px/1 var(--display); letter-spacing: .04em; padding: 10px 0 4px; border-bottom: 1px solid var(--line); }
+.month { scroll-margin-top: calc(var(--bar-h, 41px) + var(--legend-h, 36px) + 18px); } /* clear the sticky bar and ruler when jumped to */
 .row { display: grid; grid-template-columns: var(--label) 1fr; height: var(--row); border-bottom: 1px solid var(--line); }
 .row.sel { box-shadow: inset 0 0 0 1px var(--vfd); position: relative; z-index: 1; }
 /* The row under the pointer: the whole day (or stream) lights up. */
@@ -113,4 +117,8 @@ body[data-view="list"] .month { margin-bottom: 10px; }
   .blk { font-size: 10px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 10px; }
   .tile .len { font-size: 15px; }
+  /* Too little height to pin the wrapped bar and legend: they scroll, only the ruler stays. */
+  .guide-page #bar, #legend { position: static; }
+  #ruler { top: 0; }
+  .month { scroll-margin-top: 18px; }
 }
