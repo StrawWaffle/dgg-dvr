@@ -111,7 +111,21 @@ body[data-view="list"] .month { margin-bottom: 10px; }
 .tile.sel .th { outline: 2px solid var(--vfd); outline-offset: -1px; }
 .tile .rough { color: var(--amber); cursor: help; }
 /* Continue watching: one row, however many fit across. */
-.tiles.continue { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding-bottom: 0; margin-bottom: 8px; }
+.tiles.continue {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--tile-w, 230px);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  padding-bottom: 8px; margin-bottom: 8px;
+}
+.tiles.continue > * { scroll-snap-align: start; }
+.month.shelf { display: flex; align-items: center; }
+.month.shelf .nav { margin-left: auto; display: inline-flex; gap: 4px; }
+.month.shelf .nav button {
+  all: unset; width: 26px; height: 22px; text-align: center; font: 18px/22px var(--mono); color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: 3px; cursor: pointer;
+}
+.month.shelf .nav button:hover:not(:disabled) { color: var(--vfd); border-color: var(--vfd); }
+.month.shelf .nav button:disabled { opacity: .3; cursor: default; }
+.month.shelf .nav[hidden] { display: none; }
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
 /* Shelves above the months (continue watching, chat watched): the heading folds them away. */

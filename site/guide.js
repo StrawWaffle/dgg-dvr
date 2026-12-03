@@ -243,8 +243,16 @@ function renderList() {
   }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i].v.start, state.tz).y, () => true,
   (i) => watchUrl(items[i].v.id, items[i].hit ? items[i].hit.a : 0));
   if (!filtering) { chatWatchedRow(); continueRow(); } // each goes on top: continue watching first
+  tileWidth();
   return items.length;
 }
+
+// The shelves' tiles take the width of the month grid's (which stretches to fill its columns).
+function tileWidth() {
+  const t = guide.querySelector(".tiles:not(.continue) > .tile");
+  if (t) guide.style.setProperty("--tile-w", t.getBoundingClientRect().width / pageZoom() + "px");
+}
+addEventListener("resize", () => { if (state.view === "list") tileWidth(); });
 
 // "~": the start is only the rough one from chat's !live replies, so chat may need syncing.
 const ROUGH = "Rough start time: chat may need syncing (FIND in the player)";
@@ -282,9 +290,27 @@ function kickTile({ href, name, title, when, exp, prog, watched }) {
   return a;
 }
 
-// A row of tiles above the months, with a heading that folds it away (remembered).
+// A row of tiles above the months that scrolls sideways (‹ › or a trackpad), with a heading that
+// folds it away (remembered). Its tiles are as wide as the month grid's.
 function shelf(key, title, tiles) {
   const h = document.createElement("div"), b = document.createElement("button"), row = document.createElement("div");
+  const nav = document.createElement("span");
+  nav.className = "nav";
+  for (const [d, label] of [[-1, "‹"], [1, "›"]]) {
+    const n = document.createElement("button");
+    n.type = "button"; n.textContent = label; n.dataset.d = d;
+    n.setAttribute("aria-label", d < 0 ? "Scroll back" : "Scroll on");
+    n.onclick = () => row.scrollBy({ left: d * row.clientWidth * 0.9, behavior: "smooth" });
+    nav.append(n);
+  }
+  const ends = () => {
+    const [back, on] = nav.children;
+    back.disabled = row.scrollLeft <= 2;
+    on.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+    nav.hidden = back.disabled && on.disabled;
+  };
+  row.addEventListener("scroll", ends, { passive: true });
+  new ResizeObserver(ends).observe(row);
   h.className = "month shelf"; row.className = "tiles continue";
   b.type = "button"; b.setAttribute("aria-controls", (row.id = `shelf-${key}`));
   const show = () => {
@@ -294,7 +320,7 @@ function shelf(key, title, tiles) {
     row.hidden = folded;
   };
   b.onclick = () => { state.collapsed[key] = !state.collapsed[key]; savePrefs(); show(); };
-  row.append(...tiles); h.append(b); show();
+  row.append(...tiles); h.append(b, nav); show();
   guide.prepend(h, row);
   return { h, row, show };
 }
@@ -325,7 +351,7 @@ function continueRow() {
         when: (r.start || 0) + p.t, exp: r.exp, prog: len ? p.t / len * 100 : 0 }) });
     }
   }
-  items.sort((a, b) => b.at - a.at).splice(12);
+  items.sort((a, b) => b.at - a.at).splice(30);
   if (!items.length) return;
   const tiles = items.map(({ id, label, el }) => {
     const wrap = document.createElement("div");
@@ -359,7 +385,7 @@ function chatWatchedRow() {
     r.first = Math.min(r.first, Math.max(e[0], rec.start));
     recs.set(rec.src, r);
   }
-  const top = [...recs.values()].filter((r) => r.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 12);
+  const top = [...recs.values()].filter((r) => r.watched >= 1800).sort((a, b) => b.watched - a.watched).slice(0, 30);
   const tiles = top.map(({ rec, name, first, watched }) => kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched }));
   if (tiles.length) shelf("watched", "MOST WATCHED ON KICK", tiles);
 }
@@ -553,6 +579,24 @@ function moveRow(d) {
   const bl = blocksOf(state.sel);
   if (was && bl.length) pick(nearest(bl, was.x + was.w / 2));
 }
+// Boring mode: ↑↓ go to the tile above or below on screen (months break the grid, so by position).
+function moveTile(d) {
+  if (state.sel < 0) { select(0); return; }
+  fill(state.sel + 40);
+  const cur = guide.querySelector(`.tile[data-i="${state.sel}"]`);
+  if (!cur) { select(state.sel + d); return; }
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2;
+  let best = null, top = null, dx = Infinity;
+  for (const t of guide.querySelectorAll(".tile[data-i]")) {
+    const q = t.getBoundingClientRect();
+    if (d > 0 ? q.top <= r.top + 5 : q.top >= r.top - 5) continue; // not in a row past this one
+    const closer = top === null || (d > 0 ? q.top < top - 5 : q.top > top + 5);
+    if (!closer && Math.abs(q.top - top) > 5) continue; // a row further away
+    const x = Math.abs(q.left + q.width / 2 - cx);
+    if (closer || x < dx) { best = t; top = q.top; dx = x; }
+  }
+  if (best) select(+best.dataset.i);
+}
 function openBlock(el) {
   const b = el._b;
   if (b.emb) { if (b.rec) location.href = kickUrl(b.rec, b.text, b.abs); }
@@ -561,8 +605,8 @@ function openBlock(el) {
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
   const grid = state.view !== "list";
-  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); grid ? moveRow(1) : select(state.sel + 1); }
-  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); grid ? moveRow(-1) : select(state.sel - 1); }
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); grid ? moveRow(1) : moveTile(1); }
+  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); grid ? moveRow(-1) : moveTile(-1); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     e.preventDefault();
     const d = e.key === "ArrowRight" ? 1 : -1;
