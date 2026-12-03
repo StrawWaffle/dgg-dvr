@@ -6,7 +6,7 @@
   --line-strong: #43484e;
   --hover-line: #5c626a;
   --text: #edeef0;
-  --muted: #777b84;
+  --muted: #7e828b; /* 4.5:1 or more on every background here (WCAG AA) */
   --glass: #060908;
   --vfd: #6ef2c9;
   --vfd-dim: #3f8f78;
