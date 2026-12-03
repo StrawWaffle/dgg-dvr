@@ -337,9 +337,12 @@ $("strip").addEventListener("mouseleave", () => ($("tip").hidden = true));
 function shareUrl(t, msg) {
   const u = new URL(location.href);
   u.search = "";
-  u.searchParams.set("v", state.vod.id);
+  if (state.vod.kick) { // a Kick recording travels as its playlist, go-live time and title
+    u.searchParams.set("kick", state.vod.kick);
+    if (state.vod.title) u.searchParams.set("title", state.vod.title);
+  } else u.searchParams.set("v", state.vod.id);
   u.searchParams.set("t", linkTime(t));
-  if (state.vod.custom && state.vod.start) u.searchParams.set("start", state.vod.start); // so shared links keep a typed start time
+  if (state.vod.custom && state.vod.start && state.vod.startFrom !== "kick-path") u.searchParams.set("start", state.vod.start); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
 }
@@ -355,7 +358,8 @@ function status() {
   if (!state.vod || flashing) return;
   const el = $("status");
   if (state.vod.custom) {
-    el.textContent = state.vod.start ? `STARTED ${stamp(state.vod.start)} · ${state.vod.startFrom === "youtube" ? "FROM YOUTUBE" : "SET BY HAND"}` : "WAITING FOR A START TIME";
+    const from = { youtube: "FROM YOUTUBE", kick: "FROM KICK", "kick-path": "FROM THE KICK LINK, TO THE MINUTE · SYNC WITH FIND" }[state.vod.startFrom] || "SET BY HAND";
+    el.textContent = state.vod.start ? `STARTED ${stamp(state.vod.start)} · ${from}` : "WAITING FOR A START TIME";
     const b = document.createElement("button");
     b.type = "button"; b.className = "change"; b.textContent = state.vod.start ? "CHANGE" : "SET";
     b.onclick = askStart;
@@ -508,9 +512,16 @@ function beginChat(t) {
   status();
 }
 
-function open(id, t, msg, start) {
+function open(id, t, msg, start, kick) {
+  // A Kick recording plays in its own <video> (kick.js); leaving it for a YouTube tape reloads the page.
+  if (state.player && state.player.isKick && !kick) { location.href = `watch.html?v=${encodeURIComponent(id)}${t ? "&t=" + linkTime(t) : ""}`; return; }
   let vod = state.vods.find((v) => v.id === id);
-  if (!vod) {
+  if (kick) {
+    vod = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
+      startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual" };
+    const o = document.createElement("option");
+    o.value = id; o.textContent = `Kick: ${vod.title}`; $("vod").prepend(o);
+  } else if (!vod) {
     // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
     vod = { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual" };
     if (!$("vod").querySelector(`option[value="${id}"]`)) {
@@ -526,17 +537,19 @@ function open(id, t, msg, start) {
   resetHeat();
   history.replaceState(null, "", shareUrl(t || 0, msg));
   const ready = () => { state.ready = true; if (vod.custom) fillPasted(t); };
-  if (state.player && state.ready) { state.player.loadVideoById({ videoId: id, startSeconds: t || 0 }); if (vod.custom) fillPasted(t); }
-  else state.player = new YT.Player("player", {
-    videoId: id,
-    playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 },
-    events: {
-      onReady: ready,
-      onStateChange: (e) => onPlayerState(e.data),
-      onPlaybackRateChange: (e) => rateChanged(e.data),
-      onError: (e) => { lines.textContent = ""; note(`YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`); },
+  const events = {
+    onReady: ready,
+    onStateChange: (e) => onPlayerState(e.data),
+    onPlaybackRateChange: (e) => rateChanged(e.data),
+    onError: (e) => {
+      lines.textContent = "";
+      note(vod.kick ? `This Kick video won't play here (${e.data}): Kick may have removed it or changed how its videos load.`
+        : `YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`);
     },
-  });
+  };
+  if (vod.kick) state.player = new KickPlayer("player", { src: vod.kick, start: t || 0, title: vod.title, author: "Kick", events });
+  else if (state.player && state.ready) { state.player.loadVideoById({ videoId: id, startSeconds: t || 0 }); if (vod.custom) fillPasted(t); }
+  else state.player = new YT.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
   if (vod.custom) { status(); return; }
   beginChat(t);
 }
@@ -549,7 +562,7 @@ function fillPasted(t) {
   const data = state.player.getVideoData ? state.player.getVideoData() : {};
   vod.duration = Math.floor(d); vod.title = data.title || vod.id; vod.author = data.author || "";
   const o = $("vod").querySelector(`option[value="${vod.id}"]`);
-  if (o) o.textContent = `Pasted: ${vod.title}`;
+  if (o) o.textContent = `${vod.kick ? "Kick" : "Pasted"}: ${vod.title}`;
   if (vod.start) { beginChat(t); return; }
   resetHeat();
   lookupStart(vod).then((start) => {
@@ -618,7 +631,9 @@ window.onYouTubeIframeAPIReady = async () => {
   const q = new URLSearchParams(location.search);
   const msg = q.get("m");
   let t = parseTime(q.get("t"));
-  const id = q.get("v") || state.vods[0].id;
+  const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick") : null;
+  const kick = kickSrc && { src: kickSrc, title: (q.get("title") || "").slice(0, 200) };
+  const id = kick ? kickId(kickSrc) : q.get("v") || state.vods[0].id;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start") : null;
   if (t === null && msg) {
     state.vod = state.vods.find((v) => v.id === id) || (start && { start, fixes: [] });
@@ -626,6 +641,6 @@ window.onYouTubeIframeAPIReady = async () => {
     if (state.vod) t = Math.ceil(videoAt(+msg.split("-")[0]));
   }
   try { localStorage.removeItem("dvr:delay"); } catch { /* fine */ } // one offset for every stream, before Dec 2026
-  open(id, t || 0, msg, start);
+  open(id, t || 0, msg, start, kick);
   setInterval(tick, 250);
 };
