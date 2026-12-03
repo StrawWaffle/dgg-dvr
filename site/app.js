@@ -12,7 +12,7 @@ const state = {
   pieces: new Map(), // piece index -> [{ts, nick, flairs, text}] | Promise
   last: null, delay: 0, focus: null, minutes: [], loadGen: 0,
 };
-let emotes = new Map(), flairs = new Map(), emoteRe = null;
+let flairs = new Map(), emoteRe = null;
 
 // ---------- time helpers ----------
 const fmt = (s) => {
@@ -59,13 +59,89 @@ const videoAt = (ts) => { // inverse of wallAt, two rounds are plenty
 
 // ---------- data ----------
 async function loadStatic() {
-  const [vods, em, fl] = await Promise.all(["vods", "emotes", "flairs"].map((n) => fetch(`data/${n}.json`).then((r) => r.json())));
+  const get = (path) => fetch(path).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${path}: ${r.status}`))));
+  const [vods, index, names] = await Promise.all([get("data/vods.json"), get(HIST + "index.json"), get(HIST + "emote-names.json")]);
   state.vods = vods;
   state.kickRecs = await fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  for (const e of em) if (e.image && e.image[0]) emotes.set(e.prefix, e.image[0]);
-  const names = [...emotes.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  emoteRe = new RegExp(`^(${names.join("|")})(?::\\w+)*$`);
-  for (const f of fl) flairs.set(f.name, f);
+  readHistory(index, names);
+}
+
+// ---------- emotes and flairs as they were ----------
+// The archive's history of destiny.gg's emotes.css, flairs.css and flairs.json, every version
+// with the time it held, and when each word was an emote (scripts/emote_history.py mirrors it).
+// Chat shows the versions in force at the moment being watched, switching when the replay
+// crosses a change; a word is an emote only if it was one when the line was sent, so a removed
+// emote typed later is plain text, as chat showed it. Before the history starts: its first versions.
+const HIST = "data/emote-history/";
+const hist = { files: {}, names: new Map(), first: 0, flairFile: null, flairMaps: new Map(), since: Infinity, until: -Infinity };
+const unixOf = (iso) => (iso ? Date.parse(iso) / 1000 : Infinity);
+function readHistory(index, names) {
+  for (const [key, list] of Object.entries(index.files)) {
+    hist.files[key] = list.map((v) => ({ from: unixOf(v.from), file: v.file })).sort((a, b) => a.from - b.from);
+  }
+  hist.first = Infinity;
+  for (const [name, spans] of Object.entries(names)) {
+    const list = spans.map(([a, b]) => [unixOf(a), unixOf(b)]);
+    for (const [a] of list) hist.first = Math.min(hist.first, a);
+    hist.names.set(name, list);
+  }
+  const words = [...hist.names.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  emoteRe = new RegExp(`^(${words.join("|")})(?::\\w+)*$`);
+}
+function inForce(key, ts) { // the version that held at ts (the first one, before any)
+  const list = hist.files[key] || [];
+  let pick = list[0] || null;
+  for (const v of list) if (v.from <= ts) pick = v;
+  return pick;
+}
+// The emote a chat word shows at ts, or null: the name has to have been an emote then.
+function emoteAt(word, ts) {
+  const m = emoteRe && emoteRe.exec(word);
+  if (!m) return null;
+  const t = Math.max(ts, hist.first);
+  return hist.names.get(m[1]).some(([a, b]) => a <= t && t < b) ? m[1] : null;
+}
+// A new <link> loads beside the old one, which goes once it's in: no moment without emotes.
+function swapStyle(id, href) {
+  const old = $(id);
+  if (old.getAttribute("href") === href) return;
+  if (!old.getAttribute("href")) { old.setAttribute("href", href); return; }
+  const next = old.cloneNode();
+  next.removeAttribute("id");
+  next.onload = next.onerror = () => { old.remove(); next.id = id; };
+  next.setAttribute("href", href);
+  old.after(next);
+}
+async function loadFlairs(file) {
+  if (!hist.flairMaps.has(file)) {
+    const list = await fetch(HIST + file).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    const map = new Map();
+    for (const f of list) {
+      // Image links in the export are relative to its root; lost ones keep the CDN's address.
+      for (const im of f.image || []) if (im.url && !/^https?:/.test(im.url)) im.url = HIST + im.url;
+      map.set(f.name, f);
+    }
+    hist.flairMaps.set(file, map);
+  }
+  if (hist.flairFile !== file || flairs === hist.flairMaps.get(file)) return;
+  flairs = hist.flairMaps.get(file);
+  state.last = null; // the next tick draws the last two minutes again, with these flairs
+}
+// Called as the replay plays; does anything only when ts leaves the span the current versions share.
+function stylesAt(ts) {
+  if (ts >= hist.since && ts < hist.until) return;
+  const keys = ["emotes/emotes.css", "flairs/flairs.css", "flairs/flairs.json"];
+  const picked = keys.map((k) => inForce(k, ts));
+  hist.since = -Infinity; hist.until = Infinity;
+  for (const k of keys) {
+    for (const v of hist.files[k] || []) {
+      if (v.from <= ts) hist.since = Math.max(hist.since, v.from);
+      else { hist.until = Math.min(hist.until, v.from); break; }
+    }
+  }
+  if (picked[0]) swapStyle("emote-css", HIST + picked[0].file);
+  if (picked[1]) swapStyle("flair-css", HIST + picked[1].file);
+  if (picked[2] && picked[2].file !== hist.flairFile) { hist.flairFile = picked[2].file; loadFlairs(picked[2].file); }
 }
 
 function piece(i) {
@@ -127,15 +203,15 @@ function emoteEl(name) {
   d.setAttribute("role", "img"); d.setAttribute("aria-label", name);
   return d;
 }
-function renderText(text) {
+function renderText(text, ts) {
   const outer = document.createElement("span");
   outer.className = "text";
   let el = outer;
   if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
   for (const [i, word] of text.split(/(\s+)/).entries()) {
     if (i % 2) { el.append(word); continue; }
-    const em = emoteRe && emoteRe.exec(word);
-    if (em) el.append(emoteEl(em[1]));
+    const em = emoteAt(word, ts);
+    if (em) el.append(emoteEl(em));
     else if (/^https?:\/\/\S+$/i.test(word)) {
       const a = document.createElement("a");
       a.className = "externallink"; a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
@@ -177,14 +253,14 @@ function line(m) {
   if (color) user.style.color = color;
   const ctrl = document.createElement("span");
   ctrl.className = "ctrl"; ctrl.textContent = ": ";
-  li.append(features, user, ctrl, renderText(m.text));
+  li.append(features, user, ctrl, renderText(m.text, m.ts));
   if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
   return li;
 }
 
 // Combos: the same lone emote from several messages in a row folds into one line that counts up,
 // "N X HITS", then "C-C-C-COMBO" once a different message breaks it (as chat-gui does).
-const loneEmote = (text) => { const w = text.trim(); const em = !/\s/.test(w) && emoteRe && emoteRe.exec(w); return em ? em[1] : null; };
+const loneEmote = (m) => { const w = m.text.trim(); return /\s/.test(w) ? null : emoteAt(w, m.ts); };
 const comboGroup = (n) => (n >= 50 ? "x50" : n >= 30 ? "x30" : n >= 20 ? "x20" : n >= 10 ? "x10" : n >= 5 ? "x5" : "x2");
 let combo = null, lastLone = null;
 function drawCombo(c) {
@@ -206,7 +282,7 @@ function append(msgs, reset) {
   if (reset) { lines.textContent = ""; combo = null; lastLone = null; }
   const frag = document.createDocumentFragment();
   for (const m of msgs) {
-    const lone = loneEmote(m.text);
+    const lone = loneEmote(m);
     if (lone && combo && combo.emote === lone) { combo.count++; drawCombo(combo); continue; }
     if (lone && lastLone && lastLone.emote === lone) {
       combo = { emote: lone, li: lastLone.li, time: lastLone.li.querySelector("time"), count: 2, done: false };
@@ -244,6 +320,7 @@ async function tick() {
   const t = state.player.getCurrentTime() || 0;
   if (!state.vod.start || !state.vod.duration) { drawDisplay(t); return; } // a pasted video still waiting for its start time
   const now = wallAt(t);
+  stylesAt(now);
   const jumped = state.last === null || now < state.last - 1 || now > state.last + 60;
   const need = jumped ? [pieceOf(now - 120), pieceOf(now)] : [pieceOf(now)];
   const missing = need.filter((i) => i >= 0 && !loaded(i));

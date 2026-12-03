@@ -155,8 +155,6 @@ def main():
     site = ROOT / "site" / "data"
     site.mkdir(parents=True, exist_ok=True)
     (site / "vods.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf8")
-    for name in ("emotes", "flairs"):
-        (site / f"{name}.json").write_bytes(get(f"https://cdn.destiny.gg/{name}/{name}.json", cache=False))
     print(f"{len(out)} videos with a start time ({sum(1 for x in out if x['source'] == 'kick')} from Kick, "
           f"{sum(1 for x in out if x['source'] == 'chat')} from chat, {sum(1 for x in out if x['source'] == 'live')} from !live)")
     for x in out:

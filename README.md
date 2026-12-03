@@ -43,8 +43,15 @@ replays screen opens. `site/data/app.json` says which format they're in:
   On five Kick-timed streams it lands 3-8 s early (the overlay's delay), so the
   index adds 6 s (`OCR_LAG`). Frames where chat isn't on screen (games, AFK)
   give nothing. Results in `data/ocr_timing.json`.
-- `build_index.py [ids…]`: `site/data/vods.json` plus copies of destiny.gg's
-  `emotes.json` and `flairs.json` (their CORS only allows destiny.gg).
+- `build_index.py [ids…]`: `site/data/vods.json`.
+- `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
+  flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
+  it held, when each word was an emote, and every image) into
+  `site/data/emote-history/`, fetching only what's new (all but the two index
+  files are named by content). The replay shows each moment with the emotes
+  and flairs chat had then, switching when the replay crosses a change; a
+  removed emote typed later is plain text, as chat showed it. `ARCHIVE_URL` is
+  the archive's address; keep it out of the repo.
 
 `site/` is plain static files (no build step): GitHub Pages serves it as is. To try it
 locally any static server will do, e.g. `python -I -m http.server 8791 --bind 127.0.0.1`
