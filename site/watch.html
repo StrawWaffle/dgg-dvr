@@ -56,6 +56,7 @@
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"></button>
           <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
           <button type="button" id="full" title="Full screen with chat (f)"></button>
+          <button type="button" id="help-key" title="Keys and shortcuts (?)" aria-label="Keys and shortcuts">?</button>
         </span>
       </div>
     </div>
@@ -81,6 +82,38 @@
     <p class="when-tz" id="when-tz"></p>
     <div class="when-keys"><button type="button" id="when-cancel">CANCEL</button><button type="submit" id="when-ok">REPLAY CHAT</button></div>
   </form>
+</dialog>
+<dialog id="help" aria-labelledby="help-h">
+  <h2 id="help-h">KEYS</h2>
+  <div class="cols">
+    <dl>
+      <dt>Space · K</dt><dd>Play or pause</dd>
+      <dt>J · L</dt><dd>Back or forward 10 s</dd>
+      <dt>← · →</dt><dd>Back or forward 5 s</dd>
+      <dt>Shift + ← · →</dt><dd>Previous or next chapter</dd>
+      <dt>Shift + , · .</dt><dd>Slower or faster</dd>
+      <dt>F</dt><dd>Full screen with chat</dd>
+      <dt>M</dt><dd>Mute</dd>
+      <dt>C</dt><dd>Copy a link to this moment</dd>
+      <dt>[ · ]</dt><dd>Chat 1 s earlier or later</dd>
+      <dt>\</dt><dd>Chat back in sync</dd>
+      <dt>?</dt><dd>This list</dd>
+    </dl>
+    <dl>
+      <dt class="h">RIGHT CLICK</dt><dd></dd>
+      <dt>10 s keys</dt><dd>60 s instead</dd>
+      <dt>Speed</dt><dd>Slower</dd>
+      <dt>|◀ · ▶|</dt><dd>Previous or next stream</dd>
+      <dt>Chat − · +</dt><dd>5 s instead of 1</dd>
+      <dt>Copy</dt><dd>Link to the stream, no time</dd>
+      <dt>Sleep</dt><dd>Any number of minutes</dd>
+      <dt class="h">MOUSE</dt><dd></dd>
+      <dt>Activity strip</dt><dd>Jump there (snaps to a chapter start)</dd>
+      <dt>A name in chat</dt><dd>Highlight, hide or search them</dd>
+      <dt>Chat's left edge</dt><dd>Drag to resize</dd>
+    </dl>
+  </div>
+  <form method="dialog"><button>CLOSE</button></form>
 </dialog>
 <script src="config.js"></script>
 <script src="link.js"></script>

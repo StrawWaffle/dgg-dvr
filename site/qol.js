@@ -88,6 +88,17 @@ $("sleep-menu").onsubmit = (e) => {
 document.addEventListener("click", (e) => { if (!$("sleep-menu").hidden && !e.target.closest(".skip-wrap #sleep-menu")) $("sleep-menu").hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("sleep-menu").hidden = true; });
 
+// ---------- ? : every key and right-click in one list ----------
+const help = $("help");
+function showHelp() { if (!help.open) help.showModal(); }
+$("help-key").onclick = showHelp;
+help.addEventListener("click", (e) => { if (e.target === help) help.close(); }); // a click outside the box
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("select, input, textarea")) return;
+  e.preventDefault();
+  if (help.open) help.close(); else showHelp();
+});
+
 // ---------- chat options: timestamps, flairs, text size ----------
 // From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
 const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true]];

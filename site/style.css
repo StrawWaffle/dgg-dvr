@@ -125,6 +125,28 @@ main:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-
 /* Chat sync sits in the top bar, at the right. */
 #sync { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 
+#keys-row #help-key { font: 15px/1 var(--mono); color: var(--muted); }
+/* The ? list. */
+#help {
+  width: min(720px, calc(100vw / var(--z) - 32px)); padding: 16px 20px; color: var(--text);
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 6px; font: 13px/1.4 var(--mono);
+}
+#help::backdrop { background: rgb(0 0 0 / .6); }
+#help h2 { margin: 0 0 12px; color: var(--vfd); font: 22px/1 var(--display); letter-spacing: .06em; }
+#help .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+#help dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; align-content: start; }
+#help dt { color: var(--amber); white-space: nowrap; }
+#help dt.h { grid-column: 1 / -1; margin-top: 6px; color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+#help dt.h + dd { display: none; }
+#help dd { margin: 0; color: var(--text); }
+#help form { margin-top: 14px; text-align: right; }
+#help form button {
+  height: 28px; padding: 0 12px; background: var(--raised); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer; font: 12px var(--mono);
+}
+#help form button:hover { border-color: var(--hover-line); }
+@media (max-width: 640px) { #help .cols { grid-template-columns: 1fr; } }
+
 /* Credits under the deck. */
 #credits { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 2px 8px; }
 #credits h2 { margin: 0 0 4px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
