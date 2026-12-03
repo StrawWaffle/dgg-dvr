@@ -253,7 +253,7 @@ const panel = $("clip-panel"), key = $("clip-key");
 key.innerHTML = icon("scissors");
 function clipName() {
   const at = state.vod.start ? state.vod.start + clip.a : null;
-  const who = ((state.vod.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
+  const who = state.vod.viaKick ? "destiny" : ((state.vod.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
   if (!at) return `${who}-${hms(clip.a).replace(/:/g, "")}-clip.mp4`;
   const p = zoneParts(at, prefZone()), z = (n) => String(n).padStart(2, "0");
   return `${who}-${p.y}-${z(p.m)}-${z(p.d)}-${z(p.h)}${z(p.mi)}${z(p.s)}.mp4`;
@@ -304,11 +304,12 @@ async function make() {
   try {
     setStatus("READING THE PLAYLIST…");
     const all = await pieces(lv.url);
-    const part = all.filter((p) => p.start + p.dur > a && p.start < b);
+    const ka = state.player.inner(a), kb = state.player.inner(b); // in the recording's own time
+    const part = all.filter((p) => p.start + p.dur > ka && p.start < kb);
     if (!part.length) throw new Error("that part isn't in the recording");
     const file = await fetchPart(part, clip.busy.signal, (n, of) => setStatus(`DOWNLOADING ${n}/${of}`));
     setStatus(encode ? "ENCODING 0%" : "CUTTING…");
-    const r = await cut(file, a - part[0].start, b - part[0].start, encode, (p) => setStatus(`ENCODING ${Math.round(p * 100)}%`));
+    const r = await cut(file, ka - part[0].start, kb - part[0].start, encode, (p) => setStatus(`ENCODING ${Math.round(p * 100)}%`));
     if (clip.url) URL.revokeObjectURL(clip.url);
     clip.result = new Blob([r.bytes], { type: "video/mp4" });
     clip.url = URL.createObjectURL(clip.result);

@@ -441,6 +441,8 @@ body.resizing iframe { pointer-events: none; }
 /* Kick: the quality key and its menu. */
 .skip-wrap[hidden] { display: none; }
 #keys-row #quality { min-width: 64px; }
+#keys-row #source { min-width: 72px; }
+#keys-row #source.on { color: #53fc18; }
 #quality-menu {
   position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4; width: 160px; padding: 10px 12px;
   display: flex; flex-direction: column; gap: 4px;

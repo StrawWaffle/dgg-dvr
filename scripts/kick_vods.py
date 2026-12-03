@@ -2,7 +2,9 @@
 
     python -I scripts/kick_vods.py
 
-Also every recording of the channels in CHANNELS (listed in full on the overview).
+Also every recording of the channels in CHANNELS: anythingelse (listed in full on the overview) and
+Destiny's own (the player plays a stream from Kick's copy, rather than OmniBased's YouTube upload,
+while Kick keeps it).
 
 For every Kick embed in site/data/embeds.json from the last 30 days (top, 2nd and 3rd), the channel's
 video list (kick.com/<channel>/videos, one page per channel, newest ~30 recordings)
@@ -33,8 +35,9 @@ EMBEDS = ROOT / "site" / "data" / "embeds.json"
 OUT = ROOT / "site" / "data" / "kick-vods.json"
 KNOWN = ROOT / "data" / "cache" / "kick-vods.json"
 KEEP = 30 * 86400
-# Channels the overview lists in full (boring mode's channel switch), embedded or not.
-CHANNELS = ["anythingelse"]
+# Channels listed in full, embedded or not: anythingelse for the overview's channel switch, destiny
+# for the player's SOURCE key.
+CHANNELS = ["anythingelse", "destiny"]
 PACE = 3.0
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 _last = [0.0]

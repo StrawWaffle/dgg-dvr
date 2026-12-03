@@ -145,7 +145,7 @@ function applyChatOpts() {
 // Click or S copies the frame as a picture; right click saves it as a PNG named for the channel and moment.
 function shotName() {
   const t = state.player.getCurrentTime(), at = state.vod.start ? state.vod.start + t : null;
-  const who = ((state.vod.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
+  const who = state.vod.viaKick ? "destiny" : ((state.vod.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
   if (!at) return `${who}-${linkTime(t)}.png`;
   const p = zoneParts(at, prefZone());
   return `${who}-${p.y}-${pad2(p.m)}-${pad2(p.d)}-${pad2(p.h)}${pad2(p.mi)}${pad2(p.s)}.png`;

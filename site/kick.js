@@ -25,8 +25,12 @@ function loadHls() {
 }
 
 class KickPlayer {
-  constructor(elementId, { src, start = 0, title = "", author = "", events = {} }) {
+  // map: for one of Destiny's streams played from Kick's copy, the page keeps the YouTube upload's
+  // times (chapters, chat, links): { inner(t) → Kick time, outer(k) → upload time, duration }.
+  constructor(elementId, { src, start = 0, title = "", author = "", events = {}, map = null }) {
     this.isKick = true;
+    this.map = map;
+    start = map ? Math.max(0, map.inner(start)) : start;
     this.meta = { title, author };
     this.events = events;
     this.state = -1; // YouTube's numbers: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering
@@ -61,12 +65,13 @@ class KickPlayer {
       hls.attachMedia(v);
     }).catch((e) => failed(e.message));
   }
-  getCurrentTime() { return this.v.currentTime || 0; }
-  seekTo(s) { this.v.currentTime = Math.max(0, s); }
+  inner(t) { return this.map ? this.map.inner(t) : t; }
+  getCurrentTime() { const k = this.v.currentTime || 0; return this.map ? this.map.outer(k) : k; }
+  seekTo(s) { this.v.currentTime = Math.max(0, this.inner(s)); }
   playVideo() { this.v.play().catch(() => {}); }
   pauseVideo() { this.v.pause(); }
   getPlayerState() { return this.state; }
-  getDuration() { return Number.isFinite(this.v.duration) ? this.v.duration : 0; }
+  getDuration() { if (this.map) return this.map.duration; return Number.isFinite(this.v.duration) ? this.v.duration : 0; }
   getPlaybackRate() { return this.v.playbackRate; }
   setPlaybackRate(r) { this.v.playbackRate = r; }
   getAvailablePlaybackRates() { return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]; }
@@ -132,9 +137,10 @@ function kickQuality(player) {
 // ---------- expiry and the recently opened list ----------
 // Kick deletes a recording 30 days after it went live, unless the link says otherwise (&exp=).
 const KICK_KEEP = 30 * 86400;
+// Our own <video>: its frames can be copied, and its pieces cut into clips.
+function kickTools() { $("shot").hidden = false; $("clip-wrap").hidden = false; }
 function kickOpened(vod) {
-  $("shot").hidden = false; // our own <video>: its frames can be copied, and its pieces cut into clips
-  $("clip-wrap").hidden = false;
+  kickTools();
   if (!vod.expGiven) vod.exp = vod.start ? vod.start + KICK_KEEP : null;
   // For the overview's Continue watching: { id: { src, start, title, exp, at } }, newest 30, none expired.
   try {
@@ -145,6 +151,50 @@ function kickOpened(vod) {
     localStorage.setItem("dvr:kick-recent", JSON.stringify(Object.fromEntries(keep)));
   } catch { /* storage off: nothing to remember */ }
 }
+// ---------- Destiny's streams from Kick's copy ----------
+// Kick keeps Destiny's own recordings for 30 days (data/kick-vods.json, channel "destiny"). While it
+// does, a stream plays from Kick's copy, like any Kick recording here (screenshots, clips, quality,
+// up to 3×), but keeps the YouTube upload's times, chapters and chat: Kick's copy runs unbroken from
+// go-live, so a time in the upload is the same moment of the day there (with the upload's own
+// cuts, its fixes, taken into account). SOURCE switches between the two; remembered per browser.
+const SOURCE_KEY = "dvr:source";
+function sourcePref() { try { return localStorage.getItem(SOURCE_KEY) || "kick"; } catch { return "kick"; } }
+function destinyRecording(vod) {
+  if (!vod || vod.custom || vod.kick || !vod.start || !vod.duration || !state.kickRecs) return null;
+  const now = Date.now() / 1000, a = vod.start, e = vod.start + vod.duration;
+  let best = null, most = 0;
+  for (const r of state.kickRecs) {
+    if (r[0] !== "destiny" || !(r[3] > now)) continue;
+    const o = Math.min(e, r[2]) - Math.max(a, r[1]);
+    if (o > most) { most = o; best = r; }
+  }
+  return best && most >= vod.duration / 2 ? { start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5] } : null;
+}
+function kickMap(vod, rec) {
+  return {
+    inner: (t) => vod.start + t + fixAt(t) - rec.start,
+    outer: (k) => { const w = rec.start + k; let t = w - vod.start; t = w - vod.start - fixAt(t); return w - vod.start - fixAt(t); },
+    duration: vod.duration,
+  };
+}
+// The SOURCE key: shown on streams Kick still has; a click switches and reloads at the same moment.
+function sourceKey(rec, onKick) {
+  const b = $("source");
+  b.hidden = !rec;
+  if (!rec) return;
+  const until = kickExpiry({ exp: rec.expires }).toLowerCase();
+  b.querySelector(".lbl").textContent = onKick ? "KICK" : "YOUTUBE";
+  b.classList.toggle("on", onKick);
+  b.title = onKick
+    ? `Playing Kick's own recording of this stream (${until}): screenshots, clips, quality, up to 3×. Click: play OmniBased's YouTube upload instead`
+    : `Playing OmniBased's YouTube upload. Click: play Kick's own recording (${until}), with screenshots, clips, quality and up to 3×`;
+  b.onclick = () => {
+    press("source");
+    try { localStorage.setItem(SOURCE_KEY, onKick ? "youtube" : "kick"); } catch { /* this time only */ }
+    location.href = shareUrl(state.ready ? state.player.getCurrentTime() : 0);
+  };
+}
+
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 function kickExpiry(vod) {
   if (!vod.exp) return "";

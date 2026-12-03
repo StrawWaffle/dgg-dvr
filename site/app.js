@@ -61,6 +61,7 @@ const videoAt = (ts) => { // inverse of wallAt, two rounds are plenty
 async function loadStatic() {
   const [vods, em, fl] = await Promise.all(["vods", "emotes", "flairs"].map((n) => fetch(`data/${n}.json`).then((r) => r.json())));
   state.vods = vods;
+  state.kickRecs = await fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
   for (const e of em) if (e.image && e.image[0]) emotes.set(e.prefix, e.image[0]);
   const names = [...emotes.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   emoteRe = new RegExp(`^(${names.join("|")})(?::\\w+)*$`);
@@ -369,7 +370,9 @@ function status() {
     el.append(" ", b);
     if (!state.vod.start) return;
   } else {
-    el.textContent = `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · SYNC WITH FIND OR − +" })[state.vod.source] || "TIMED FROM CHAT"}`;
+    // Kick's own copy is timed by Kick whatever the upload's timing: chat follows its go-live exactly.
+    el.textContent = state.vod.viaKick ? `${state.vod.date} · PLAYING KICK'S COPY, TIMED BY KICK · ${kickExpiry({ exp: state.vod.viaKick.expires })}`
+      : `${state.vod.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · SYNC WITH FIND OR − +" })[state.vod.source] || "TIMED FROM CHAT"}`;
   }
 }
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -526,9 +529,11 @@ function beginChat(t) {
 }
 
 function open(id, t, msg, start, kick) {
-  // A Kick recording plays in its own <video> (kick.js); leaving it for a YouTube tape reloads the page.
-  if (state.player && state.player.isKick && !kick) { location.href = `watch.html?v=${encodeURIComponent(id)}${t ? "&t=" + linkTime(t) : ""}`; return; }
   let vod = state.vods.find((v) => v.id === id);
+  // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
+  const rec = !kick && vod ? destinyRecording(vod) : null, viaKick = !!rec && sourcePref() === "kick";
+  // A Kick recording plays in its own <video> (kick.js); changing between that and YouTube's player reloads the page.
+  if (state.player && !kick && (state.player.isKick || viaKick)) { location.href = `watch.html?v=${encodeURIComponent(id)}${t ? "&t=" + linkTime(t) : ""}`; return; }
   if (kick) {
     vod = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
       startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp };
@@ -542,6 +547,8 @@ function open(id, t, msg, start, kick) {
       o.value = id; o.textContent = "Pasted video"; $("vod").prepend(o);
     }
   }
+  vod.viaKick = viaKick ? rec : null;
+  sourceKey(rec, viaKick);
   state.vod = vod; state.focus = msg; state.pieces = new Map(); state.last = null;
   setDelay(delays[id] || 0, false);
   $("vod").value = id;
@@ -556,7 +563,8 @@ function open(id, t, msg, start, kick) {
     onPlaybackRateChange: (e) => rateChanged(e.data),
     onError: (e) => {
       lines.textContent = "";
-      note(vod.kick ? `This Kick video won't play here (${e.data}): Kick may have removed it or changed how its videos load.`
+      note(vod.viaKick ? `Kick's copy of this stream won't play here (${e.data}). Press SOURCE (KICK) under the video to play the YouTube upload.`
+        : vod.kick ? `This Kick video won't play here (${e.data}): Kick may have removed it or changed how its videos load.`
         : `YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`);
     },
   };
@@ -565,6 +573,11 @@ function open(id, t, msg, start, kick) {
     kickQuality(state.player);
     kickOpened(vod);
     kickEmbeds(vod);
+  }
+  else if (viaKick) {
+    state.player = new KickPlayer("player", { src: rec.src, start: t || 0, title: vod.title, author: "Kick", events, map: kickMap(vod, rec) });
+    kickQuality(state.player);
+    kickTools();
   }
   else if (state.player && state.ready) { state.player.loadVideoById({ videoId: id, startSeconds: t || 0 }); if (vod.custom) fillPasted(t); }
   else state.player = new YT.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
