@@ -228,17 +228,33 @@ function tile(v, hit, i) {
 
 // Continue watching: streams started in this browser (the positions the player saves) and not
 // near their end, most recently watched first, one row of them above the months.
+// × hides one until it's watched again; the place in it and its progress bar stay.
+const dismissed = (() => { try { return JSON.parse(localStorage.getItem("dvr:dismissed") || "{}"); } catch { return {}; } })();
 function continueRow() {
   const vods = new Map(state.vods.map((v) => [v.id, v]));
   const started = Object.entries(state.positions)
-    .filter(([id, p]) => vods.has(id) && p.t > 60 && p.t < vods.get(id).duration - 300)
+    .filter(([id, p]) => vods.has(id) && p.t > 60 && p.t < vods.get(id).duration - 300 && !((dismissed[id] || 0) >= (p.at || 0)))
     .sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 12);
   if (!started.length) return;
   const h = document.createElement("div");
   h.className = "month"; h.textContent = "CONTINUE WATCHING";
   const row = document.createElement("div");
   row.className = "tiles continue";
-  for (const [id] of started) row.append(tile(vods.get(id), null));
+  for (const [id] of started) {
+    const v = vods.get(id), wrap = document.createElement("div");
+    wrap.className = "cw";
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "dismiss"; x.textContent = "×";
+    x.title = "Remove from continue watching"; x.setAttribute("aria-label", `Remove ${cleanTitle(v.title)} from continue watching`);
+    x.onclick = () => {
+      dismissed[id] = Date.now();
+      try { localStorage.setItem("dvr:dismissed", JSON.stringify(dismissed)); } catch { /* fine */ }
+      wrap.remove();
+      if (!row.children.length) { h.remove(); row.remove(); }
+    };
+    wrap.append(tile(v, null), x);
+    row.append(wrap);
+  }
   guide.prepend(h, row);
 }
 
