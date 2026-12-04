@@ -106,8 +106,9 @@ import "../styles/style.css";
   a { color: var(--vfd); }
   /* :global: the start buttons are made by the script, which Astro's scoped styles don't reach. */
   :global(.go) {
+    font: inherit; /* first: the shorthand resets line-height */
     display: inline-block; margin: 4px 10px 4px 0; padding: 0 16px; line-height: 38px; border: 0; cursor: pointer;
-    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em; font: inherit;
+    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em;
   }
   :global(.go:hover) { background: #8ff5d6; }
   :global(.go.small) { line-height: 30px; padding: 0 12px; }
