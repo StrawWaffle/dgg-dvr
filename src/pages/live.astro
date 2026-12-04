@@ -31,11 +31,16 @@ import "../styles/style.css";
     <p id="buttons"></p>
     <form id="ago"><label>or <input id="ago-min" type="number" min="1" max="720" value="90" inputmode="numeric"> minutes ago</label> <button class="go small" type="submit">GO</button></form>
   </div>
+  <div id="embeds" hidden>
+    <h2>Chat's top embeds, live on Kick</h2>
+    <ul id="embed-list" class="embeds"></ul>
+  </div>
   <h2>How it works</h2>
   <ul>
     <li>KICK plays the recording Kick writes while Destiny streams. It runs about 15 seconds behind live and grows as you watch; quality, clips and screenshots work, and chat lines up to the second.</li>
     <li>YOUTUBE plays his YouTube stream, which rewinds up to 12 hours; its own LIVE button jumps to now.</li>
     <li>Speed up (Shift+.) to catch up. Chat arrives as it's written, a few seconds behind; if it runs early or late, nudge it with CHAT SYNC.</li>
+    <li>Once you've caught up, a note under the video offers destiny.gg's bigscreen with the same stream up.</li>
     <li>When the stream ends, Kick's recording shows up in the guide within minutes, and OmniBased's upload with chapters replaces it an hour or two later.</li>
   </ul>
 </main>
@@ -49,6 +54,7 @@ import "../styles/style.css";
   interface LiveNow {
     live: boolean; start?: number | null; title?: string; ended?: number; checked?: number;
     youtube?: string | null; youtube_start?: number | null; kick_src?: string | null; kick_start?: number | null;
+    embeds?: { channel: string; src: string; start: number; title: string }[];
   }
   type Source = "kick" | "youtube";
   const $ = (id: string) => document.getElementById(id)!;
@@ -62,10 +68,10 @@ import "../styles/style.css";
   function link(src: Source, ago: number | null): string {
     if (src === "kick") {
       const start = d.kick_start || d.start!;
-      return kickWatchUrl({ src: d.kick_src!, start, title: `Destiny: ${d.title || "live"}`, live: true }, at(start, ago));
+      return kickWatchUrl({ src: d.kick_src!, start, title: `Destiny: ${d.title || "live"}`, live: true, channel: "destiny" }, at(start, ago));
     }
     const start = d.youtube_start || d.start!;
-    const u = new URLSearchParams({ v: d.youtube!, start: String(start) });
+    const u = new URLSearchParams({ v: d.youtube!, start: String(start), live: "1", ch: "destiny" });
     const t = at(start, ago);
     if (t > 1) u.set("t", linkTime(t));
     return "watch.html?" + u;
@@ -104,11 +110,37 @@ import "../styles/style.css";
     };
   });
 
+  // The Kick channels among chat's top three embeds that are live, each from its start or since.
+  function drawEmbeds() {
+    const list = $("embed-list"), embeds = d.embeds || [];
+    list.textContent = "";
+    for (const e of embeds) {
+      const li = document.createElement("li"), since = Date.now() / 1000 - e.start;
+      const name = document.createElement("strong"), what = document.createElement("span");
+      name.textContent = e.channel;
+      what.className = "fine"; what.textContent = ` ${e.title} · live since ${clock(e.start)} (${hm(since)} ago)`;
+      const row = document.createElement("div");
+      row.className = "row";
+      const picks: [string, number | null][] = [["THE START", null]];
+      for (const m of [60, 30, 10]) if (since > m * 60 + 300) picks.push([m >= 60 ? `${m / 60} H AGO` : `${m} MIN AGO`, m * 60]);
+      for (const [label, ago] of picks) {
+        const a = document.createElement("a");
+        a.className = "go small"; a.textContent = label;
+        a.href = kickWatchUrl({ src: e.src, start: e.start, title: `${e.channel}: ${e.title}`, live: true, channel: e.channel }, at(e.start, ago));
+        row.append(a);
+      }
+      li.append(name, what, row);
+      list.append(li);
+    }
+    $("embeds").hidden = !embeds.length;
+  }
+
   async function show() {
     try {
       const r = await fetch(`data/live-now.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
       d = r.ok ? await r.json() : { live: false };
     } catch { d = { live: false }; }
+    drawEmbeds();
     if (!d.live || !d.start || !(d.kick_src || d.youtube)) {
       $("head").textContent = "Destiny isn't live";
       $("what").textContent = d.live ? "He's live, but neither Kick's recording nor a YouTube stream is known yet. This page checks again each minute." :
@@ -147,8 +179,12 @@ import "../styles/style.css";
   :global(.go:hover) { background: #8ff5d6; }
   :global(.go.small) { line-height: 30px; padding: 0 12px; }
   input { width: 5em; padding: 4px 6px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 3px; font: inherit; }
-  #buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  #buttons :global(.go) { margin: 0; }
+  #buttons, .embeds .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .embeds { list-style: none; padding: 0; }
+  .embeds li { margin: 10px 0 16px; }
+  .embeds strong { color: var(--vfd); }
+  .embeds .row { margin-top: 6px; }
+  #buttons :global(.go), .embeds :global(.go) { margin: 0; }
   .src {
     font: inherit; margin-left: 6px; padding: 0 10px; line-height: 28px; cursor: pointer; letter-spacing: .06em;
     background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px;

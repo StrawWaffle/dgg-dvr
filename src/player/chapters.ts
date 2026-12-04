@@ -198,7 +198,7 @@ export function chapterTick(t: number): void {
 
 // ---------- toast: a short note over the bottom of the player ----------
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function toast(text: string, action: [string, () => void] | null): void {
+export function toast(text: string, action: [string, () => void] | null, ms = 8000): void {
   const el = $("toast");
   el.textContent = "";
   const s = document.createElement("span"); s.textContent = text; el.append(s);
@@ -212,7 +212,7 @@ export function toast(text: string, action: [string, () => void] | null): void {
   x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Close"; x.onclick = () => (el.hidden = true);
   el.append(x);
   el.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 8000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), ms);
 }
 
 // ---------- the strip: clicks near a chapter mark land on its start ----------

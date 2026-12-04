@@ -86,8 +86,25 @@ def recordings(channel):
 
 def live_recording(channel):
     """The recording Kick is making of the stream that's live now, {id, start, title, src}, or None.
-    Kick writes it as the stream goes (an EVENT playlist, ~15 s behind live; its page lists it
-    like a finished one), so it can be played from the start while the stream is still on."""
+    Kick writes it as the stream goes (an EVENT playlist, 0-15 s behind live), so it can be
+    played from the start while the stream is still on. Asked the way Kick's own player asks
+    (as destinygg/kickstiny does): the channel's info gives the live stream's vod_id, and the
+    playback API gives that recording as its "dvr" stream. If that fails, the video list and the
+    recording's page (as for finished ones)."""
+    try:
+        info = json.loads(api(f"https://kick.com/api/v2/channels/{channel}/info"))
+        live = info.get("livestream") or {}
+        if not live.get("vod_id"):
+            return None
+        body = json.dumps({"video_player": {"player": {}}, "video_session": {}, "user_session": {}}).encode()
+        dvr = (json.loads(api(f"https://web.kick.com/api/v1/stream/{live['vod_id']}/playback", body)).get("playback_url") or {}).get("dvr")
+        if dvr:
+            # The same recording's ordinary playlist, as finished recordings' pages give it.
+            src = re.sub(r"/media/hls/[^/]+\.m3u8.*$", "/media/hls/master.m3u8", dvr)
+            return {"id": live["vod_id"], "start": unix(live["start_time"].replace(" ", "T") + "Z"),
+                    "title": live.get("session_title") or "", "src": src}
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
+        print(f"{channel}: playback API failed ({e}); trying the video list")
     text = flight(page(f"https://kick.com/{channel}/videos"))
     dec = json.JSONDecoder()
     for m in re.finditer(r'\{"caption_language_codes"', text):
@@ -99,6 +116,20 @@ def live_recording(channel):
             src = playlist(channel, v["id"])
             return {"id": v["id"], "start": unix(v["start_time"]), "title": v.get("title") or "", "src": src} if src else None
     return None
+
+
+def api(url, body=None):
+    """Kick's JSON API (a POST when there's a body), paced like the pages."""
+    wait = _last[0] + PACE - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    req = urllib.request.Request(url, data=body, headers={"User-Agent": UA, "Accept": "application/json",
+                                                          **({"Content-Type": "application/json"} if body else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read()
+    finally:
+        _last[0] = time.time()
 
 
 def playlist(channel, vid):

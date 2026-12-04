@@ -107,6 +107,8 @@ A container on the home server, as its own stack beside dgg-archive (on the
   video list shows it, the recording Kick writes as he streams) and publishes just that
   (`update.py --live`); the hidden `live.html` reads it and opens either one from the start
   or any moment since (`watch.html?kick=…&live=1` keeps reloading Kick's growing playlist).
+  Kick channels among chat's top three embeds get the same (`embeds` in the file). Reaching
+  the live edge shows a toast with a link to destiny.gg's bigscreen with that stream up.
 - **When his stream ends** (destiny.gg, or dgg-archive's `stream.offline` webhook to
   `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
   until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's

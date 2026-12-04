@@ -12,7 +12,8 @@
       full update runs only once a new upload has its length, see upload_ready).
 - Top embeds: the archive's /embeds (on the shared network, free) gives what chat is
   watching. A Kick channel in the top three is followed while it's live (Kick's
-  livestream API every KICK_EVERY); when it goes offline, update.py --kick <channel> runs
+  livestream API every KICK_EVERY); its growing recording goes into live-now.json's
+  "embeds" for the live page while chat has it up; when it goes offline, update.py --kick <channel> runs
   every TRY_EVERY until its recording is on the site, for up to TRY_FOR. The 6-hourly
   full update still looks for anything missed.
 
@@ -43,6 +44,7 @@ TRY_FOR = float(os.environ.get("KICK_TRY_FOR_MIN", "60")) * 60
 FEED_EVERY = float(os.environ.get("FEED_EVERY_MIN", "3")) * 60
 FEED_FOR = float(os.environ.get("WATCH_HOURS", "12")) * 3600
 FORGET = 12 * 3600  # a followed channel nobody embedded for this long is dropped
+EMBED_GONE = 30 * 60  # a live embed leaves the live page once it's been out of the top three this long
 
 
 def log(*a):
@@ -125,7 +127,8 @@ class Watcher:
     def __init__(self, run, full):
         self.run, self.full = run, full
         self.destiny = load_json(LIVE_NOW, {"live": False}) | {}
-        self.followed = {}  # channel -> {since, seen, live, checked}
+        self.followed = {}  # channel -> {since, seen, live, checked, rec_tried}
+        self.live_embeds = {}  # channel -> {channel, src, start, title}: Kick's growing recording of a top embed
         self.looking = {}   # channel -> {after, until, tried}
         self.feed_until = 0
         self.feed_checked = 0
@@ -146,7 +149,7 @@ class Watcher:
                 fn(now)
             except Exception as e:
                 log(f"{name} check failed:", repr(e)[:200])
-        self.status = {"destiny": self.destiny, "followed": sorted(self.followed), "looking": sorted(self.looking),
+        self.status = {"destiny": self.destiny, "followed": sorted(self.followed), "live_embeds": sorted(self.live_embeds), "looking": sorted(self.looking),
                        "upload_watch_until": self.feed_until or None}
 
     def check_destiny(self, now):
@@ -170,12 +173,15 @@ class Watcher:
             self.destiny = d
             self.offline("destiny.gg")
         else:
-            self.destiny = d
+            # Still the same stream (a new YouTube id): keep Kick's recording.
+            keep = {k: self.destiny[k] for k in ("kick_src", "kick_id", "kick_start") if was and self.destiny.get(k)}
+            self.destiny = {**d, **keep}
             log("Destiny live since", d.get("start"), "YouTube", d.get("youtube"))
         self.save(now)
 
     def save(self, now):
-        LIVE_NOW.write_text(json.dumps({**self.destiny, "checked": int(now)}, indent=1), encoding="utf8")
+        embeds = sorted(self.live_embeds.values(), key=lambda e: e["channel"])
+        LIVE_NOW.write_text(json.dumps({**self.destiny, "embeds": embeds, "checked": int(now)}, indent=1), encoding="utf8")
         self.run(["--live"], "live state changed")
 
     def check_embeds(self, now):
@@ -188,8 +194,15 @@ class Watcher:
         for ch, f in list(self.followed.items()):
             if now - f["seen"] > FORGET:
                 del self.followed[ch]
+        # The live page lists a top embed's growing recording while chat still has it up.
+        gone = [ch for ch in self.live_embeds if ch not in self.followed or now - self.followed[ch]["seen"] > EMBED_GONE]
+        for ch in gone:
+            del self.live_embeds[ch]
+        if gone:
+            self.save(now)
 
     def check_followed(self, now):
+        changed = False
         for ch, f in list(self.followed.items()):
             if now - f["checked"] < KICK_EVERY:
                 continue
@@ -199,12 +212,25 @@ class Watcher:
                 continue
             if live:
                 f["live"] = True
-            elif f["live"]:  # was live while we followed it: its recording should be on Kick soon
+                # Kick's recording of it so far, for the live page (looked for every KICK_EVERY until found).
+                if ch not in self.live_embeds and now - f["seen"] < EMBED_GONE:
+                    import kick_vods
+                    rec = kick_vods.live_recording(ch)
+                    if rec and rec["src"]:
+                        self.live_embeds[ch] = {"channel": ch, "src": rec["src"], "start": rec["start"], "title": rec["title"]}
+                        log(ch, "live recording found")
+                        changed = True
+                continue
+            if self.live_embeds.pop(ch, None):
+                changed = True
+            if f["live"]:  # was live while we followed it: its recording should be on Kick soon
                 log(ch, "went offline")
                 self.looking[ch] = {"after": f["since"], "until": now + TRY_FOR, "tried": 0}
                 del self.followed[ch]
             else:  # embedded while offline (an old VOD, a dead embed): nothing to wait for
                 del self.followed[ch]
+        if changed:
+            self.save(now)
 
     def check_recordings(self, now):
         for ch, w in list(self.looking.items()):

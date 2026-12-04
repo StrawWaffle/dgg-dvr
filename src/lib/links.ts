@@ -36,9 +36,10 @@ export const kickId = (u: string) => "kick-" + (/\/([\w-]+)\/media\//.exec(u || 
 export const watchUrl = (id: string, t = 0) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
 
 /** A Kick recording at t seconds, with destiny.gg chat from then. */
-export function kickWatchUrl(rec: { src: string; start?: number | null; title?: string; exp?: number | null; live?: boolean }, t = 0): string {
+export function kickWatchUrl(rec: { src: string; start?: number | null; title?: string; exp?: number | null; live?: boolean; channel?: string }, t = 0): string {
   const u = new URLSearchParams({ kick: rec.src });
   if (rec.live) u.set("live", "1");
+  if (rec.live && rec.channel) u.set("ch", rec.channel);
   if (rec.start) u.set("start", String(rec.start));
   if (rec.title) u.set("title", rec.title.slice(0, 200));
   if (rec.exp) u.set("exp", String(rec.exp));
