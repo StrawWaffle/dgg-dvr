@@ -73,16 +73,30 @@ export class KickPlayer implements Player {
     v.addEventListener("playing", () => set(1));
     v.addEventListener("pause", () => set(2));
     v.addEventListener("waiting", () => set(3));
-    v.addEventListener("ended", () => set(0));
+    v.addEventListener("ended", () => { if (!live) set(0); }); // a live recording's end is only where it had got to
     v.addEventListener("ratechange", () => this.events.onPlaybackRateChange?.({ data: v.playbackRate, target: this }));
     v.addEventListener("loadedmetadata", () => {
       if (start > 0) v.currentTime = start;
       this.events.onReady?.({ target: this });
     }, { once: true });
     const failed = (why: string) => this.events.onError?.({ data: why, target: this });
-    if (v.canPlayType("application/vnd.apple.mpegurl") && !window.MediaSource) { v.src = src; return; }
+    // Safari's own HLS player, where there's no MediaSource (iPhones): it reads #EXT-X-ENDLIST as the
+    // end, so a live recording stops where it was when it loaded; at that end it loads the
+    // playlist again and goes on from there.
+    const native = () => {
+      v.src = src;
+      if (!live) return;
+      v.addEventListener("ended", () => {
+        const at = v.currentTime, rate = v.playbackRate;
+        v.src = `${src}${src.includes("?") ? "&" : "?"}r=${Date.now()}`;
+        v.addEventListener("loadedmetadata", () => { v.currentTime = at; v.playbackRate = rate; v.play().catch(() => {}); }, { once: true });
+      });
+    };
+    // A live recording goes through hls.js wherever it runs (on iPhones with iOS 17.1+ too, by
+    // Apple's ManagedMediaSource), so it keeps growing; a finished one plays natively there (AirPlay).
+    if (!live && v.canPlayType("application/vnd.apple.mpegurl") && !window.MediaSource) { native(); return; }
     loadHls().then((H) => {
-      if (!H.isSupported()) { v.src = src; return; }
+      if (!H.isSupported()) { native(); return; }
       // Automatic quality goes no higher than the player is big (a phone, the miniplayer), and it
       // reads at most a minute ahead: by default hls.js fills up to 60 MB, paused or not.
       const hls = this.hls = new H({
