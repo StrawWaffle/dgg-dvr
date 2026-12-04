@@ -522,9 +522,11 @@ function continueRow() {
   const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
 }
 
-// Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top.
+// Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top. Only those newer
+// than the newest upload; older ones without an upload stay in the 24 h view at their time.
 function kickOnlyRow() {
-  const recs = kickOnly().sort((a, b) => b.start - a.start);
+  const newest = Math.max(0, ...state.vods.map((v) => v.start));
+  const recs = kickOnly().filter((r) => r.start > newest).sort((a, b) => b.start - a.start);
   if (!recs.length) return;
   shelf("kickonly", "JUST ENDED · KICK'S COPY, BEFORE THE YOUTUBE UPLOAD", recs.map((rec) => {
     const pos = state.positions[kickId(rec.src)];
