@@ -68,8 +68,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
   (chat, the deck, chapters, Kick recordings, clips, search, chatters).
 - `src/ui/`: the dot-matrix display, DOM helpers, the paste box, `go()`.
 - `site/` is served as it is (Astro's `publicDir`): the lists the updater
-  writes (`site/data`), the favicon, the Kick userscript and the service
-  worker (`sw.js`: keeps the hashed code, the emote history's files and chat
+  writes (`site/data`), the favicon, the Kick userscript (`kick.user.js`,
+  explained to visitors on `src/pages/kick.astro` = kick.html, which reads its
+  version from the script's header) and the service worker (`sw.js`: keeps the hashed code, the emote history's files and chat
   for hours long past).
 - The build adds the player's copy of the list (`scripts/site-data.mjs`):
   `data/tapes.json` (every stream without chapters, 65 KB gzipped against

@@ -1,0 +1,110 @@
+---
+// kick.html: what the Kick userscript (site/kick.user.js) is, why it's needed and how to get it.
+// A plain page of its own (app.ts's router leaves it alone); the site's colours and fonts.
+import "../styles/fonts.css";
+import "../styles/style.css";
+import script from "../../site/kick.user.js?raw";
+// The version the site serves, from the script's own header.
+const version = /@version\s+(\S+)/.exec(script)?.[1] ?? "";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kick VODs · DGG DVR</title>
+<meta name="description" content="Open any Kick VOD in DGG DVR with destiny.gg chat replayed beside it.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="doc">
+<header class="bar">
+  <a class="brand" href="./">DGG DVR</a>
+  <span class="where">KICK VODS</span>
+</header>
+<main>
+  <h1>Kick VODs with destiny.gg chat</h1>
+  <p class="lead">A small userscript puts a <span class="sample">▶ DGG DVR</span> button on Kick VOD pages.
+    Press it and the VOD opens here, at the moment you were at, with destiny.gg chat from that time replayed beside it.</p>
+  <p><a class="go" href="kick.user.js">INSTALL THE USERSCRIPT</a> <span class="fine">kick.user.js · version {version} · needs a userscript manager (below)</span></p>
+
+  <h2>Already here without it</h2>
+  <p>Some Kick recordings play in DGG DVR with no script, for as long as Kick keeps them (about 30 days):</p>
+  <ul>
+    <li>Destiny's own streams from the last 30 days play from Kick's copy (the KICK / YOUTUBE key switches).</li>
+    <li>anythingelse's recordings, under ANYTHINGELSE in boring mode.</li>
+    <li>Kick streams chat watched together: the green <span class="k">▶</span> blocks in the 24 h view and the TOP EMBEDS shelf.</li>
+  </ul>
+  <p>The script is for everything else: any other Kick VOD, or opening one straight from Kick at the spot you're watching.</p>
+
+  <h2>Getting it</h2>
+  <ol>
+    <li>Add a userscript manager to your browser:
+      <ul>
+        <li><a href="https://www.tampermonkey.net/" rel="noopener">Tampermonkey</a>: Chrome, Edge, Firefox, Safari, Opera</li>
+        <li><a href="https://violentmonkey.github.io/" rel="noopener">Violentmonkey</a>: Chrome, Edge, Firefox</li>
+        <li><a href="https://github.com/quoid/userscripts" rel="noopener">Userscripts</a>: Safari on Mac, iPhone and iPad</li>
+        <li>Android: Firefox, with Tampermonkey or Violentmonkey from its add-ons</li>
+      </ul>
+      In Chrome and Edge, the manager may also need extensions' developer mode, or "Allow user scripts" in its details: the manager says so when it does.</li>
+    <li>Open <a href="kick.user.js">kick.user.js</a>. The manager shows what it is; press Install.</li>
+    <li>Open a VOD on kick.com (a page like <code>kick.com/&lt;channel&gt;/videos/…</code>). The <span class="sample">▶ DGG DVR</span> button sits beside Subscribe. Press it: Kick's player pauses and DGG DVR opens in a new tab.</li>
+  </ol>
+
+  <h2>Why it takes a script</h2>
+  <p>Pasting a kick.com link here can't work: browsers don't let one site read another site's pages, and kick.com doesn't allow it.
+    DGG DVR is a plain website with no server of its own to fetch the page for it.</p>
+  <p>The video itself is a different matter. Kick serves its recordings from stream.kick.com, which any site may play, and each VOD page names that playlist in the description it gives search engines.
+    The script runs on kick.com, so it can read that description and hand the playlist over, along with when the stream went live so chat lines up.</p>
+
+  <h2>What it does, and doesn't</h2>
+  <ul>
+    <li>It runs only on kick.com, and only adds the button on VOD pages.</li>
+    <li>It reads the VOD page's own description of the video: the playlist, the title and the go-live time. Nothing else on Kick is read or changed, and nothing is sent anywhere; the button just opens a DGG DVR link.</li>
+    <li>It updates itself from this site. <a href="kick.user.js">Read the whole script</a>; it's about a hundred lines.</li>
+  </ul>
+
+  <h2 id="paste">Without the script</h2>
+  <p>The paste box takes a Kick playlist link too. To find one: open the VOD on kick.com, open the browser's developer tools (F12), go to Network, type <code>m3u8</code> in the filter and play the video.
+    Copy the address that ends in <code>master.m3u8</code> (it starts with <code>https://stream.kick.com/</code>) and paste it into DGG DVR's paste box. The go-live time is read from the address to the minute; the FIND key under CHAT SYNC then lines chat up to the second.</p>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>Kick deletes recordings about 30 days after the stream. After that a link stops working, here and on Kick.</li>
+    <li>The chat is destiny.gg's chat, not the Kick channel's own: the point is watching what chat watched, with chat.</li>
+    <li>If chat runs early or late, the CHAT SYNC keys at the top of the player (behind ⋯ on phones) nudge it.</li>
+    <li>Clips (✂) and screenshots work on Kick recordings, unlike YouTube ones.</li>
+  </ul>
+</main>
+<footer class="credits">
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg, Destiny or Kick.</p>
+</footer>
+</body>
+</html>
+
+<style>
+  body.doc { min-height: 100%; }
+  .bar .where { color: var(--vfd-dim); font-size: 12px; letter-spacing: .06em; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; line-height: 1.6; }
+  h1 { margin: 20px 0 10px; color: var(--vfd); font: 34px/1.1 var(--display); letter-spacing: .02em; }
+  h2 { margin: 28px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--vfd); font: 22px/1.2 var(--display); letter-spacing: .04em; }
+  p, li { color: #c9ccd1; }
+  .lead { color: var(--text); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  li ul { margin: 6px 0; }
+  a { color: var(--vfd); }
+  code { padding: 1px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  .sample {
+    display: inline-block; padding: 0 8px; line-height: 22px; white-space: nowrap;
+    background: var(--glass); color: var(--vfd); border: 1px solid var(--vfd-dim); border-radius: 4px; font-size: 13px;
+  }
+  .k { color: #53fc18; }
+  .go {
+    display: inline-block; margin: 4px 10px 4px 0; padding: 0 16px; line-height: 38px;
+    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em;
+  }
+  .go:hover { background: #8ff5d6; }
+  .fine { color: var(--muted); font-size: 12px; }
+  .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
+</style>
