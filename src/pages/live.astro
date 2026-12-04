@@ -104,12 +104,15 @@ import "../styles/style.css";
   ul { padding-left: 22px; }
   li { margin: 4px 0; }
   a { color: var(--vfd); }
-  .go {
+  /* :global: the start buttons are made by the script, which Astro's scoped styles don't reach. */
+  :global(.go) {
     display: inline-block; margin: 4px 10px 4px 0; padding: 0 16px; line-height: 38px; border: 0; cursor: pointer;
     background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em; font: inherit;
   }
-  .go:hover { background: #8ff5d6; }
-  .go.small { line-height: 30px; padding: 0 12px; }
+  :global(.go:hover) { background: #8ff5d6; }
+  :global(.go.small) { line-height: 30px; padding: 0 12px; }
   input { width: 5em; padding: 4px 6px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 3px; font: inherit; }
+  #buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  #buttons :global(.go) { margin: 0; }
   .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
 </style>
