@@ -29,6 +29,21 @@ export function loadHls(): Promise<typeof Hls> {
 
 export interface KickEvents extends PlayerEvents { onLevels?: () => void }
 
+/** hls.js's playlist loader, minus #EXT-X-ENDLIST: a recording still being written plays as live. */
+function growingPlaylists(H: typeof Hls) {
+  const Base = H.DefaultConfig.loader as unknown as new (config: unknown) => { load(context: unknown, config: unknown, callbacks: { onSuccess: (...a: unknown[]) => void }): void };
+  return class extends Base {
+    load(context: unknown, config: unknown, callbacks: { onSuccess: (...a: unknown[]) => void }) {
+      const ok = callbacks.onSuccess;
+      super.load(context, config, { ...callbacks, onSuccess: (res: unknown, ...rest: unknown[]) => {
+        const r = res as { data?: unknown };
+        if (typeof r.data === "string") r.data = r.data.replace(/#EXT-X-ENDLIST\s*/g, "");
+        ok(res, ...rest);
+      } });
+    }
+  } as unknown as typeof H.DefaultConfig.pLoader;
+}
+
 export class KickPlayer implements Player {
   readonly isKick = true;
   readonly v: HTMLVideoElement;
@@ -41,8 +56,10 @@ export class KickPlayer implements Player {
   // map: for one of Destiny's streams played from Kick's copy, the page keeps the YouTube upload's
   // times (chapters, chat, links): { inner(t) → Kick time, outer(k) → upload time, duration }.
   // poster: a picture of the stream to show until its first frame (Destiny's: the YouTube upload's).
-  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null, poster }:
-    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null; poster?: string | undefined }) {
+  // live: a recording Kick is still writing. Its playlist says it's finished (#EXT-X-ENDLIST) even
+  // while it grows, so that line is taken out and hls.js reloads it every few seconds.
+  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null, poster, live = false }:
+    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null; poster?: string | undefined; live?: boolean }) {
     this.map = map;
     start = map ? Math.max(0, map.inner(start)) : start;
     this.meta = { title, author };
@@ -69,8 +86,10 @@ export class KickPlayer implements Player {
       // Automatic quality goes no higher than the player is big (a phone, the miniplayer), and it
       // reads at most a minute ahead: by default hls.js fills up to 60 MB, paused or not.
       const hls = this.hls = new H({
-        startPosition: start || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
+        // A live recording opens where asked, from 0 (hls.js would otherwise start at its live edge).
+        startPosition: live ? Math.max(0, start) : start || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
         maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 20e6,
+        ...(live ? { pLoader: growingPlaylists(H) } : {}),
       });
       hls.on(H.Events.ERROR, (_, d) => { if (d.fatal) failed(`Kick: ${d.details}`); });
       // The quality picked last time (its height), or the nearest one this recording has.

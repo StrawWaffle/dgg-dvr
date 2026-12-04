@@ -33,6 +33,7 @@ export function shareUrl(t: number, msg?: string | null): string {
   const v = vod(), u = new URL("watch.html", location.href); // from the overview too (the miniplayer)
   if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
     u.searchParams.set("kick", v.kick);
+    if (v.live) u.searchParams.set("live", "1");
     if (v.title) u.searchParams.set("title", v.title);
     if (v.expGiven && v.exp) u.searchParams.set("exp", String(v.exp)); // when Kick deletes it, if the link said
   } else u.searchParams.set("v", v.id);
@@ -132,9 +133,10 @@ async function tick() {
   if (!state.vod) return;
   const t = now();
   if (route() !== "player") miniTick();
-  // A live YouTube stream grows: its length is the player's, asked again as it plays.
+  // A live stream grows (YouTube's, or Kick's recording as it's written): its length is the
+  // player's, asked again as it plays.
   const v = state.vod;
-  if (state.ready && v.custom && !v.kick && v.duration && state.player?.getDuration) {
+  if (state.ready && v.custom && v.duration && state.player?.getDuration) {
     const d = Math.floor(state.player.getDuration() || 0);
     if (d > v.duration + 5) v.duration = d;
   }
@@ -180,7 +182,7 @@ export const currentTime = (): number => now();
 
 let opening = 0; // counts open() calls: only the last one picked goes on
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
-export async function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null } | null): Promise<void> {
+export async function open(id: string, t: number, msg: string | null, start?: number | null, kick?: { src: string; title: string; exp: number | null; live?: boolean } | null): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
   const gen = ++opening;
   if (known) { await withChapters(known); if (gen !== opening) return; } // another tape was picked meanwhile
@@ -191,7 +193,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   if (state.player && (kick || viaKick || state.player.isKick || !state.ready)) dropPlayer();
   if (kick) {
     v = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
-      startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp };
+      startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp, live: !!kick.live };
     addTapeOption(id, `Kick: ${v.title}`);
   } else if (!v) {
     // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
@@ -223,7 +225,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
     },
   };
   if (tape.kick) {
-    const p = new KickPlayer("player", { src: tape.kick, start: t || 0, title: tape.title, author: "Kick", events });
+    const p = new KickPlayer("player", { src: tape.kick, start: t || 0, title: tape.title, author: "Kick", events, live: !!tape.live });
     state.player = p;
     kickQuality(p);
     kickOpened(tape);
@@ -350,7 +352,7 @@ export async function playerRoute(u: URL): Promise<void> {
   let t = parseTime(q.get("t"));
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
-  const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp } : null;
+  const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp, live: q.get("live") === "1" } : null;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
   const asked = kick ? kickId(kick.src) : q.get("v");
   // The tape already here (back from the miniplayer, or a link to it): it plays on, moved only

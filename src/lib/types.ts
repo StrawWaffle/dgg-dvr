@@ -37,6 +37,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   custom?: boolean;
   /** A Kick recording's playlist. */
   kick?: string;
+  /** A Kick recording still being written (the stream is live): the player keeps reloading it. */
+  live?: boolean;
   /** Where a custom tape's start came from: "kick", "kick-path", "youtube", "hand". */
   startFrom?: string;
   exp?: number | null;

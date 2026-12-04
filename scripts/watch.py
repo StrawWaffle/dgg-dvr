@@ -1,7 +1,9 @@
 """Quick checks between full updates, run by scripts/service.py once a minute.
 
 - Destiny: destiny.gg's own /api/info/stream (one small request) says whether he is live,
-  since when, and his YouTube stream's id. Going live or offline writes
+  since when, and his YouTube stream's id; Kick's video list gives the recording Kick
+  is writing as he streams (playable from the start, ~15 s behind live). Going live or
+  offline, or that recording turning up, writes
   site/data/live-now.json (the hidden live page reads it) and publishes it
   (update.py --live). Going offline starts two watches:
     * Kick's recording: update.py --kick destiny every TRY_EVERY until it is on the
@@ -150,6 +152,15 @@ class Watcher:
     def check_destiny(self, now):
         d = destiny_now()
         was = self.destiny.get("live")
+        # Kick's recording of the stream going on: looked for each minute until found.
+        if d["live"] and was and not self.destiny.get("kick_src"):
+            import kick_vods
+            rec = kick_vods.live_recording("destiny")
+            if rec and rec["src"]:
+                self.destiny.update(kick_src=rec["src"], kick_id=rec["id"], kick_start=rec["start"])
+                log("Kick's recording of the live stream:", rec["id"])
+                self.save(now)
+                return
         # A change is going live, going offline, or (while live) a new YouTube stream id; a
         # YouTube id that drops out for a minute isn't one.
         if d["live"] == bool(was) and not (d["live"] and d.get("youtube") and d["youtube"] != self.destiny.get("youtube")):
@@ -161,6 +172,9 @@ class Watcher:
         else:
             self.destiny = d
             log("Destiny live since", d.get("start"), "YouTube", d.get("youtube"))
+        self.save(now)
+
+    def save(self, now):
         LIVE_NOW.write_text(json.dumps({**self.destiny, "checked": int(now)}, indent=1), encoding="utf8")
         self.run(["--live"], "live state changed")
 

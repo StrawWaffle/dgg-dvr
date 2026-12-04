@@ -84,6 +84,23 @@ def recordings(channel):
     return out
 
 
+def live_recording(channel):
+    """The recording Kick is making of the stream that's live now, {id, start, title, src}, or None.
+    Kick writes it as the stream goes (an EVENT playlist, ~15 s behind live; its page lists it
+    like a finished one), so it can be played from the start while the stream is still on."""
+    text = flight(page(f"https://kick.com/{channel}/videos"))
+    dec = json.JSONDecoder()
+    for m in re.finditer(r'\{"caption_language_codes"', text):
+        try:
+            v, _ = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if v.get("is_live") and v.get("id") and v.get("start_time"):
+            src = playlist(channel, v["id"])
+            return {"id": v["id"], "start": unix(v["start_time"]), "title": v.get("title") or "", "src": src} if src else None
+    return None
+
+
 def playlist(channel, vid):
     """The recording's HLS playlist, from the VideoObject on its page."""
     html = page(f"https://kick.com/{channel}/videos/{vid}")
