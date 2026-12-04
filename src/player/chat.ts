@@ -77,11 +77,15 @@ function stylesAt(ts: number) {
 
 // ---------- the pieces ----------
 interface LogLine { username: string; message: string; features?: string }
-function piece(i: number): Promise<ChatMessage[]> {
-  const have = state.pieces.get(i);
-  if (have) return Promise.resolve(have);
-  const map = state.pieces, from = vod().start! + i * PIECE, to = from + PIECE;
-  const p = fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
+// A piece that reached the present when it loaded (a live stream) is asked again while playback
+// is in it, every REFRESH ms, so chat keeps coming. partial: piece -> when it last loaded.
+const REFRESH = 15000;
+const partial = new Map<number, number>();
+let refreshing = -1;
+function fetchPiece(i: number): Promise<ChatMessage[]> {
+  const from = vod().start! + i * PIECE, to = from + PIECE;
+  const asked = Date.now();
+  return fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, LogLine[]>>) : Promise.reject(new Error(String(r.status)))))
     .then((body) => {
       const list: ChatMessage[] = [];
@@ -94,12 +98,31 @@ function piece(i: number): Promise<ChatMessage[]> {
         }));
       }
       list.sort((a, b) => a.ts - b.ts || a.n - b.n);
+      if (to > asked / 1000 - 60) partial.set(i, asked); else partial.delete(i);
+      return list;
+    });
+}
+function piece(i: number): Promise<ChatMessage[]> {
+  const have = state.pieces.get(i);
+  if (have) return Promise.resolve(have);
+  const map = state.pieces;
+  const p = fetchPiece(i)
+    .then((list) => {
       if (state.pieces === map) { map.set(i, list); addToHeat(list); } // not if the tape changed since
       return list;
     })
     .catch((e) => { if (map.get(i) === p) map.delete(i); throw e; });
   state.pieces.set(i, p);
   return p;
+}
+/** A live piece again, in the background; the old one stays in place until the new one is in. */
+function refresh(i: number) {
+  const at = partial.get(i);
+  if (at === undefined || Date.now() - at < REFRESH || refreshing === i || !loaded(i)) return;
+  const map = state.pieces;
+  refreshing = i;
+  fetchPiece(i).then((list) => { if (state.pieces === map) map.set(i, list); }, () => partial.set(i, Date.now()))
+    .finally(() => { if (refreshing === i) refreshing = -1; });
 }
 export const pieceOf = (ts: number) => Math.floor((ts - vod().start!) / PIECE);
 const loaded = (i: number) => Array.isArray(state.pieces.get(i));
@@ -259,6 +282,7 @@ export function chatTick(t: number): void {
   const jumped = state.last === null || at < state.last - 1 || at > state.last + 60;
   const need = jumped ? [pieceOf(at - 120), pieceOf(at)] : [pieceOf(at)];
   const missing = need.filter((i) => i >= 0 && !loaded(i));
+  refresh(pieceOf(at));
   if (missing.length) {
     if (missing.some((i) => !state.pieces.has(i))) {
       lines.textContent = ""; note("Loading chat…");
@@ -277,6 +301,7 @@ export function chatTick(t: number): void {
 /** Chat for the current tape: from where the video is now, then the rest in the background. */
 export function beginChat(t: number): void {
   state.pieces = new Map(); state.last = null; state.loadGen++;
+  partial.clear(); refreshing = -1;
   resetHeat();
   stylesAt(wall(t || 0)); // the emotes and flairs of the moment, before the player is ready
   const v = vod();

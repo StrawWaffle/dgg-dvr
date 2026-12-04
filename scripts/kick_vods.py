@@ -13,6 +13,8 @@ embed is the one chat watched. Its own page then gives the playlist (the VideoOb
 contentUrl on stream.kick.com, which any site may play). Kick deletes recordings 30 days
 after go-live, so entries are dropped at original_expires_at.
 
+`--only a,b` reads just those channels' lists (the service's quick look when a stream ends).
+
 Writes [[channel, start, end, expires, playlist, title, thumbnail], ...] (unix seconds, channel in
 lower case), newest first. The thumbnail is the list's signed web.kick.com link (its token
 carries no expiry; Kick serves it to any site). The overview matches an embed block to these by channel and
@@ -98,6 +100,8 @@ def playlist(channel, vid):
 
 
 def main():
+    # --only a,b: just these channels (the service's quick look after a stream ends).
+    only = set(sys.argv[sys.argv.index("--only") + 1].lower().split(",")) if "--only" in sys.argv else None
     now = int(time.time())
     known = load_json(KNOWN, {})
     for ch, start, end, expires, src, title, *thumb in load_json(OUT, []):  # the published list, if the cache was lost
@@ -125,6 +129,8 @@ def main():
                     v.setdefault("thumb", "")
         return lists[channel]
     for channel in CHANNELS:
+        if only is not None and channel not in only:
+            continue
         try:
             recs = listed(channel)
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
@@ -142,8 +148,8 @@ def main():
                 known[r["id"]] = {**r, "channel": channel, "src": src}
                 found += 1
     for channel, spans in sorted(wanted.items()):
-        if channel in CHANNELS:
-            continue  # its whole list is read above
+        if channel in CHANNELS or (only is not None and channel not in only):
+            continue  # its whole list is read above, or not asked for this time
         have = [v for v in known.values() if v["channel"] == channel]
         missing = [s for s in spans if not any(v["start"] < s[1] and v["end"] > s[0] for v in have)]
         # Recordings found before thumbnails were kept: read the list once more for them.

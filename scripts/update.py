@@ -1,6 +1,8 @@
 """One update of the index: new uploads, their start times, chapters, embeds; then publish.
 
     python -I scripts/update.py [--no-push]
+    python -I scripts/update.py --kick destiny,somechannel   (quick: embeds and those Kick lists only)
+    python -I scripts/update.py --live                       (quick: publish site/data/live-now.json)
 
 1. New OmniBased uploads from the channel's feed (lengths from the watch page,
    15 s apart), added to data/vods.json.
@@ -16,6 +18,10 @@
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 
 Each step logs and carries on if it fails; the next run tries again.
+
+The two quick modes are for scripts/watch.py, between full updates: --kick refreshes the
+embeds and reads only the named channels' Kick lists, so a recording that just ended is
+on the site within minutes; --live publishes the live state the watcher has written.
 """
 import json
 import os
@@ -38,7 +44,8 @@ CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
 RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
-             "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history"]
+             "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
+             "site/data/live-now.json"]
 
 
 def log(*a):
@@ -153,8 +160,9 @@ def script(name, *args):
         log(f"{name} exited {out.returncode}")
 
 
-def publish(push):
-    changed = [l[3:] for l in git("status", "--porcelain", "--", *PUBLISHED).stdout.splitlines() if l.strip()]
+def publish(push, paths=PUBLISHED, message=None):
+    paths = [p for p in paths if (ROOT / p).exists()]
+    changed = [l[3:] for l in git("status", "--porcelain", "--", *paths).stdout.splitlines() if l.strip()]
     if not changed:
         log("nothing changed")
         return
@@ -162,9 +170,10 @@ def publish(push):
     if not push:
         log("not pushing (--no-push)")
         return
-    git("add", "--", *PUBLISHED)
-    vods = len(load_json(ROOT / "site" / "data" / "vods.json", []))
-    git("commit", "-q", "-m", f"Data: update index ({vods} streams)")
+    git("add", "--", *paths)
+    if not message:
+        message = f"Data: update index ({len(load_json(ROOT / 'site' / 'data' / 'vods.json', []))} streams)"
+    git("commit", "-q", "-m", message, "--", *paths)
     r = git("pull", "-q", "--rebase", check=False)
     if r.returncode:
         log("pull failed:", r.stderr.strip()[-300:])
@@ -176,11 +185,23 @@ def publish(push):
 
 def main():
     push = "--no-push" not in sys.argv and os.environ.get("DVR_PUSH", "1") != "0"
-    log("update starts")
+    quick = "--kick" in sys.argv or "--live" in sys.argv
+    log("quick update starts" if quick else "update starts")
     if push:
         r = git("pull", "-q", "--rebase", "--autostash", check=False)
         if r.returncode:
             log("pull failed:", r.stderr.strip()[-300:])
+    if "--live" in sys.argv:
+        live = load_json(ROOT / "site" / "data" / "live-now.json", {})
+        step("publish", publish, push, ["site/data/live-now.json"], "Data: live now" if live.get("live") else "Data: offline")
+        return
+    if "--kick" in sys.argv:
+        names = sys.argv[sys.argv.index("--kick") + 1]
+        script("embeds.py")
+        script("kick_vods.py", "--only", names)
+        step("publish", publish, push, ["site/data/embeds.json", "site/data/kick-vods.json"], f"Data: Kick recordings ({names.replace(',', ', ')})")
+        log("quick update done")
+        return
     vods = load_json(VODS, [])
     step("new uploads", new_uploads, vods)
     if archive.available():

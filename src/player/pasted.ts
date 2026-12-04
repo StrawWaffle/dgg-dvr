@@ -14,6 +14,8 @@ export function fillPasted(t: number): void {
   if (!d) { setTimeout(() => state.vod === v && fillPasted(t), 400); return; }
   const data = p.getVideoData ? p.getVideoData() : {};
   v.duration = Math.floor(d); v.title = data.title || v.id; v.author = data.author || "";
+  // A live stream opens at its live edge whatever the link says: go back to the asked moment.
+  if (t > 0 && Math.abs((p.getCurrentTime?.() || 0) - t) > 30) p.seekTo(t, true);
   const o = $("vod").querySelector(`option[value="${CSS.escape(v.id)}"]`);
   if (o) o.textContent = `${v.kick ? "Kick" : "Pasted"}: ${v.title}`;
   if (v.start) { beginChat(t); return; }

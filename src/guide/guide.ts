@@ -142,6 +142,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const embeds = state.embedRank < 0 ? [] : state.embeds.filter((r) => (r[4] || 0) === state.embedRank).sort((a, b) => b[0] - a[0]);
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
+  const pending = kickOnly();
   let next1: number | null = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
@@ -162,6 +163,12 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
       }
       const p = state.positions[v.id];
       if (p && s0 + p.t >= d0 && s0 + p.t < d1) marks.push((s0 + p.t - d0) / (d1 - d0) * span);
+    }
+    for (const rec of pending) {
+      const a = Math.max(rec.start, d0), e = Math.min(rec.end, d1);
+      if (e <= a) continue;
+      cover.push([rec.start, rec.end]);
+      blocks.push({ emb: true, platform: "kick", text: "Destiny", x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e, rank: -1, rec });
     }
     if (embeds.length) {
       while (embedFrom < embeds.length && embeds[embedFrom]![0] >= d1) embedFrom++;
@@ -204,6 +211,16 @@ function kickUrl(rec: Rec, name: string, at: number): string {
   return kickWatchUrl({ src: rec.src, start: rec.start, title: `${name}: ${rec.title}`, exp: rec.expires }, Math.max(0, Math.min(at, rec.end - 5) - rec.start));
 }
 
+// Destiny's streams that Kick has and OmniBased hasn't uploaded yet (the updater lists Kick's copy
+// minutes after a stream ends; the upload follows an hour or more later). Each plays Kick's copy.
+// Ten minutes or longer: a stream restarted a minute in leaves a short recording behind.
+function kickOnly(): Rec[] {
+  const now = Date.now() / 1000;
+  return state.kick.filter((r) => r[0] === "destiny" && r[3] > now && r[2] - r[1] >= 600 // not a false start
+    && !state.vods.some((v) => Math.min(v.start + v.duration, r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2))
+    .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
+}
+
 // While searching, an embed matches on its channel or its Kick title (not while a kind is picked).
 const embMatches = (b: EmbedBlock) => state.kind === null && !!state.query
   && (b.low ??= `${b.text} ${b.rec ? b.rec.title : ""}`.toLowerCase()).includes(state.query);
@@ -242,7 +259,7 @@ function renderGuide(): number {
     track.className = "track";
     for (const b of r.blocks) {
       const el = document.createElement(b.emb && !b.rec ? "span" : "a");
-      el.className = "blk" + (b.emb ? " emb" + (b.rec ? " play" : "") : b.kind < 0 ? " plain" : "");
+      el.className = "blk" + (b.emb ? " emb" + (b.rec ? " play" : "") + (b.rank < 0 ? " own" : "") : b.kind < 0 ? " plain" : "");
       el.style.left = (b.x / span * 100) + "%";
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
@@ -324,7 +341,7 @@ function renderList(): number {
   }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i]!.v.start, state.tz).y, () => true,
   (i) => watchUrl(items[i]!.v.id, items[i]!.hit ? items[i]!.hit!.a : 0));
   eager = 0; // the shelves go on top, so their first pictures are on screen too
-  if (!filtering) { chatWatchedRow(); continueRow(); } // each goes on top: continue watching first
+  if (!filtering) { chatWatchedRow(); continueRow(); kickOnlyRow(); } // each goes on top: the newest stream first
   tileWidth();
   return items.length;
 }
@@ -506,6 +523,17 @@ function continueRow() {
   const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
 }
 
+// Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top.
+function kickOnlyRow() {
+  const recs = kickOnly().sort((a, b) => b.start - a.start);
+  if (!recs.length) return;
+  shelf("kickonly", "JUST ENDED · KICK'S COPY, BEFORE THE YOUTUBE UPLOAD", recs.map((rec) => {
+    const pos = state.positions[kickId(rec.src)];
+    return kickTile({ href: kickUrl(rec, "Destiny", rec.start + (pos ? pos.t : 0)), name: `DESTINY · ${hm(rec.end - rec.start)}`, title: rec.title,
+      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
+  }), null);
+}
+
 // Top embeds of the last 30 days: what chat had up longest while Destiny was off, counted per
 // recording and opened where chat started watching.
 function chatWatchedRow() {
@@ -685,7 +713,11 @@ function render() {
 function tipText(b: Block): DocumentFragment {
   const f = document.createDocumentFragment();
   const line = (cls: string, text: string) => { const s = document.createElement("div"); if (cls) s.className = cls; s.textContent = text; f.append(s); };
-  if (b.emb) {
+  if (b.emb && b.rank < 0 && b.rec) {
+    line("k", "Destiny · Kick's recording · not on YouTube yet");
+    if (b.rec.title) line("", b.rec.title);
+    line("m", `${clock(b.rec.start)}–${clock(b.rec.end)} ${zoneShort()} · ${touch.matches ? "Tap again" : "Click"} to watch it with destiny.gg chat; OmniBased's upload with chapters replaces it when it's in`);
+  } else if (b.emb) {
     line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
     if (b.rec) {

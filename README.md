@@ -99,10 +99,23 @@ font) with the counter and the current chapter, the activity strip as dot column
 ## Keeping it up to date (`docker/`)
 
 A container on the home server, as its own stack beside dgg-archive (on the
-`dgg-archive_default` network, reaching its API at `http://api:8000`). It runs
-`scripts/update.py` every 6 hours, and after dgg-archive's live-recorder posts
-`stream.offline` to `http://dvr:8080/event` (set `LIVE_WEBHOOK_URLS` to that), every
-30 minutes for 12 hours until the new upload is in. Each update:
+`dgg-archive_default` network, reaching its API at `http://api:8000`). It runs a full
+`scripts/update.py` every 6 hours, and quick checks once a minute (`scripts/watch.py`):
+
+- **Destiny live or offline**, from destiny.gg's `/api/info/stream`. A change writes
+  `site/data/live-now.json` (live since when, the YouTube stream's id) and publishes just
+  that (`update.py --live`); the hidden `live.html` reads it.
+- **When his stream ends** (destiny.gg, or dgg-archive's `stream.offline` webhook to
+  `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
+  until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's
+  feed every 3 minutes for 12 hours; a full update runs once a new upload has its length.
+  Until the upload is in, the guide shows Kick's copy (a JUST ENDED shelf in boring mode, a
+  block in the 24 h view).
+- **Top embeds**: the archive's `/embeds` gives chat's top three; a Kick channel among them
+  is followed (Kick's livestream API every 3 minutes) and when it goes offline,
+  `update.py --kick <channel>` runs every 2 minutes until its recording is listed.
+
+Each full update:
 
 - adds new OmniBased uploads from the channel feed;
 - takes start times from the archive's `/streams` (exact sessions come from Kick's VOD
@@ -112,11 +125,11 @@ A container on the home server, as its own stack beside dgg-archive (on the
   .xlsx export of each month, no account), the newest two months every time;
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
 - rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
-  StrawWaffle; Pages then publishes it.
+  StrawWaffle; Pages then publishes it (about a minute).
 
 Setup: `cd docker`, copy `.env.example` to `.env` and put in a fine-grained
 StrawWaffle token (dgg-dvr only, Contents read/write), then `docker compose up -d`.
-`GET /health` reports the last run; `POST /run` runs one now. `DVR_PUSH=0` is a dry run.
+`GET /health` reports the last run and what the watcher follows; `POST /run` runs a full update now. `DVR_PUSH=0` is a dry run.
 The site's own chat replay still reads vyneer.me.
 
 ## Results (2 Dec 2026)

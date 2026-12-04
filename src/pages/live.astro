@@ -1,0 +1,115 @@
+---
+// live.html (experimental, not linked from anywhere): Destiny's stream while it's live, from
+// YouTube's copy (which keeps the whole stream to rewind, up to 12 hours), with destiny.gg chat
+// beside it in the usual player. Pick where to start and catch up at your own pace.
+// The updater's watcher (scripts/watch.py) writes data/live-now.json when he goes live or
+// offline; it reaches the site a minute or two later.
+import "../styles/fonts.css";
+import "../styles/style.css";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live · DGG DVR</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="doc">
+<header class="bar">
+  <a class="brand" href="./">DGG DVR</a>
+  <span class="where">LIVE · EXPERIMENTAL</span>
+</header>
+<main>
+  <h1 id="head">Checking…</h1>
+  <p id="what" class="lead"></p>
+  <div id="picks" hidden>
+    <p>Start from:</p>
+    <p id="buttons"></p>
+    <form id="ago"><label>or <input id="ago-min" type="number" min="1" max="720" value="90" inputmode="numeric"> minutes ago</label> <button class="go small" type="submit">GO</button></form>
+  </div>
+  <h2>How it works</h2>
+  <ul>
+    <li>This plays Destiny's YouTube stream, which can be rewound to the start (YouTube keeps up to 12 hours of a live stream), and replays destiny.gg chat beside it at the moment you're watching.</li>
+    <li>Speed up (Shift+.) to catch up; YouTube's own LIVE button jumps to now.</li>
+    <li>Chat arrives as it's written, a few seconds behind. If it runs early or late, nudge it with CHAT SYNC.</li>
+    <li>When the stream ends, Kick's recording shows up in the guide within minutes, and OmniBased's upload with chapters replaces it an hour or two later.</li>
+  </ul>
+</main>
+<footer class="credits">
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg, Destiny, YouTube or Kick.</p>
+</footer>
+<script>
+  import { hm, linkTime } from "../lib/time";
+
+  interface LiveNow { live: boolean; youtube?: string | null; youtube_start?: number | null; start?: number | null; title?: string; ended?: number; checked?: number }
+  const $ = (id: string) => document.getElementById(id)!;
+  const clock = (u: number) => new Date(u * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  function link(id: string, start: number, ago: number | null): string {
+    const u = new URLSearchParams({ v: id, start: String(start) });
+    const t = ago === null ? 0 : Math.max(0, Date.now() / 1000 - start - ago);
+    if (t > 1) u.set("t", linkTime(t));
+    return "watch.html?" + u;
+  }
+
+  async function show() {
+    let d: LiveNow;
+    try {
+      const r = await fetch(`data/live-now.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+      d = r.ok ? await r.json() : { live: false };
+    } catch { d = { live: false }; }
+    const start = d.youtube_start || d.start;
+    if (!d.live || !d.youtube || !start) {
+      $("head").textContent = "Destiny isn't live";
+      $("what").textContent = d.live ? "He's live, but not on YouTube, so there's nothing here to rewind." :
+        d.ended ? `The last stream ended at ${clock(d.ended)}. Its Kick recording is in the guide within minutes of the end.` : "";
+      $("picks").hidden = true;
+      return;
+    }
+    const since = Date.now() / 1000 - start;
+    $("head").textContent = "Destiny is live";
+    $("what").textContent = `${d.title || ""} · live since ${clock(start)} (${hm(since)} ago)`;
+    const buttons = $("buttons");
+    buttons.textContent = "";
+    const picks: [string, number | null][] = [["THE START", null]];
+    for (const m of [120, 60, 30, 10]) if (since > m * 60 + 300) picks.push([m >= 60 ? `${m / 60} H AGO` : `${m} MIN AGO`, m * 60]);
+    for (const [label, ago] of picks) {
+      const a = document.createElement("a");
+      a.className = "go"; a.textContent = label; a.href = link(d.youtube, start, ago);
+      buttons.append(a);
+    }
+    $("ago").onsubmit = (e) => {
+      e.preventDefault();
+      const m = Math.max(1, +(($("ago-min") as HTMLInputElement).value) || 0);
+      location.href = link(d.youtube!, start, m * 60);
+    };
+    $("picks").hidden = false;
+  }
+  void show();
+  setInterval(show, 60000);
+</script>
+</body>
+</html>
+
+<style>
+  body.doc { min-height: 100%; }
+  .bar .where { color: var(--vfd-dim); font-size: 12px; letter-spacing: .06em; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; line-height: 1.6; }
+  h1 { margin: 20px 0 10px; color: var(--vfd); font: 34px/1.1 var(--display); letter-spacing: .02em; }
+  h2 { margin: 28px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--vfd); font: 22px/1.2 var(--display); letter-spacing: .04em; }
+  p, li { color: #c9ccd1; }
+  .lead { color: var(--text); }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--vfd); }
+  .go {
+    display: inline-block; margin: 4px 10px 4px 0; padding: 0 16px; line-height: 38px; border: 0; cursor: pointer;
+    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em; font: inherit;
+  }
+  .go:hover { background: #8ff5d6; }
+  .go.small { line-height: 30px; padding: 0 12px; }
+  input { width: 5em; padding: 4px 6px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 3px; font: inherit; }
+  .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
+</style>

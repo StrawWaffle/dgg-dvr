@@ -132,6 +132,12 @@ async function tick() {
   if (!state.vod) return;
   const t = now();
   if (route() !== "player") miniTick();
+  // A live YouTube stream grows: its length is the player's, asked again as it plays.
+  const v = state.vod;
+  if (state.ready && v.custom && !v.kick && v.duration && state.player?.getDuration) {
+    const d = Math.floor(state.player.getDuration() || 0);
+    if (d > v.duration + 5) v.duration = d;
+  }
   if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
   chatTick(t);
   drawHeat(t);
