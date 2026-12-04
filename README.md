@@ -103,8 +103,10 @@ A container on the home server, as its own stack beside dgg-archive (on the
 `scripts/update.py` every 6 hours, and quick checks once a minute (`scripts/watch.py`):
 
 - **Destiny live or offline**, from destiny.gg's `/api/info/stream`. A change writes
-  `site/data/live-now.json` (live since when, the YouTube stream's id) and publishes just
-  that (`update.py --live`); the hidden `live.html` reads it.
+  `site/data/live-now.json` (live since when, the YouTube stream's id, and once Kick's
+  video list shows it, the recording Kick writes as he streams) and publishes just that
+  (`update.py --live`); the hidden `live.html` reads it and opens either one from the start
+  or any moment since (`watch.html?kick=…&live=1` keeps reloading Kick's growing playlist).
 - **When his stream ends** (destiny.gg, or dgg-archive's `stream.offline` webhook to
   `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
   until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's
