@@ -213,10 +213,13 @@ function kickUrl(rec: Rec, name: string, at: number): string {
 
 // Destiny's streams that Kick has and OmniBased hasn't uploaded yet (the updater lists Kick's copy
 // minutes after a stream ends; the upload follows an hour or more later). Each plays Kick's copy.
-// Ten minutes or longer: a stream restarted a minute in leaves a short recording behind.
+// A recording that another of his streams follows within 15 minutes is a restart (the stream
+// dropped and came back), not a stream of its own.
 function kickOnly(): Rec[] {
   const now = Date.now() / 1000;
-  return state.kick.filter((r) => r[0] === "destiny" && r[3] > now && r[2] - r[1] >= 600 // not a false start
+  const starts = [...state.vods.map((v) => v.start), ...state.kick.filter((r) => r[0] === "destiny").map((r) => r[1])];
+  return state.kick.filter((r) => r[0] === "destiny" && r[3] > now
+    && !starts.some((s) => s >= r[2] && s - r[2] < 900)
     && !state.vods.some((v) => Math.min(v.start + v.duration, r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2))
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
 }
