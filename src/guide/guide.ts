@@ -731,7 +731,7 @@ function showSaid() {
 }
 /** The count beside the box while searching: streams that said it, then the chapter and title matches. */
 function saidCount() {
-  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")} STREAMS · ${countText}`;
+  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")} RECORDINGS · ${countText}`;
 }
 
 function render() {

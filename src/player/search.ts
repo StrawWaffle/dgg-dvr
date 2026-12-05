@@ -94,10 +94,11 @@ async function runSaid(q: string) {
   note.textContent = "Searching…";
   const lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat();
   if (run !== saidRun) return;
-  // Every word within a minute of each other, as the overview's search; the last word may be half
+  // Every word within a minute or two of each other, as the overview's search; the last word may be half
   // typed (any word starting with it).
   const last = words[words.length - 1]!, partial = !/\s$/.test($<HTMLInputElement>("chat-search").value) && last.length >= 3;
-  const hits = lib.findLines(lines, words, 60, partial ? last : undefined);
+  // Up to two minutes apart, as the overview's index matches (a word's minute and the ones either side).
+  const hits = lib.findLines(lines, words, 120, partial ? last : undefined);
   state.said = { id: v.id, minutes: new Set(hits.map((i) => Math.floor(lines[i]!.t / 60))) };
   drawHeat(now());
   note.textContent = hits.length ? `Said ${hits.length === 1 ? "once" : `${hits.length} times`}${hits.length > MAX_RESULTS ? `, first ${MAX_RESULTS} shown` : ""} · amber on the strip` : "Not said in this stream (or the captions misheard it).";
