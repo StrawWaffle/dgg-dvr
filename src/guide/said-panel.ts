@@ -41,7 +41,7 @@ type Sort = "new" | "old" | "most";
 // A phrase or NEAR is checked against each recording's transcript (said.ts verify), a few at a time
 // in the order shown; this many transcript hours are checked before it waits for MORE RECORDINGS.
 const BUDGET = 48, AT_ONCE = 4;
-const SETTLE = 500; // ms the box must stay on screen (typing paused) before transcripts are checked
+const SETTLE = 250; // ms more the box must stay on screen (typing paused) before transcripts are checked
 
 /** A recording a result is in, however it plays. */
 interface Tape {

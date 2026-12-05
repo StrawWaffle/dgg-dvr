@@ -1037,22 +1037,33 @@ export function initGuide(): void {
   };
   search.addEventListener("focus", showHelp);
   search.addEventListener("blur", () => { help.hidden = true; });
-  search.addEventListener("keydown", (e) => { if (e.key === "Escape") help.hidden = true; });
+  // Searches once typing pauses (each search redraws the guide and fetches transcript lines), at once
+  // on Enter, an example clicked or the box emptied.
+  const PAUSE = 350;
+  const runSearch = () => {
+    clearTimeout(searchTimer);
+    const q = search.value.trim().toLowerCase();
+    if (q === state.query) return;
+    state.query = q;
+    const u = new URL(location.href);
+    if (state.query) u.searchParams.set("q", search.value.trim()); else u.searchParams.delete("q");
+    history.replaceState(null, "", u);
+    render();
+  };
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") help.hidden = true;
+    else if (e.key === "Enter") { e.preventDefault(); typed = true; runSearch(); }
+  });
   help.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the box focused while an example is clicked
   for (const b of help.querySelectorAll<HTMLButtonElement>("button[data-q]")) b.onclick = () => {
-    search.value = b.dataset.q!; search.dispatchEvent(new Event("input")); help.hidden = true;
+    search.value = b.dataset.q!; typed = true; help.hidden = true; runSearch();
   };
   search.addEventListener("input", () => {
     typed = true;
     showHelp();
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      state.query = search.value.trim().toLowerCase();
-      const u = new URL(location.href);
-      if (state.query) u.searchParams.set("q", search.value.trim()); else u.searchParams.delete("q");
-      history.replaceState(null, "", u);
-      render();
-    }, 150);
+    if (!search.value.trim()) runSearch();
+    else searchTimer = setTimeout(runSearch, PAUSE);
   });
   KINDS.forEach(([name, color], i) => {
     const b = document.createElement("button");
