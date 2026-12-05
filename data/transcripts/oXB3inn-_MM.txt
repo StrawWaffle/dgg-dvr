@@ -1,0 +1,366 @@
+130	wow
+149	oh
+155	h
+167	can you hear me hello you can hear
+178	me how um how bad does this sound like is this like atrocious or is it like
+190	okay
+193	terrible not great i bought um i have shotgun mics on the cameras because i need like a backup audio thing in case like these
+203	mics fail and because i think it can help me do like crowds um but i'm not sure how good i don't know how good the shotgun microphone will
+214	be um or if i should run two of them or not or if it's sensitive enough or i
+224	also don't know what it's like having two set up i don't know like like how is sound fast enough that you'll see two like if i've got two microphones set up
+234	on the other end of the room will the speed of sound actually cause like a phase i'm curious i don't know you need a noise
+244	gate oh it was just the ac it just turned off i
+254	have um there's an audio test scene hold on so we kill the main mics camera one and camera two these are the two shotgun
+266	mics but i can see that like camera three this mic it hits a little faster than camera one right
+276	there's like an echo right i wonder why though because both of them are hdmi they go to two different capture cards on the
+286	same pc i wonder why i
+297	wonder does anybody ever record with two shotgun mics or do you ever use um can you set up a manual delay on obs yeah i'm wondering why
+307	would there be any delay at all like why would you ever have um like does pci express have because the delay like i can see the delay
+319	so
+325	well yeah the echo ch well it's not an echo but the processing changes quite a bit depending on my distance from the microphone which is weird so like if i go to
+335	mic this is camera one mic one here's my claps
+342	camera one mic one and then this is like center of the room okay so center of the room about equidistant from the mics
+355	and then this is near camera um three right next to it
+367	when i tested this before i recorded a vod right next to one mic there was no delay but in the middle of the room there is a delay and the next one i think this might go over here there's like
+399	a
+423	super
+447	delay
+471	okay so clean up a little bit um
+488	actually you know what i have a quick i have a quick hypothesis actually uh hypothesis
+498	if
+504	you
+509	will
+514	i'm curious did this change the delay at all or is there still still
+524	a slight delay or better fixed it's fixed oh okay i had an hdmi splitter on that one and
+535	i didn't have an hdmi splitter on that one i bet that the i bet the active hdmi splitter probably induces like a second um or millisecond delay or some
+545	okay all right so let's assume we had a bunch of people talking around um so a bunch of people are talking around the table like this i've got both shotgun mics pointed at them is this like audible or okay or is
+555	it like kind of or what are we thinking hello hello
+564	this is pretty good okay and then the question is is this in sync with my ordinary mics or is there a delay here so um this is the both shotgun mics active
+576	and now this is my primary microphone okay um it's very roomy you hear the okay it is gonna sound roomy but that's because the walls aren't all sound treated and i'm
+586	using shotgun mics inside which i think people get really mad at you're not tech cuz shotgun mics will pick up echoes a lot more um the volume difference is
+596	huge don't um this is cleaner yeah because i'm using the real mic but the question is if i turn the shotgun mics on so this
+606	is with the shotgun mics and this mic active is there like a reverb or there's a tiny static on this mic oh i'll wiggle the cables or something i don't know what would be causing static but
+616	um this is out of sync or echoey or oh i can't ask chat reverb and echoes and out of sync are different
+627	things i just have to make recordings i need to pay like five people to just sit here for like an hour um where's an
+637	audio person they're out of sync i need an audio person i think they're out of sync that's my guess but now i'm curious what
+649	comes in first would it
+660	be i wonder what would um hm test hello testing hello oh it hits
+670	this mic way earlier or this at least gets to obs umh
+679	so then the question is would i delay this is there a way to get the hdmi audio out faster i don't think there's anything else
+689	in the way i think i would just have to delay this mic can i add a delay over here hold on there's a program called obs um blade that's
+700	super nice let's see scene items widgets stats settings
+712	and
+717	i
+723	can
+728	actually
+733	change
+739	it
+744	where
+748	does
+752	this
+756	come
+760	from
+764	wait can you guys the shotgun's picking up back here right hello
+774	oh okay okay okay okay so what if i do okay so for this video
+798	okay
+802	so
+807	monitor
+811	only
+815	no
+819	output
+824	let's see okay now you can hear me and then when i do this
+834	you can't hear me so
+856	heat
+872	okay all right okay i'm going to count to and hopefully you can't hear me in the middle and then hopefully you can hear me at the end okay so we're going to
+882	count to one
+901	yeah
+908	okay
+915	okay is there still a big um delay here or are they more synchronized now less synchronized i'm sitting at my normal my good microphone and then the two
+925	shotguns
+930	sounds good they're more delayed sounds fine no delay but the noise is more noisy
+940	it's slight pace but very slight okay okay this might be good okay so they're both on the same audio chain now um let
+950	me turn off the ac okay so this is
+960	um okay let's try this
+970	uh this is my good microphone and then we turn on our shotguns again
+980	so is the sync okay here or is it super
+989	good fine awesome it's okay the good mic seemed like it was
+999	off we do not hear the normal mic are you sure
+1005	do
+1008	you
+1011	even
+1015	know
+1018	what
+1021	the
+1025	okay sorry i muted this on the mixer oh i can unmute it over here i don't know why i i stood up i have programs for all this remotely now hell yes um
+1044	why is this not connected offline
+1058	can't get it up true
+1075	right
+1083	huh
+1092	man what a crazy um what a crazy few days it's been guys i think i don't travel now for like a week so we got some time at home finally
+1104	channel layout army interface host connection why are we not connected right now hello found devices host
+1115	name or ip address active mixer
+1122	preference
+1126	wait that's not right oh no wait doesn't matter host connection host name or ip address um host name or ip address that should be a local address right
+1136	oh it is that is local oh i changed ports on the router i
+1147	bet that's why can you talk wait can you guys hear me i think the short is still
+1157	can you hear me from over here
+1169	it's quiet um how did i uh i think i'm sworn to secrecy on the jubilee
+1179	stuff until um until
+1185	it
+1190	goes
+1194	live
+1199	i'm
+1203	so
+1208	sorry
+1212	you ever see the h drama um i've seen stuff i've seen stuff can you react to what andrew
+1222	said oh i saw that tweet wow how fair thomas fair um no i really i really don't think i'm supposed to talk about anything until um i don't think i'm supposed to
+1233	talk about anything until it goes live so i'm not going to not going to say anything i'm not going
+1243	to hint at anything can you say if it's worth looking forward to every video i'm in is worth looking
+1255	forward to it's like you're in the kitchen the mic is in the bedroom uh basically did the flight
+1265	delay affect anything um no i dude the last three flights not the most recent one before that the last like three flights i've been on have had like the
+1275	most delays holy
+1280	oh fireface connected oh wait it is connected
+1288	no
+1291	wait
+1294	now
+1298	it's
+1301	any video will drop my guess is going to be it's going to drop within like two weeks or less because they want it out before the before the election and i don't think they edit these ones very heavily
+1321	so
+1331	ip what are we looking at
+1342	did you have fun in the episode i have fun doing everything that i do because i am all about fun always
+1355	every time all the time oh do i have
+1365	to enable this every time yeah duh there
+1381	we
+1388	go
+1396	okay let's do this let's open it up again can you give me a rundown of your stage setup for the election stream are people sitting at a table or just chairs
+1406	so i think the idea is going to be that we have like a whole bunch of people there's going to be four sitting at the table at any point in time i might have chairs like
+1416	in the background um and then there'll be like a little bonus room over there i have a guy coming in who's going to be doing like um he's going to have like a like a
+1426	map to do all of the um like this state just flipped here and then like prior data and all of that i think he has access to um information about like when state like polls are coming in and all that or like
+1436	voter big voter dumps are happening if that makes sense okay there
+1447	we go nice i see you okay
+1453	beautiful i can mute this right so right now um you can hear me one two three eight nine and then unmute mute mute okay cool right that
+1464	works right cute
+1472	are you going to have a live feed of the ballot counting um we'll have it we'll have stuff it'll
+1483	be good cool okay um is there is there a hiss on
+1493	dan's mic i'm going to unmute it for a sec tell me if it sounds weird and then
+1504	i'm going to remute it no no no no no okay good
+1514	okay um that's good okay and then so you're telling me right now that these these shotgun
+1525	mics are not causing a weird echoey sound so now i have like my good mic and the shotguns on it's okay it's probably never going to be perfect because it's like they're shotguns and then an echo room
+1559	wait
+1584	big
+1608	echo
+1633	hello hello oh
+1647	oh okay i know what's happening i think maybe do i
+1658	okay right now is it sounding now i just have the um i just have the shotguns on is this okay or wait
+1668	hold on real quick i don't have anybody to help me do microphone things okay nobody here can help me do it so i stream it when i do it if you about the content just
+1678	come back later or get banned and request for my b in a month holy just don't come just leave please don't just don't open the stream okay jesus
+1711	i i don't even know i can't even tell what's
+1718	happening
+1723	now
+1728	um
+1733	okay
+1738	um
+1743	okay reset everybody do a mental or actually this just my chat okay where's kick chat i can rely on you guys and i can rely on my youtube
+1753	chat these are the ones this
+1759	is
+1764	the
+1769	way
+1774	okay
+1789	okay right now for uh okay i've got youtube chat and i've got um kick chat open um right now i have i
+1799	think just the shotgun mics are active does this sound okay or are these like omega right
+1810	now
+1815	i know there you can probably hear noise from the pc because you can't there's nothing you can do it's these are shotgun mics so they're going to pick it up but um it sounds like you're talking on a
+1825	distant mic there's a fan in the background i'm just looking for sync issues and like sound quality issues you're going to hear you're going to hear something in the background um
+1835	there's nothing i can do about that okay all right okay that's with the that's with the shotgun
+1845	mics active now okay now i'm going to turn on my main mic and you're telling me this is causing crazy weird echo so now i'm going to unmute um this and now i have the
+1855	shotguns active and i have my main mic active is this aids right now or is it
+1865	okay
+1869	okay very bad echo it's not echo i think you guys mean a delay but
+1882	okay let me check
+1894	honor
+1944	this is monitor only and then it's going to the desktop um
+1973	okay if i clap here
+1984	oh wait hold on okay let me
+1994	try some things if i clap here
+2001	it's like there's it's hitting at different times right i'm
+2011	guessing okay and then this is with the main mic muted and then just a shotgun if i clap here it's not is it still or is it
+2024	okay
+2028	here
+2032	okay this is good and then if i um and then if i do this what does this sound like
+2043	is this okay or is this okay
+2055	so somehow my when i do desk okay so when i bring in this audio here and this audio at the same time it's getting
+2066	i wonder why um so because this sounds this is good this should be the best
+2076	audio quality this is hopefully okay it's not amazing but this is like these are room microphones right um but these are okay
+2088	right and then when i bring all of them together this is my main mic and the room mics and now it's now it's really
+2098	now there's a there's some kind of desync between the um the shotguns and the
+2108	major echo on this major echo let
+2120	me
+2124	check
+2127	oh hello hello hey oh oh
+2138	wait test
+2162	hello
+2184	okay
+2205	hello hello okay so something has to be happening with obs i think but
+2223	what
+2232	hello hello test hello testing one two test test oh my god this
+2242	is for you guys okay it's still echoing for you guys i wonder why okay it's actually it's perfect on
+2253	my end so it's working on the mixer but it's not working on obs
+2263	it has to be something that's happening with obs okay i can do this later it's
+2278	not
+2289	important
+2301	for
+2313	tonight
+2329	wow
+2340	do i have um do i have weird camera audio on these scenes still i don't remember if i added it to all the scenes or not i
+2350	think i did it is okay
+2363	okay here's this scene um here's this scene okay muted here
+2373	and then this scene muted here okay
+2382	hello hello okay this is just my normal
+2397	okay
+2405	he's saying the audio is different then that means that it has to be wait what is there is but all the mics probably going to the same mixer so that wouldn't work in software um so the unfortunately the shotgun mics don't go into the mixer
+2415	the um the shotgun mics go into the cameras the cameras go into the computer via hdmi and then i have to play back the audio in obs and then i have
+2425	to route that audio from the desktop to the mixing software and then that's what goes out but when i listen to it on the computer um everything is in
+2435	sync so it has so there's some obs setting that's like causing the but yeah i'll figure it out why don't you put the shotguns into the mixer um there was a reason but i don't
+2446	remember why oh um the shotgun mics are also backup microphones for um uh for bridges in case like my main mics fail or there's like a desync issue
+2456	or something up happens i have like a second audio track to pull from just in case i'm like uh i'm very very very uh i'm very um paranoid of like
+2466	losing an episode or something can we take a look at um different camera angles uh we still just have the
+2483	three
+2492	just for backups does it really matter if it's fixed in obs it's audio purely for post i imagine well yeah for bridges it doesn't matter because nothing's live streamed it gets saved right to the card but when we do the election night stream um i want to be able to
+2502	pick up people in the background uh because not there's not going to be everybody there's not there's going to be more than four people so we won't all be sitting at the table so i'm trying to think of how um how i want to capture all
+2513	that audio i have wireless mics i can use um and then i've got these shotgun mics i can use but honestly i'd route mixes from the audio
+2523	interface back into the cameras is that possible that would be possible and then i would connect the shot but the shotguns are n that's
+2533	okay that's fine what's wrong with the mic using right now if there's more than four people here they're not all going to be sitting at the table so um they're going to be um they might
+2543	be like around or behind or whatever else white noise would
+2553	be mad with shotguns plus wireless no what do you mean by white noise more cameras are changing angles for election night
+2564	um i'm not sure maybe why not treat the room so there's less echo i don't think there is very much echo echo very very there's very little echo in this room
+2574	i thought about buying another um i could buy more of these big black walls initially we weren't using them at all but now i think they're actually really helpful um i
+2584	feel like i could have two
+2592	more
+2596	maybe
+2599	like this is the um there's one wall set up over here uh that's where the computer is there's
+2609	another wall set up like here you can't really see i don't really want to move the tripod around so you these are huge like soundproof walls um
+2621	and then you've got the uh there's another wall that's like set up
+2640	here
+2660	he's been having trouble with kick receiving video recently yeah at vegeta cooks um no no i fixed the video stuff um in terms of uh it not streaming to
+2670	kick so that's good now um it's gonna look it might look weird on kick dan wants to do like an atypical um aspect ratio because he
+2680	wants chat on the video so it might look squished or weird because we're not broadcasting now in a x aspect ratio we're broadcasting in a um in a
+2690	aspect ratio but that's i don't know what it looks like on youtube youtube might automatically um adjust to the
+2700	aspect ratio but kick is probably just going to
+2710	look weird but that's let's see oh yeah youtube automatically adjust by there's black bars on the top i don't know what it looks like on youtube youtube
+2720	might automatically buy like ups's in case the power goes out actually i ordered four of them um they come in a few days but the
+2730	ups's will be nice so that i don't lose footage um and then um obviously if the power goes out and they double as like uh multi outlets as well
+2740	so yeah it's like those apc ones so they're good good
+2754	why don't i get a battery bank at that point what do you mean battery bank isn't that what a ups is you think going after advertisers is best now oh chat is literally praising senoir as a brave martyr yeah i
+2764	think you should yeah hell yeah what the the only thing is you guys if you do it you have to have like good links and clips and ready also i think it's probably i don't know if it's worth it to go for twitches or if you just have to go to amazon or whatever because i don't know if
+2774	twitch gives a at all honestly but i don't know jesus christ did you solve your one tab upload issue yes
+2784	um i feel like i've learned so much about so much random um
+2794	hold
+2798	on
+2802	what am i what did i come here for don't
+2812	remember
+2817	okay
+2822	um so i'm using a now i think i've settled on the the god tier program and i think the god tier program is uh it's called sync thing uh i think
+2833	this is probably what i want and what i need there are so many like esoteric random issues relating to data transfer online
+2843	but i think sync thing is the best uh one of the things i was trying before for anybody that gives a about this um one of the things i was trying
+2853	before was there's a really awesome vpn service called tail uh tail scale which is really cool it's it's it's it's just really cool the way that it works however um
+2863	so so the idea was uh tail scale pcs together and then use the windows like groups to kind of sync all the computers basically sync all the data
+2874	using i think it's called something message block smart message block something small message block smb i mean i think the current iteration is smb uh and that was
+2884	horrible but the uh the reason why smb doesn't work is because uh smb is optimized or rather i should say it's an older no
+2894	i shouldn't even say that smb doesn't work anytime there is any kind of latency whatsoever so like on a gig line going from pc to pc uh you literally have
+2904	um i think i was transferring at like megabits per second or something max it was like because anytime there's any latency packets arrive out of order it's like all and it doesn't work and it's whatever so
+2914	now i'm trying sync thing which doesn't use that smb protocol i don't know what protocol it uses to transfer data but it works way better so there's no you're not like protocol so
+2928	rsync over ssh um i don't know is there an echo with the clip on mics i don't think so but i haven't tried all those together yet but i think i need to i have to just like get
+2938	like friends to come here on the studio and test it because i can't testing audio on stream is aids apparently um yeah
+2948	is the sm b better than the re um i think they're both fine i think they're both good microphones i think that when you're speaking i don't think it matters much uh in terms of microphone
+2958	quality if you're singing it might be different but do you need the shotgun if everyone has a lav well i don't know if i want to lav up everybody cuz i started to think about some things some like opsec things and i feel like lav
+2968	mics are actually probably not a good idea um i think the two big things that are probably going to happen is people are going to go into the bathroom with lav mics on and people are going to hear each other pissing which is going to be weird uh but
+2978	i'm also worried that people are going to be talking to um people are going to be like speaking thinking they're off camera or they're going to whisper something to somebody that gets picked up and
+2988	it was supposed to be private and now it's like everything is yeah did you see that sh released an sm b with the building cloud lifter called the
+2999	sm db yeah i've seen that
+3011	but you can shock in the whole studio and remove the mics all together and don't have to worry about people talking into the mics and well but the microphone audio is still better so i think i prefer
+3022	this
+3026	so
+3029	i
+3033	can
+3037	are we saving the hassan talk for ae um yeah we'll probably talk about it a little bit i think tomorrow i've got like a lot of videos to watch um i probably want to watch the i need to be
+3047	i need to fold these i probably want to watch the hassan ethan videos um i probably want to watch the um who did hassan who else did hassan
+3058	debated somebody uh asmin gold i need to watch that um those are the two big
+3068	ones yeah have you been able to read over the new jack smith release nope did you see trump interview at the chicago oh those are other things bro i
+3078	watched trump do the interview at um it was in a um it was a bloomberg interview is that the chicago club thing is that what that is oh my god holy
+3089	what an insanely stupid horrible interview oh my
+3099	god youtube chat used to have a lot of trumpers do they all leave um i maybe i might have scared them off being uh deranged
+3114	jubilee video when uh whenever they release it people keep asking me how it went or what i think about andrew's statements uh i'm not supposed to really talk about any of it until the uh until it's gone or i'm sorry until
+3124	it's been
+3135	released
+3145	thank you for your order usb c to usb a where the did i order this did
+3155	i order this oh it's this never
+3165	mind okay i like the pendant on the chain oh the little dg guy apparently a lot of people were asking where to buy it but some guy made it in wisconsin for me
+3175	so i can't i'm not like it's not merch sorry chances of harris winning i'm still thinking it's like i'm like
+3185	but i mean anything
+3196	can happen you think andrew will get in trouble for leaking it i mean it's i mean get in trouble i mean the worst that could
+3207	happen is they just won't invite you back
+3212	right
+3216	i think it will be a complete gaping i mean like it could go either way right like it could be that we have a a reagan tier sweep for kamala or for trump so
+3227	who the knows you traveled in a random conscript in israel kill hamas leader have i been traveling for every single hamas leader death um in
+3238	hanea was that one sinoir and then um it was haneia sinir and dif are they are did all of them die while i was traveling i swear
+3248	that's
+3251	a
+3255	coincidence
+3259	okay
+3262	georgia early voting turnout is crazy we don't know any of those results until election night right like they don't count
+3271	them
+3275	ahead
+3279	of
+3283	time
+3287	um israel makes history every time he lose miami yeah i don't know what the is i don't know why they wait for me to leave but what are you going to do wow
+3299	it's
+3303	danny
+3306	dan
+3310	i think there's like a porn convention or something happening in this building cuz there's a there's some interesting characters downstairs sounds based yeah
+3321	oh i know there's a new factorial thing it's going to wait until after election season
+3335	oh listen if there's anybody that shoots with canon lenses if i switch these cameras out i'm going to be selling so many of these what' you get this
+3345	time which lens it's a better one for the outdoor one it's more it's a to mm well i got the better focusing camera
+3355	for us to do on it now they both output the same p quality as well that's that's crazy that's crazy chat
+3383	okay let me try this first before we try what this is a very fancy camera to have looking out a window and i think we can get the same quality wait we'll do it after we'll set it up after this
+3393	is not something that is going to change the setup of anything i'm plugging something in and pointing it out the window i'm changing an hdmi port that's it we
+3405	do
+3411	okay
+3418	famous last words right what joking which oh wait what are you doing you look like you're doing more stuff back there i'm plugging in something to the power jesus okay
+3428	see everyone yells at me like i have carp launch to be around here doing everything i'm limited to like hb i see when you change stuff right before we go live it's just stressful this is not anything
+3438	that has to do with us going live though okay
+3445	that's why it's so
+3457	based look at this look at this big boy my god
+3466	that's what i used to spy at your mom
+3486	and
+3489	it's
+3492	got
+3496	a
+3499	little
+3503	shroud
+3506	i have with me the i made it the god tier accessory pack converting from everything i'm pretty sure i can go to vga to display port just off of this
+3516	small little subsection here wow how excited are you with that so
+3543	excited
+3568	listen
+3586	if you don't like the aspect ratio complain okay damn there's a lot of people crying about the aspect ratio them they also want chat on screen and there's no good way of doing it unless
+3596	we do this there
+3601	is
+3604	no
+3608	other
+3612	way
+3615	what's
+3619	the
+3622	aspect ratio is fine but we lose a few pixels i can the thread is coming already well it's the so there's going to be black bars on the top and bottom but
+3633	is there no way we can do it without black bars i feel like we should be able to right not if you if you change the aspect ratio no if we just um crop a little
+3643	bit out of the p shot you could you could crop the shot yeah and maintain
+3662	the
+3677	aspect
+3692	ratio
+3741	a little basket what basket that has like the tools right there
+3751	basket of forgotten toys what are you looking for i brought tools
+3761	just for you what do you need screwdriver i got it i got tools don't wouldn't you rather have like pliers or look
+3771	power tools sounds like a dentist drill okay this is certainly of course the issue
+3781	put that in there deeper
+3791	yes
+3822	later
+3855	okay i love you guys i'm just going to be screwing random things down uh we should be live in to start we'll be back then be careful don't
+3867	die stay safe be careful

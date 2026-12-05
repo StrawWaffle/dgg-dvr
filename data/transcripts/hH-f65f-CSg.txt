@@ -1,0 +1,991 @@
+2	oh i wonder if it's this option uh
+19	we'll
+26	see
+32	what
+39	this
+46	does
+53	is it um okay am i lagging still or not lagging i'm sorry is there high latency
+60	or
+64	is
+69	it
+73	okay
+125	why not buy an expensive pair of headphones like the hifman sundara i don't think i i feel like this level of headphone i don't know if i can
+138	tell the difference past
+149	this ta i i probably read your email like a week ago and deleted it i don't have my my inbox is always like hours at the most delayed so if i haven't responded
+159	i've either read it and deleted it or didn't even get to me okay so get
+175	are you migrating over to blue sky um i need to make socials on everything uh i will i can do this i will do this just catching
+186	up on projects somebody said crowd strike up good is it
+196	yeah it is and my nvidia are both up
+210	good
+221	okay quick question nvme drives overheating okay i think that my camera's downstairs i think they stopped recording because i think these drives overheat after recording for two hours
+231	is it better to buy like an ex like a better enclosure for the drives or should i
+243	just buy like a an ssd
+254	the nvmes need heat sinks um well i mean they have like the enclosure that i have with them kind of has a heat sink but now i feel like i i might need a way to like
+264	like an active cooling solution like heat sinks with fans or something
+272	um
+276	like this is what i'm i have three of these right now did you lose all your footage no but i think i might have lost like the last minutes which is annoying and traumatizing and horrible
+287	so i think i have this and i would have assumed that passively it's a big enough like natural radiator i guess but i i think i don't think this is enough but then the question is like
+297	is it worth um is it worth getting like an enclosure that has like a fan or i see
+307	like this thrown around a lot um these external samsung drives or the t or
+318	whatever i don't even know if these write fast enough um they're external nvmes well the nvme drive goes in here and then this is an enclosure unfortunately um
+328	the cameras don't tell you why they stopped recording but my cameras will just stop recording usually i think i think the only time they'll stop is if they can't write meaning that you're either trying to record data
+338	that's quicker than the drive can write or um or it's overheating i think i don't know what else would cause it are the files that big do you need the
+348	speed yes i need to be able to write very quickly and the files are very big yes oh what is this
+358	oh god if it's built for blackmagic it's going to be expensive oh honestly it could be worse these
+372	have
+376	built
+381	in
+385	fans
+390	water cooler i can't water cool external these are just things connected to the camera what might try this
+400	though ssd case tilta you need this as well the is
+411	this a drive holder oh my god that's so cute oh but i don't think that'll fit on top of the
+421	um i don't know if there's a place on top of the um the studio cams for this though that is really adorable though um
+433	blackmagic studio cameras yeah i don't think there's like a little thing on
+443	top like that how is it possible this overheats after hours seems pretty troll i don't know is it i don't know if that's normal or not to be able
+454	to record about five it's about gigabytes in two hours and then i think the drives are overheating i think that's why they're they're stop they stop recording i can't think of any other reason why they've stopped after a few hours
+465	of
+469	recording
+473	get camera cages bro i don't have all that is there an auto power off temp sitting on the camera no the camera's not overheating i just think the
+484	drives
+488	are
+493	overheating
+498	okay this is this is what we want the thing the cute thing
+508	full camera ca full cage that's what i need yeah would you do a hassan manifesto to push against the smearing campaign i just don't have the time right now bro i'm so
+523	sorry
+528	is it the new cams old cams or all the cams that overheat the new ones both the new ones overheated and they did it in a really bad way um and then my middle one overheated although i'm used to that sometimes happening towards the
+538	end of a shoot it'll overheat if i go for over two and a half hours not the camera but the drive but my studio cams i'm pretty sure they both overheated the drives but then they just froze on the recording thing so
+548	i had to pull the plug on active two and a half hour recorded files praying that they wouldn't get corrupted and i think they stopped writing about like minutes before the video
+558	ends which is annoying but i do i record an obs backup just in case so it's not like the whole episode
+569	is ever lost um what's with the vegas
+579	circus sweater uh your mom likes it when i her when i her with it yes why do you want to record at camera in studio setting and not just record
+589	the sdi hdmi out um the
+599	s
+604	that's a good question there's a reason though i'm sure but i don't know what that reason is i don't know if the sdi out um gives you the full quality that the camera
+614	records natively in like i don't think you get a b raw i don't think you get what is an sdi's transmission sdi max transmission speed
+625	gbits per second um is this stream setup ever moving to
+635	the studio too probably not i like being in my room i can be on my computer and easier wait can what is the blackmagic studio cameras
+646	manual um does the sdi out record full speed then the then the next question is can i record everything
+657	individually um can i the sdi output should be the same if not better than the internal why would it be better that doesn't make any sense um
+668	but let me check sdi out
+677	raw sdi output if you simply wish to connect your studio camera's output you can connect the svi output to the si input of an ssd recorder hybrid shuttle output
+687	from connect does this give you like a
+699	full oh no no no no i think i think i would need a bigger i would need something crazier to to
+709	uh can i do is g sdi what you're looking for i think i actually have a g sdi card now i
+719	think but i don't know if i can so this is the card that i have um this is the card that i have for my
+729	computer i think i can intake four sdi streams simultaneously with this card what would
+742	i
+748	record
+754	him
+759	on
+765	though
+770	the the only issue i'm so sorry the only issue is that like i'm running up against like we're running up against like i think hardware limitations i don't know how many i don't know how much data i
+781	can move across pci express lanes on my um on my motherboard like could i move could i move four fully saturated
+791	sdi streams of data like what would i even write that to i would have to have multiple i would have to have multiple cards that i'm
+801	writing to because i don't i don't think i could write even two of these data streams to the same internal card at
+811	the
+816	same
+820	time
+825	right
+829	it would be encoded before writing then the part is fine how did the map burning podcast go it was okay i think it's it
+840	was just like an okay conversation but i feel like it's like the issue when i talk to people that i think are pretty educated like we just kind of like went back and forth i think we like agreed on everything
+854	so it's not like super contentious or anything
+862	bro no i'm not putting a goddamn slot machine okay in my studio no i'm not buying any device that's more than okay we're not
+872	getting into this that okay i don't want some broadcaster okay coming into my studio and be like oh we use this in the nfl
+883	okay that complains about people being dumb and then whines about them being smart what do you like l oh it's turkey tom aka the guy who hates
+893	jews and white people at the same time good one turkey tom no friends only enemies all racism and hatred you
+903	know what actually time to log on to my youtube drama alts and post in the subreddit about uh tom
+913	is racist million updates on my new account get tom see you later there goes your career bye bye byebye bye bye bye
+925	bye turkey tom bye
+936	bye okay i don't want to do all this i'm just going to buy the i just need the little i just need the enclosures with the fans and how
+946	cute would that be did you argue means test versus universalism is your biggest disagreement yeah he actually brought up the end i was like is there anything we disagree brought that up but like we don't really disagree like my
+956	the only reason why i favor means testing versus universal things is because like i think it's easier to sell to the public um and then public have dumb ideas about how budgets and everything work
+968	g sdi is gbits per second meaning four of them is gb per second okay you're oh no wait you said bytes both times i was wrong the card is pci express
+978	lane generation which can support gb yeah but what am i writing to eight gigabytes per second i would have to have like four different nvme internal drives like i wouldn't be able to write all that to one drive right i would have
+988	to i think it's better to just i think the external drives are fine okay external drives are fine
+1007	did you test out your new pistol yet nope my hand wait did i
+1018	lose out on kick oh weird that was a drop on my head i saw my internet
+1028	go down the sandisk pro blade
+1034	jesus christ
+1041	i still need enclosures with little little fans on them okay i don't need this we're good i just need fans i need these okay ssd case tilta
+1051	please be on amazon then you might unironically need heat sinks for the yes i have they're enclosures the enclosures are heat sink but i need active cooling on them i
+1061	believe i think i need to actually have like a fan
+1072	on the enclosures hello let it be known that whatever you say in here you would never
+1082	say to my face ever that's true that's true you scare me dude i'm scared your big biceps your yeah that's what i'm inch arms compared to your in little boy
+1093	arms okay oh you were watching that guy that guy's awesome that guy's so cool i love uh i i don't know how much of that you watch that guy wes watson is hilarious um i wanted to
+1103	have a little chat i want to have a little chat i've got some content today okay okay um so um the election stuff um i feel like holy did
+1113	you hear trump won yeah crazy right it was okay go ahead are you crying yet are you crying destiny i am crying are you crying all right shut up uh he's a
+1123	real one he's a real swag white boy um anyhow i can't believe he asked me that like he expected me to have a breakdown did he he said that right he was like did you cry he
+1133	literally said did you cry oh my god have you ever cried on stream ever i don't like have you ever even gotten emotional apart from screaming at someone does league of
+1143	legends count uh does league of legends count uh yes then no oh then yes okay based um okay so i want to talk about uh so the election
+1154	results um were um a little surprising to me but i feel like it's just i feel like i just watched too much of your and you were saying kla was going to win honestly i feel like in retrospect i probably could have easily
+1164	uh seen that trump was going to win wait wait you said you consume wait say that again i feel like i'm like too i watched too much of your content and it kind of made me think that trump would
+1174	lose oh to be clear on my stream the highest i gave kamala was just to be clear okay that's still good odds though it is well i mean yeah isn't that
+1184	what trump won by no it was still a pretty close election everybody says it was last night but it was another few hundred votes it's still fairly close and might win the popular i mean how many how many electoral votes
+1194	like yeah but electoral votes don't i mean that's what does that matter well i mean that's just how our elections are conducted right yeah but i mean like you could have an election that's like a massive popular
+1204	vote sweep that's only the difference of like or electoral votes or you could have an election that's like or electoral votes off but the it's like decided by like votes right that's true
+1214	like i think the clinton um i think the hillary clinton uh donald trump election i think that one i think was like votes in different places i think could have decided that one but
+1225	right fair enough um i guess the thing i wanted to talk about is uh is young men you know i'm a young man i'm a young white man that's what they say anyway um i want to talk about what's going
+1235	on there and why they voted so much for uh trump um because i find it really interesting the way that sort of young guys have partic i mean i i'd assume
+1245	that overall um guys in general are more prone to being conservative than women but it seems like among young people especially because it used to be the case maybe i'm wrong here but my understanding is it used
+1255	to be the case like that winston churchill quote what does he say he's like if you're if you're young and you're not liberal you're heartless and if you're old and not conservative you're an idiot right that's what he says i
+1265	think um it used to be the case that people who are young are liberal and people who are older are conservative and there was this impression that i think a lot of um the internet has informed
+1276	people of which is like this idea that uh all zoomers are like you know basically libtars or whatever um that doesn't seem to be the case overwhelmingly for young men they seem to be very right leaning and even i
+1286	you know when i like hang out with my friends and stuff um in real life when i go to bars and stuff which is not that often but i have sometimes uh i overall find that young guys are a lot more prone to um
+1296	supporting trump and i i guess i'm curious why you think that is i feel like there's a bunch of different things going on um i think in in one sense i think for a long time the left has just kind of like ignored men and white people um
+1306	which is kind of cringe because then you basically seed all of that ground to like jordan peterson which is like a huge amount of the voter base right um yeah yeah white men are pretty big
+1316	voter base yeah not good so i think that was an issue um i think a second issue is you probably are a bit more liberal when you're in college and way more young women go to college i think now than way more
+1326	young men it's like to um or more now so i mean well i the thing is i would think that would be true but um if you watch a lot of like uh some of the biggest uh influencers
+1336	of my generation like guys that uh people in my in my gen were watching in high school are neelk and they are uh like kind of like youtube prankster guys but uh cornerstone of their
+1346	entire thing is that they're frat guys like they're they're you know college culture partying drinking whatever girls sure um but like frat guys that's like a minority of college kids right like most people aren't
+1357	frat party people that's true but a lot of guys at these like larger schools like i don't know university of miami you know big party schools a lot of the guys there seem to be leaning conservative which in the past i don't
+1367	think was the case right i don't know well when you say a lot of guys i would have to say the polling did i'm not aware of that if that's true but my understanding is education tends to make people ski more liberal so i'd be surprised that was it could be i'm just i haven't
+1377	heard that before i guess i mean maybe they skew more liberal overall but i would say that probably for this election more young men are right wing than they have been in the past i hear
+1387	that yeah yeah yeah and i see a lot of these videos um like she went ahead made one like why are young men moving right um i've seen a lot of other videos about it and it is interesting to me um
+1397	and i i feel like um a lot of this is kind of wrapped up in i don't want to say incel culture because it's not exactly incel stuff but um how familiar are you with like with like
+1407	looks maxing and that whole kind of world i've heard of that yeah it's this idea that you can um you can like improve your uh
+1417	physical potential over time um and you know through like working out or i mean there's some other crazy stuff like steroids or jaws or size or um you know mewing is a big one uh
+1427	shout out to all the viewers in chat that's a big one but i feel like a lot of the a lot of the comment sections i see and a lot of the conversation i do see around the looks maxing stuff a lot of it is kind of this sense that um
+1438	i don't know that it's really hatred of women it's more like guys feeling like it's over like there's a lot of young white dudes uh even in my chat when i'll when i'll stream and stuff who feel like it's over and i'll say
+1448	things like height doesn't really matter to girls um within a certain deviation like i feel like if you're ' and over you're probably fine if you're a guy you're probably not going to have a lot of trouble dating it's probably not going to be a
+1458	problem you know you're multiple inches taller than the average woman um and women in general i think um in my opinion care much less about looks than guys do um i feel like they value i
+1468	don't know personality or other qualities a lot more um but there is this impression that the only thing women care about um is looks is height if you're not six foot
+1478	it's over if you don't have a strong jawline it's over if you don't have a great hairline it's over um and this is like a widespread kind of thing i see in youtube comment sections and it seems like a lot of a lot of young white
+1488	dudes are moving um right and it's kind of wrapped up in that kind of thing and i guess um i've i've i've like managed to um have conversations with my chat about how it's not over really
+1498	but um i think a lot of the sort of like uh push back to me as somebody who is like a youtuber is like well you know you're a youtuber with money right of course like you know you know well first of all if
+1508	i say like i haven't had any trouble with girls they'll be like that's lying and you know whatever um but on top of that it'll be like well you're just a rich youtuber so women just like you for your money um and i i i'm i'm having a
+1518	hard time um i guess it it just is young guys seem so lost right now i don't know if they have to be though i don't know if this is like an internet thing but like i see dudes who
+1528	are like and they're like i'm giving up on relationships forever and it's like what you're years old like you haven't even you've had like one relationship that went poorly and then you watch some youtube videos that told you it's over
+1539	and now to you it's over and i think a lot of these guys are kind of the conservative voter base and i guess i guess i'm not really interested in swaying their vote so much as i am in understanding them and trying to get to the bottom of what's happening
+1549	and why so many young dudes feel like it's so over right now um i i want to you know understand it i i get it to an extent but i don't fully grasp it and i mean like i think
+1559	part of i think speak i think speaking to these people is important if if you want to win the next election yeah i think part of it is is is unfortunately all of these issues in society now are so like multifaceted there's
+1569	not really any simple like singular answer uh i think there's probably a couple things playing into it one is i'm going to lean on that other answer earlier is that progressives decided they just didn't want to talk to white people or men anymore um i think which is
+1579	a huge problem why why did they decide that um there's a whole academic justification for it but it's stupid and not worth going into is it like some kind of sociology thing i
+1589	mean i'm curious if you don't mind sure i mean like basically the idea is is white um men in society have held the majority power and so there needed to be explicit effort put
+1599	into helping other groups catch up and if men were or white people were ever complaining about that they were only ever complaining because they felt like they were losing ground to minorities because they were racist so
+1610	the idea was is if you're sitting there talking to a white man why would you do that when these people have society who is completely built for them um which was true however regardless of if that's true or not the impression you're
+1620	going to get after a while if one side is saying constantly we're not talking to you we're not for you we're talking to all these other minority people and then on the back of that they're greenlighting a whole bunch of like hate towards white men
+1630	which they did a ton and they thought it was epic and funny and some of it was epic and funny um but not when you're hypocritical or one sided about it um i mean over time you obviously you build resentment it's just like microaggressions or racism or anything
+1640	else if i sit there and i on black people all day and i make anti black jokes and i call them racial slurs and i say that they're uh you know built for slavery whatever over and over and over again eventually black people are going to hate me and i think that that the like the
+1650	white male demographic in the united states has probably felt those vibes from the left uh especially progressives for quite a while and that's a thing that's just been when you say when you say progressives how do you like differentiate that
+1660	from like the mainstream democratic party i think the mainstream democrat is not anywhere near as plugged into like a lot of those social issues um like identity politics whatever
+1670	dei i think that a lot of that stuff is super cheerleaded by like people on college campuses who make up like the progressive wing of the democratic party so electorally and legally they
+1680	have very little power but culturally they're like the dominating voice on the left right yeah i think that the i think part of the problem when you say culturally a lot of that is um the like internet stuff because
+1690	the internet is you know forming a lot of our culture now obviously and our culture informs the internet um and i feel like a lot of that is like for years i remember when i was growing up watching youtube um during
+1700	like the i mean i know you i actually was re watching some uh some old skeptic debates you had recently because uh i'm sick of your political and i want to see you have drama i mean it was political but uh you i was
+1710	watching like the tonkasaw debates and stuff like that um and uh the guy was pretty funny i kind of miss him honestly but um a lot of the stuff that guys like that like andy warski or shuan head or sargon
+1720	of macau were pushing back on back then was like you know you can say you can you can you know call the skeptic community cringe and i would largely agree but they were pushing back on some crazy stuff that some people were saying like saying you can't
+1731	be racist to white people which is obviously untrue but when you have a large you know amount of people online saying like that um and these people are you know funded by
+1741	um like what what seems to be like you know traditional media companies or they have more professional setups like anita sarkeesian and people like that um and you have a lot all these people saying you can't be racist to white people
+1751	um or saying like what those buzzfeed videos like questions women have for white men like obviously that kind of is going to really push you know white men away
+1761	when they feel like um you're calling them racist just because of the color of their skin which is racist in and of itself um i think a lot of that stuff like unironically i think
+1771	that uh so like for context my dad is a pretty right wing guy um he uh he likes like joe rogan and stuff like that and i noticed he'll like um he'll have uh
+1781	takes that i was having when i was like years old because i was watching youtube right but um a lot of the stuff that like was in the anti sjw skeptic community back then has kind
+1791	of made its way to mainstream um you know talking points for a lot of the right and i mean there's a reason why it's because a lot of that was completely that those people were saying uh but that kind of stuff i think has really really
+1802	pushed white men away and when it feels like you know the democratic party doesn't represent them or care about them and then you have all these like crazy leftists online who are saying like you can't be racist to white people or um
+1812	you have like unironically hassan you know um using racial slurs against white people um frequently to demean them um saying like uh like i mean like like reparations stuff like
+1822	that i don't know how i feel about that but i probably feel like reparations are pretty um or like saying like uh you know these people are just the the the descendants of slave owners like i'll even i'll even get
+1832	like that in my comment section sometime and um even if i was descended from slave owners the idea that i'm responsible for that in some way is insane um but on top of that like i'm also just not descended
+1842	from slave owners my family came over after that but there is this impression among um or maybe not impression there's these there are these talking points that like white people should feel guilty for the you know actions
+1852	of the past and things that happened in the past um for that these people aren't even responsible for and i think it makes sense why it would push people away from that kind of side even if let's say something you know
+1862	someone like hassan is ultimately um you know representative of a very small portion of the yeah i think i agree with all this right this is just is essentially what i was saying before right yeah you can't you can't say like
+1872	white people men over and over and over again and then be surprised when that demographic turns away from you like over the so what is the solution um i think the issue is that the mainstream democrats like the problem is
+1883	that all the democrats that would say like this is cringe just don't talk about this stuff right you don't hear biden or gavam newsome or any of the like larger democratic figures they just don't engage or even bernie sanders they just don't typically engage with
+1893	any of this it's like exclusively culture warrior stuff which is predominantly young white progressives who are some of the craziest on the planet um the culture warrior stuff seems like it's extremely
+1903	important right now um yeah it is pretty important yeah for sure yeah but so i mean part of talking points yeah so people i mean people have to start engaging with it on the left yeah better voices yeah and then democrats need to do a better job at
+1913	excising a lot of these progressives from the party because they're not democrats they don't even support the candidates like it's crazy that people that don't even support biden are simultaneously bringing the party down at the same
+1923	time like they need to be yeah the when you say um when you say progressives you mean like like leftist socialists or just uh like i mean it's socialist and like people that are getting basically like like
+1933	a limit would be you ask can you be racist towards white people and if they immediately say no you can't then anybody like that just you don't ever want to have like these people you don't want to work with you don't want them as part of your movement right
+1943	well if they're kicked out of the movement are you not afraid that um i mean i i don't know that all those people are voting for kaml but i i assume some of them would rather vote for like i saw some video from um
+1953	this guy ryan beard who is like a leftist guy and he was like you know regardless of how you feel about the palestine issue kamla is slightly better on it than trump um because trump is obviously very pro israel and would probably
+1964	like to mop the floor with gaza and on top of that um you know the outcomes for people in the united states are going to be you know better um if kamla gets elected um in his view than
+1974	it would be if trump got elected um so i i feel like unfucking believable dude i
+1984	don't are both of these true um the i'm sorry we're coming right back to this that matt gates the goblin and tulsi
+1994	gabbard matt gates is the attorney general and tulsi gabbard is the dni head there's no shot this is real is are both of
+2005	these true tulsi gabbard is really hot though think about that unreal do you think about it
+2015	ever no like how hot she is no she has like that she has like the anime like white streak in her hair she's like a year old like alt girl she probably likes my chemical romance she's really hot just
+2025	think about it okay sorry go ahead where were you sorry where were we at um sorry uh uh yeah the left needs to get better at talking to this group of people yeah
+2035	and there's like a whole strategy apparatus thing that goes into that so how do you talk to that group of people without delving into like white identitarianism i mean you can delve into it just be honest about it like people need
+2045	to and don't be soy as and and yeah that's what i would say i don't know that i mean it's easy to say but like but like but like well you say talk to these people like like what does that look like in terms of like okay so uh the next democratic
+2056	candidate they're giving some kind of speech and they're trying to include the white male voter base like how do you do that because at this point i don't think it's enough to just ignore the topic because the impression is already
+2066	there like you already have the progressives in the party who have said i mean it can be like it can be highlighting men i mean the problem is a lot of this stuff happens on the culture level so politicians speaking aren't going to be a big part of it
+2076	but um when politicians do speak it could be something like highlighting uh men's suicidality or could be something highlighting like uh men's um lack of attainment in education like things like this like would be nice just to like
+2086	give air to it um and then on the culture level on the podcast level and all this yeah the the predominant voices on the left can't just be the crazy progressive people
+2096	yeah right so okay so you push those people out of the party um you talked about the the democratic uh party being like a big tent party and wanting
+2106	to kind of change that what does that look like to you does that look like just like kicking out the progressives like does it look like not talking about cuz i think you know whatever you think about trans issues i think it's obvious
+2116	that to the majority of americans it's not that big of a deal um do you think that like not using those kind of like pro lgbt talking points is going to be a part of the democratic party now as well no i think you can do it
+2126	you just have to you need to be chill and you need to be positive like you can be positive about these things but somehow the left finds a way to like negatively like slant every single thing they talk about so
+2136	that like like when you talk about accepting lgbt people or accepting um like policies to help black or what all of it feels like punishment like it like even they talk about taxes like it's
+2147	a punishment um i don't know it's all of it is just like cringe the way they talk about everything is like so self loathing and self hating and you know that needs to stop would you not say there's a
+2157	lot of that on the right too though no never like a lot of like victim complex stuff yeah but the they always the victim complex is different because they victimize themselves
+2167	um whereas on the left they victimize other people until you hate yourself because the other people are the victim right okay that's fair um as far as uh i think
+2177	on top of that another thing i was thinking about was um i think a lot of the young guys out there um who are i don't know probably ages like to you
+2187	maybe a little younger than that to like let's say like around there like i think a lot of the audience probably watches asmin gold um a lot of these guys are obviously you know a lot
+2197	of the stuff they watch on youtube um or just online in general is like you know joe rogan or i guess like patrick bet david although he's probably a little bit older of an audience um uh and like a lot of these podcasters and
+2207	then you've got like you know alex jones isn't that big right now i think obviously but he was pretty big and he was like being on joe rogan and stuff like that um so like a lot of the kind of fringe
+2217	elements of the rightwing were being represented there um but regardless of that the right i think you talked about this with uh who was the guy that um the guy that dan was like
+2228	you're like the handsome version of me you guys were talking about uh talking with him about um brian tyler cohen or whatever yeah yeah yeah that guy he seems he seems cool um during that conversation
+2238	you guys were talking about like the right wing media apparatus and how um clearly the left wing media apparatus has completely failed like it's all institutions it's all
+2248	um like i don't know cnn msnbc um and then online you've got like i mean you've got a few big channels you got like david pacman you've got um which he is like a
+2258	traditional libtart as far as i know then you've got like sam cedar um he's he's more of like a progressive right yeah um and then you've got like who else i think
+2268	there like there are very few there are ve i feel like there are very few like huge like culturally super noteworthy names that have a lot of um like leftwing guests on all the time and are really
+2278	talking to these people um versus on the right it's huge like what what the is your plan for that are are you just going to try to do it yourself like how how does the left everything it's everything that
+2288	i said before you have to excise the progressives and you have to build like a base of like center left democrats that support the party the issue is that the buyin on the right is incredibly easy and it's
+2298	incredibly beneficial for the the party on the right all they say is you need to have an undying support for donald j trump and as long as you got that then you're good and the entire
+2308	right wing media ecosystem is exactly like that you cannot think of a single uh centrist podcast or a um or a conservative podcast that didn't fully
+2319	unquestionably support trump at every single stage of his candidacy on the left it feels like you've got your center left people and then you've got your far left people none of the far left people really supported um the candidate
+2329	some of them kind of halfly did but like after spending like a year or two calling them all like genociders or whatever so like i think that's a huge issue that has to change there has to be more support for the actual
+2340	political party right so do you think there need to be support for the for the political party from the people that already exist or like what is going to be no they won't do it they have to be i think that people need to be more fixated
+2350	on like the health of the political party um as opposed to um whatever the is happening right now or it's like cool to like on your kids it's like infighting
+2360	yeah it's i wouldn't call it infighting i would just call it not supporting the party like it's cool like how many people besides me have you ever met a single other person who would say things like hell yeah i'm voting for kamla
+2370	or absolutely i would vote for biden or i super support the democratic party like these people don't exist online right it is pretty rare to find them like if anybody was going to support it it's like oh i guess maybe and
+2380	anybody that tells you they're undecided all of them are voting for trump um and then on the conservative side of things like every single person is like excitedly embracing trump as president so that's that's an
+2390	issue i think i think that's a big issue that underlines a lot of stuff now when it comes to um the the young guy phenomenon i think another part of the conversation that seems to be a big part of
+2400	like asmin gold uh his his channel for for example um is like this conversation around video games and like quote unquote like forced diversity or dei stuff in games um and uh like i i
+2410	guess i'm curious how you feel about that entire conversation like is that completely alien to you is it like what what do you think i mean again that's it's one of those things that the democrats just shouldn't or the left shouldn't have abandoned like there are
+2421	really good arguments for um for like diversity and stuff like there are good awesome cool fun arguments for it um but again they always make it sound like a punishment like you got to have a woman in
+2431	your video game you got and it's like jesus christ like it's like diversity is something to be suffered through rather than something to be celebrated for because the united states is one of the most diverse countries on the planet and we we like
+2441	greatly benefit from it um but yeah the left is just really bad at highlighting these things in a positive way and they just make it seem like it's something to be suffered through which is really negative it makes everybody hate it so
+2451	much i think a lot of the messaging too is um like championing the merits of something without explaining why like diversity is our greatest strength diversity is great diversity is amazing but the question of
+2461	like why is almost never answered from these people and if you if you ask it you're immediately brought back with like well you're a nazi and then that just creates these like you know sort of echo chambers of people online who are like well those guys
+2472	really
+2476	surprised by how i watched him on twitch but i see his youtube channel i see he's doing very well and uh i'll check sometimes on the comment section of his videos i didn't realize how right
+2486	wing his audience was like very overly rightwing oh yeah everybody that's like that centrist thing but they know it the content creators know it you're you're flirting with you're skirting the um the right wing uh audience they know
+2496	it asold knows it is he a centrist like they say they're centrist but they there's no way that you get an audience that big that's like like if i had to guess asmin gold's audience probably
+2506	voted for trump um and if you have an audience that's like that i can't imagine you not being aware of it and not wanting to do something about it unless you agree with it so right um so what i mean
+2516	what do you think is the deal with him then as far as like is he just kind of riding that wave and profiting from it and doesn't really give a he's like nihilistic about it or i mean i think he probably genuinely more right no i think he genuinely
+2526	cares about the issues it's just the things that the culture wars issues that i think that he kind of fixates on are ones that attract a lot of like right wing people and he has those i say rightwing but it's really just on these culture
+2537	wars issues but he's like a voice for those people basically right especially on twitch given you have no other who it's either him or hassan right right yeah and i guess he is like you know
+2547	in terms of his messaging and stuff he's far less extreme than hassan um for the direction that he's in i would say um but uh beyond that what what is your cuz you have you had like a little i don't
+2557	know schism drama with asmin gold uh what is what is your plan going forward for that are you going to try to have a conversation with her you guys talked about that like what's going to happen there i don't i think he intentionally doesn't ever want to have a conversation with me which is fine um
+2567	i'll probably exist we we just exist and we do our thing i'll try to be less harsh maybe but um i just have to call out and be more aware of that like the two sides are did you try to reach out at all yeah we i've like multiple times
+2577	in the past it's just at this point like if it hasn't happened it's cuz he doesn't want him to which is fine we don't i'm like owed a conversation or anything but like yeah okay cuz every time i see him talk about you he'll be like
+2587	i disagree with destiny but i have a great amount of respect for him and i agree with this thing he said and i agree with this yeah i'm aware um so he seems to be like i mean somewhat receptive to you know like he's not like uh
+2597	he's not he's not like audience captured in my opinion or like completely politically brained like he probably would be willing to have a conversation um i i guess maybe you'd have to really push for it and also i don't know if he leaves
+2607	his house almost ever but um i i feel like that would probably be if you were able to have a chat with him really interesting but i think part of the problem therein is uh so he's come up
+2618	with really strong positions before and then he'll get push back for it and then he goes on hassan stream and hassan like within like minutes like bullies him out of that position um and so i'm really curious if like that would
+2628	be the same exact thing for you and him where he like wouldn't provide a lot of push back cuz you know asin gold i like him but he seems to be somebody who i think a lot of his appeal comes from the fact that he's
+2638	he's more of like a quotequote like lay man like he's not super autistically researching these topics which i think you know a lot of people just don't care about that they just want to see like the quick you know like off
+2648	the rip reaction sure um and i think that uh that's a lot of his appeal but as a result you know he's not really well read on stuff so in a debate setting he crumbles so i feel like part of the problem would be if you
+2658	guys did have a conversation he might crumble over every issue and then like that would just be it like he wouldn't give any push back and that would like that would just be the entire conversation and then like nothing really changes right because it's just like
+2668	he went from zero to like you know you telling him a bunch of facts and whatever whatever whatever but uh it's not really going to carry into like a like he's he's not incentivized to do
+2678	that regularly on a stream because that's not what people want he's not going to like you know fire up a he's not going to buy an obsidian subscription and start researching this on his stream like it's just not going to happen you know sure
+2689	um which is unfortunate um i guess but uh i still think he probably is i mean like like relatively speaking i feel like he's not that bad and i feel like he
+2699	probably would um be receptive to whatever um conversation you guys would have even if maybe some of it would be i don't know getting bullied out of his positions um yeah it's unfortunate though
+2709	you know he's uh he's like my my number one goat i love him i love his rats and it's cool um yeah yeah um what else is going on with you anything interesting
+2719	cool no just chilling you know just chilling how's the media company going um i'm trying to think of who i want we're working on it you mean in terms of
+2729	like hosts or guests yeah what i want my first thing to be we'll see gotcha i think that uh a big shortcoming of your stuff is that it's streamed and i feel like
+2739	videos do much better um yeah but if i'm going to make like prepared videos i mean like my bridges podcast is not streamed but like if i'm going to do like prepared content that's it just like takes away from
+2750	obviously the stream time right and i'm already like stretched between a lot of different projects so yeah i think what you would need is you would need somebody who like watches your streams uh has access to your research documents can
+2760	like get that all like is just like a terminally online person who watches your and then can write it into a more condensible format um but i think video is much more like like
+2770	well well well constructed um condensed entertaining uh no fluff no dead air no dead space video is really really good especially when it's consistent and i feel
+2780	like that is a big um part of uh just the messaging in general that it could be really important for you um cuz like you know when you get into a streamer like obviously you have a very loyal audience and your audience is growing
+2790	um but like the raw amount of people that will flood into video content is like so much higher you know it's so much higher which is why you know the biggest people online like you know
+2800	let's say mr the beast for example right is like a hundred times or not maybe not like times as popular as the first biggest streamer in the world um because video content is just so much more
+2810	consumable and i think that is like i think if you guys are doing a media company um i think that was should be a major focus of what you're doing ultimately um and even like the way you
+2820	do the streams and stuff like that i feel like sometimes is not um conducive to basically uh getting the most amount of eyes on it possible because you do a lot of debates which are obviously entertaining you do a
+2830	lot of um like research stuff which is obviously informative um but like asmin gold for example he's so big and what he's big off of is reacting to other people's videos and
+2841	like criticizing it and on it or agreeing with it and i think that's probably something that you could do more often that would probably make your channel blow up way more yeah once again help your message spread farther sure that's just content
+2851	i have not high interest in doing yeah reaction stuff is not i'm not as interested in it i mean that's fair but you know like if you find videos you're interested in reacting to then it works and on top of that
+2861	maybe it's not your favorite thing in the world but like you know the the benefits i feel like outweigh the negatives like so what you got to like spend two hours a day watching videos you don't love doing okay yeah i don't want to not like streaming because i'm doing work all
+2871	right well isn't your goal to like help win the election or whatever um yeah but it's not like my pime i don't think i if i were to focus if i would start doing things i don't enjoy doing
+2881	i think i would just burn out and stop streaming and i would get miserable like i can put like almost every hour of my day towards like work rellated stuff right now and i still enjoy it and it's still cool but i think if i started to like schedule a whole bunch of that
+2891	i was like dreading doing or didn't want to do i think it would my mind and i don't i don't know if i'd be able to push on so are you totally averse to doing content that you're like just not that interested in or like excited about like is
+2901	that just not something you're willing to do kind of yeah although i i try to find ways to nibble around the edges but yeah i try to maximize for my mental health interesting your mental health
+2911	as in like so that i'm like always excited and motivated to do stuff i don't ever want to be in an area where i'm like fuck i don't know if i want to do this today or like i'm worried what would happen yeah why are you so worried
+2921	about that you don't think that like um i mean not that you don't treat it like a job but like treating some things like okay well i don't really love doing this but i kind of have to do it like you don't think that could benefit you in the long run
+2932	by just like increasing your reach and output and then like if you have one more stuff you want to do reach and output always right like there's always things i can do to increase my reach and output it's not a matter of that just a matter of balancing it um i mean it
+2942	i mean it could i just yeah i don't know i've been doing this for years and i still am like super high mental functioning on it um i don't know how many content creators you talk to that have been for a while but it seems like like if you
+2952	talk to any older streamer like all of them hate it like they'll all tell you like god i hate streaming but i have to do it but like they all hate it now like is that real yes maybe not in your for the younger people maybe not for
+2962	the youtubers but on the streamer side absolutely yeah they all say like that um so yeah so they just do it because they're like a they're like a slave to it because like yeah no other marketable skills and that's
+2972	like it's easy money so yeah that's gez that's sad really like i guess i'm c i'll try take your word for it do you have any like big examples i could maybe but like you can
+2983	go talk to people and hey maybe you'll find out i'm wrong but like like anybody from any of the large orgs i've talked to a lot of other streamer friends i've had in the past um yeah they're pretty like super burned out on on streaming a lot of them started to hate it maybe maybe most of them have quit
+2993	i'm not sure but like yeah you can go ask big streamers and come back and tell me i don't think uh i don't think it's as easy to talk to big streamers as you think but you're a big youtuber what do
+3003	you mean uh i feel like a lot of streamers are kind of insulated on twitch like even yeah even as gold that you're bringing up right like you know he streams on a second channel because he's quit streaming like
+3013	five times right because he gets down yeah that's true that's true but uh like he i don't think would have a conversation with me if i wanted um i think a lot of i think a lot of streamers are wary of commentary channels
+3023	in general no i was just saying like somebody burned out and that's somebody you could talk to about that's true but i mean in fairness burning out in the short term is not the same as like hating streaming i mean he must he must like
+3034	it to some extent if he's still doing it right i mean like you know he's already got enough money he could retire and jerk off for the rest of his life yeah i agree yeah okay cool all right well thanks for
+3044	the chat have a good stream buddy i love
+3051	you
+3058	be
+3064	careful
+3070	buddy
+3077	jesus matt gates is attorney general i think that's about as wacky as it could
+3089	have
+3094	been
+3099	right
+3104	can you summarize who matt gates is um gates was one of the wacky one of the first like wacky pro trump like mega house members um gates was the
+3114	one who lost the senate majority seat um after he changed the house rules so that one person could vote to kick somebody out of the um house
+3124	leadership role and then it just he's just a wacky dude i'm sure if we looked up more i'm sure there's more like stuff about him but he's just not a kind
+3134	of weird not good tulsi gabbard um for the director of national intelligence is also about as bad
+3164	oh wait wait wait i'm sorry i just confused gates with mccarthy there my bad um i was describing mccarthy's actions to him um gates is a mega uh
+3174	sick fan though right like i've seen him at a lot of the congressional
+3181	hearings
+3184	and
+3188	everything
+3191	this is the pedto guy i i don't care and i don't care about the underage can we not like focus on such a income like i don't care if this guy raped kids we're not worried about like did he have a pedto scandal or some you're
+3201	worried about him like destroying the democratic foundations of the united states of america by attacking the institutions of our country by being the attorney general of the department of justice i don't give a about some underage sexing some kid thing
+3212	okay that's not that's so not relevant to anything holy what a what a thing to fixate on who the cares like the the the the bad thing is him being the attorney general jesus
+3222	and all the horrible things you might do as part of the institution
+3228	of
+3231	the
+3234	doj
+3237	gates was the guy who made the call to kick mccarthy out as speaker oh that might have been it maybe he was wondering
+3260	i agree but if you want public pressure should i get senators not to vote for him yeah but it seems like nobody cared when it happened no are you are people going to suddenly care if you bring it up again like the same guys who voted for um
+3270	the same people who supported roy moore in alabama are going to thumbs down matt gates
+3303	how many cars did you sell this month uh oh not bad how many are you going to sell next month uh hoping for how about this how about you sell
+3313	cars or i kill your entire family would you sell yeah yeah right could you find a way your family's on the line about
+3323	cars or i murder your family with my bare hands yeah of course cars in a month or i slaughter your entire genuine question specifically is wrong with tulsi
+3333	on the national intelligence uh tulsi is the closest thing to a sitting member of congress i've ever seen as somebody who's bought and paid for by russia all of her talking points are strictly anti american she hates us foreign policy she hates us position on the
+3343	world stage all of her talking points about ukraine and every international affair the us is involved in is copy pasted from the kremlin if she is an individual that thinks for herself then it's pretty scary that she happened to come to all the same answers about what
+3354	us foreign policy should be that aligns totally with russia if she's bought and paid for by them that's also probably bad but i just she's a disgusting human being family's on the line about cars or i
+3364	murder your family with my bare hands yeah of course yeah cars in a month or i slaughter your entire family that's a lot of cars they'd be dead jake i
+3374	mean i figure it out okay it cars or i execute your triplets how'd you know that right there that's my
+3384	basement they can't they can't hear you you have one month clock's ticking cowboy see guys success is a mindset guy went from selling cars
+3394	in a month to it's all here right in fact let's just start with that why do you think there's a war in
+3404	ukraine happening
+3407	oh why we should pull out hold on can we hit every i wonder if we can hit all the russian talking points let's see hey maybe i'll be wrong maybe she'll impress me
+3417	um okay we have ukrainians are dying threat of world war ii threat of nuclear war
+3428	something something aov nazi slashnot sure where our weapons are going um need to fund stuff at home
+3438	eg or like because um we're sending too much money to
+3448	ukraine um something about nato expansion will be in there um something of nato expansion
+3458	or we ukraine started it maybe even something along the lines of like it was russia's originally in reference to crimea that's like
+3468	that'll be a bonus one um oh uh and then maybe okay we'll do two bonus ones we'll do it with
+3478	russia's originally um and then we'll do was a cia coup because of the nuland phone call okay let's try these all right let's see what we
+3490	got right now well you you look at the triggering in fact let's just start with that why do you think there's a war in ukraine happening right now well you you look at the
+3500	triggering event of putin's invasion into ukraine m uh but you also have to look at the history of of nato and incursion and the expansion of nato played
+3510	a very real factor in that taking place in addition to uh kla harris and others in the biden administration in the days and weeks leading
+3520	up to putin's invasion of ukraine basically saying well ukraine needs to be a member of nato even though that was not a very that was not a realistic thing at that
+3531	given time and there were many member uh nato members who were very strongly opposed to that idea uh and
+3541	so where do you think if there were nato members opposed to that idea you wouldn't be able to get into nato by the way it's it has to be unanimous approval but that makes sense and
+3551	and look by the way i don't think anyone sensible would deny that nato expansion is a provocation to also i don't know if kamala or anybody like guarantee it or said for sure that ukraine would go to nato
+3561	or whatever i think that's is undeniable to some extent i suppose the question is where do you think nato should have stopped expanding
+3572	that's a good question i wonder if that's you know what for as much as i hate this centrist piece of that's a good question where do you think nato should have stopped
+3584	expanding because this is she i wonder if she even knows which countries are in nato she might literally have no idea what the answer to this question is she might be totally lost what a
+3594	that might be a really rough she's like fuck uh britain she might have no idea so so if you if you look
+3604	back to uh i wonder if she's not going to mention a single specific country on this uh oh um the fall of the soviet union yep when uh i believe
+3615	oh she can do the not one inch eastward line believe it was uh well well russia said like hey uh we would like to join nato i think
+3625	that was a pivotal moment where uh i think it was bill clinton who said no at that time first he
+3635	said yes and then he came back and he said no but when we look at what what was the reason to oppose russia's joining nato at that time uh there
+3645	was clearly a decision that had to be made well you know at that point follow the soviet union why should nato still exist uh they needed someone to
+3655	be the bad guy all of that is fake cocked stupid pretty sure russia would have been allowed in they asked for a fasttrack they were denied the fasttrack um whether or not nato should
+3665	have existed was a question that people kind of had but not really also uh europe was still relatively peaceful and if you're a nato you don't get with it's a nice feeling to have and so even though there were overtures
+3676	at that time or or direct requests for for by russia to be able to join this north atlantic treaty organization uh and and was rejected
+3686	uh every increment of the expansion at that point was a further um uh statement i suppose that
+3696	well nato needs an enemy and russia is the enemy okay so just all of it is bad i guess from onwards okay um here's what i would say i think that the reason russia wasn't allowed
+3706	into nato is much more the united states concerns about dominance of nato in other words being in charge if you have another large country with a huge nuclear arsenal that upsets the balance the reason i ask you the question is this uh i'm very familiar with the
+3716	maya shimemer argument about nato expansion etc what given what i understand russia's geopolitical ambitions to be which is to secure its western flank as much as possible russia always expands westwards when it can uh because we don't need to get
+3726	into why exactly economics and geography etc so if nato wasn't incorporating latia lithuan jesus he actually knows some
+3737	things i guess maybe he gives a about this issue i guess because he's from okay he does know a few things good job oh man tulsi is being asked like the most basic questions about this issue and now
+3747	she's completely lost pretty crazy that she's a politician on the world stage has conversations about this and she's like has about the average amount of intelligence as like a redditor not even i'm sorry not even just like a man on the street like you pull
+3757	a random conservative like hey what do you think about this and that's like her level of insight to it how insane daniel all these countries that are terrified of russian westward's expansion and they have been for historical reasons they've always been invaded over
+3767	and over and over the question to me is if nato hadn't expanded or disbanded which is what some people advocating where would russian tanks be today or what part of the world would russia control and um it seems to me
+3777	incredibly naive to think that they would have just said oh okay we we'll just we split up to something we'll just leave it as is yeah i i hear you uh but i she's not going to have an answer i think that it is it's an impossible hypothesis
+3788	to prove the fact that you say that justifies the existence of nato by the way if somebody were to say hey i'm gonna install this massive steel door in
+3798	front of my home you're like wait a second that's a waste of money and you're like oh okay well if i don't have this steel door do you think that my neighbors are going to invade my house and rape and murder me and they're like i don't know if i can really answer that question then
+3808	you go okay i'm going to go ahead and put up the door then thanks like one way or the other i'm sure that historians on on both sides of this point could argue and make no no
+3818	they wouldn't incredible arguments about what would have or could have happened no my point with what is happening today is that yes we have to understand history but we also have there is no why i hate it when people say we have to understand history what history
+3828	you don't understand any history you don't know anything about this you literally know nothing about european history russian history and you know nothing about any of this so why are you saying we have to do history it's like a pivot it's the aesthetic of oh it's like when leftists
+3838	say read books read what books you haven't read what are you talking about you mean read tweets what what have you read lately get the out of here have to look at this this current war with a very uh with with
+3848	a realist view oh the mir shimemer realist you're a realist realist oh if you want to use a realist view that countries will will abuse and do whatever around you that they can then isn't that
+3858	a really good reason for why nato expanded wouldn't that be like the perfect if you want to use a realist argument wouldn't that perfectly explain why the baltics are in nato isn't that literally
+3868	exactly why what are russia's capabilities today what is the cultural and historical significance of the areas that russia has tried to take control over or has actually and and what is our
+3879	continued support of ukraine in what is essentially a proxy war against russia what what is the actual objective that they're trying to accomplish here we've heard from secretary of defense austin and others in the biden administration saying well
+3889	you know they want to weaken russia or weaken putin or they want to punish putin for what he's done or they want to uh essentially enact a regime change and get rid of putin altogether uh but they've not talked about well what happens next
+3899	what happens uh when you have a country like russia that has more nuclear weapons than anywhere in the world um when you remove putin and and who who then goes in to replace all of that all of that stuff
+3909	with yeah but like there do you think there shouldn't be a punishment when you invade countries you know what should have happened and i've said this from the very beginning is is president biden should have gone
+3919	in and taken on a leadership role uh along with members of nato and others to to actually be able to negotiate some kind of workable peace treaty to end that war as quickly as possible and i find bit unconscionable that
+3929	uh not only did that not happen but that other countries who have come in and actually brought parties together to the table that that the president has stood in the way of of that progress so as we look at every trunch of of billions of dollars
+3940	that has sent to ukraine this most recent one you'll hear that uh well ukraine will lose unless we give them this money but we have no idea how long they can they can hold the line no one has been able to define well what does a quote unquote win look
+3950	like what at what point is this just another war of attrition that the united states and others are going to keep funding until what point what about the ukraine i i have friends in ukraine been there many times and dying is the ukrainian people who are paying the price we got
+3960	that one and generally sometimes war is necessary it is always unfortunate it is always ugly unfortunately sometimes it is necessary i'm not a pacifist or an isolationist who we've only got two minutes you know doesn't live in a real world but i truly believe that
+3970	that is really just her waffling for the whole time we're not going to get to any of the other talking points all diplomatic efforts need to be exhausted before we go and and pursue the path of war and if we they already are in war what do you mean there was
+3980	nothing to they were already in war to the path of war there has to be very clearly defined objectives and a definition of what we are trying to accomplish what is a win that is based on reality not based on some fantasy that
+3990	that will never actually be possible yeah i agree with almost everything you're saying actually in terms of that um and the money that that has just been sent is not yeah because she's not saying anything any difference uh we both know that i
+4000	i guess what i'm saying is the counterfactual conversation is important because i hear far too many people running around shouting about how we should have disbanded nato etc etc and the counterfactual is important because if we had done that
+4010	i put it to you that russian tanks or influence in in some very corrupt form in the same would be all the way back through poland it' be on the german borders that it was already in germany and elsewhere would have been far further west than ukraine
+4020	right so containing russia i would say is a necessary thing how you do that we haven't done it very well or very skillfully and we've made mistakes but the idea that we could have just you know disband nato or not expand into latia stone lith lithuania
+4030	poland etc i think is not considering the alternative sufficiently here's the problem that i have is that she would never agree to that can't possibly do that with russian you can't
+4041	even have nobody can have this conversation we're having enough got him we can't even know because the us has been so evil in america today i'm talking about i'm talking about between the policy makers and between the talking heads on tv
+4051	even an academic discussion about this is it is not permitted as soon as you bring up i agree i think there should be this fact counterfact back and forth argument uh that needs to be a part of this before gibly saying well we're going to enact this policy and that's
+4061	just the way it's going to be we have to have this dialogue the fact that it is not allowed in washington or the media today is is a major a major problem what okay
+4071	we hardly got through anything she waffled for minutes on the same question
+4112	what does the director of the dni do are they like the nsa or cia um the uh i want to say a lot of intelligence issues are under the dni um hold
+4122	on this is one of those weird uh
+4146	give
+4150	me
+4153	the
+4157	goddamn
+4160	charts
+4164	do all of these people report in one way or another so like the fbi might report to the dni but the um but the fbi is under the doj i'm
+4174	trying to think it might be a weird it might just be a cabinet equivalent position that doesn't have its own office but all these people also report to
+4186	them
+4190	oh
+4194	my
+4199	god
+4203	trump would adjoin adjoin trump would adjoin both houses of congress under article section and then recess appointment his cabinet i'm not sure how recess appointments work
+4213	but i do know that he was supposedly looking for people that were cool with recess appointments which would be pretty pretty
+4225	not
+4231	good
+4238	can the houses of congress impeach members of the cabinet i don't know can congress impeach attorney
+4249	general
+4252	yes i believe you can oh this came from
+4262	the financial times article kla harris's fears of a progressive backlash killed a plan for her to appear on joe rogan's podcast campaign officials have said shedding light on a decision that
+4272	infuriated some democrats who are reeling after donald trump's election victory the harris campaign in rogan whose audience is bigger than that of many television networks had discussed an interview for his podcast a move some democrats hoped would help harris reach young men who
+4282	are gravitating towards trump the talks faltered because of concerns at how the interview would be perceived within the democratic party said jennifer paulieri a senior adviser to harris's husband um douglas mhof during the
+4293	campaign there was a backlash with some of our progressive staff that didn't want her to be on it and how there would be a backlash palmieri said on wednesday
+4338	i think the new doge agency in the government i don't know if that's even going to be a real office or if it's just going to be some like informal white house position that's
+4349	not
+4353	going
+4357	to
+4361	do
+4365	apparently senators are shocked and saying they want to approve gates or tulsi
+4372	i mean they only need a majority of um republicans to do it right do you need or for appointments
+4382	also they could just kill the filibuster as well which they might if
+4393	they
+4400	needed
+4408	to
+4415	a house republican shares his theory with me re with respect to trump's appointment of gates sometimes a president appoints to reward a person all the while knowing that it will not go through when it does not go through they can appoint the
+4425	backup and they have cover for doing so i suspect matt gates is not interested in submitting to testifying
+4434	before
+4438	the
+4442	senate
+4446	exp why going on joe rogan would have been a bad thing i don't think it would have been a bad thing but i also think that people are overselling it i think there is a leftwing media problem but i doubt that like going on joe rogan would have made the difference i don't think so
+4456	i don't think that was swinging hundreds of thousands of votes but also
+4471	hold
+4536	on
+4601	wait
+4666	one
+4731	second
+4796	oh
+4809	heat
+4818	eight
+4823	year
+4828	old
+4833	trump
+4838	clips
+4843	why
+4847	oh he's actually streaming on twitch not bad in terms of got a whole little overlay and everything
+4893	why
+4905	okay
+4916	trump transition team drawing up list of military officers to be fired may include
+4923	joint
+4927	chiefs
+4932	of
+4936	staff
+4940	based
+4944	everybody please everybody please welcome brody fox to the stream brody fox hey welcome to the podcast podcast uh this tuesday night it's a pleasure to have you in here i had a lot to say what's on your mind what do you
+4954	say go ahead sir we listening hey pt what's up brody can i tell you a joke let's go for it i want to hear it your old mama is so fat that she lives on north bell
+4965	avenue denton why
+4972	why
+4977	would
+4982	you
+4986	link
+4991	this
+4996	um i know you don't like elon or vc but are you fundamentally against the idea of a department to reduce government inefficiencies and waste no it's just an empty hollow
+5006	promise like when people say like that they don't have any ideas in mind they're just like oh we're going to cut like everybody just says that what are you going to cut they just they the problem is just it's usually a hollow empty statement and nothing actually gets done
+5017	there's also already like office of inspector generals for everybody as well so i mean like i don't know who knows
+5032	we'll
+5041	see
+5050	trump said they have up until july th to do all their cuts some experts expect to of total budget cut no shot
+5083	okay um all right i have anything else tonight uh i think i'm just going to keep we need to do these two federalist papers nine
+5093	and i think we're just going to do that for now oh wait also wait i wanted to fill out a couple of these every day too um two more of these um
+5120	setting
+5124	the
+5127	media
+5131	agenda
+5135	um
+5139	even on platforms where there are no right wing voices it feels like the conversations that we have
+5149	publicly are almost entirely controlled by rightwing talking points eg we are either fighting against something
+5159	the right is doing or responding
+5164	to
+5168	a
+5172	rightwing
+5176	attack
+5179	um examples of the problem um it could be like the caravans at the border uh over and
+5189	over again it could be the every basically every wild conspiracy um like the satellites
+5200	shooting lasers in hawaii fema stealing homes with corrupt loans hurricane machines eating the cats
+5210	and the dogs um
+5222	just any of this um
+5236	issues that are marginal on the left end up being misrepresented or no end up being amplified by the right which
+5246	causes the left to pay an inordinate amount of time discussing them such as trans issues are a
+5256	big one um what was more what else besides trans issues dei i guess was a big
+5266	one
+5269	um
+5273	oh crt um yeah i think that's
+5283	probably fine how the right deals with this problem
+5294	i feel like conservatives just don't the right has an entire media apparatus
+5304	that its candidates can make appearances on that have zero accountability for any of the things
+5316	for any of the accusations made against them eg trump would never be seriously challenged on any of
+5326	the mainstream or alternative media uh right wing podcast circuits
+5335	right wing podcast uh shows and when he is being challenged he often just talks through it
+5346	and ignores any criticism and pushes forward
+5354	i think this is like a it's a pretty crazy strategy um
+5375	yeah i mean like joe i mean joe rogan tim p basically any slashall podcast media platforms where
+5385	right wing candidates
+5391	regularly
+5395	make
+5399	appearances
+5404	um i don't know how you solve um i don't know what you do
+5415	to solve this problem like if the rightwing has this ability to like i don't know what do we say that like
+5425	we never want our candidates to be held accountable that seems like really shitty um
+5440	h
+5455	destiny right wing make appearances everywhere a lot of what you consider right wing media outlets are neutral or try to be neutral none of them are neutral that's somebody actually emailed me a really great example of that actually he
+5465	called it the double hater phenomenon some guy emailed me uh and it actually appears in polling data too which is really true and it's funny because it mirrors um it mirrors russian propaganda
+5475	as well where basically if you ever meet somebody if you ever meet somebody who says they don't like both candidates they are always voting for donald trump you'll never meet somebody who's like
+5486	i don't really like either candidate man so i'm gonna vote for kamala you never see those people it's always i don't really like either candidate so you know i'm voting for trump every single
+5498	time
+5503	it's
+5508	so
+5513	crazy
+5518	um
+5523	yeah
+5528	um the left needs to do a better job of moving on from deranged talking
+5539	points that the right tries to project onto the left and focus on faults of the right the left also
+5549	needs left wing media also desperately needs to hold right wing people
+5559	accountable when they act insane instead of trying to both sides every uh instead of trying to
+5569	both sides every single
+5573	issue
+5577	slashperson
+5580	um example i don't even know what examples of potential solutions i don't know it would look what that would even look like i mean i i feel like it's self
+5594	evident
+5601	destiny that leads to an interesting question why do people say they don't like either candidate but then vote for trump because i think people like trump basically build themselves off of a hatred for the system and the institution and so if you
+5611	hate everything then you're like ah i might as well go with trump because he wants to change everything right trump is like some people at least in a vote for trump is a vote saying like i'm mad but i'm not sure what i'm mad at and this
+5621	guy's going to it all up
+5627	basically
+5631	yeah
+5636	look at my attorney general bro you speaking what night are you speaking are you speaking tonight or one
+5647	person hey you're not if you took that stage you would get booed off of you would get booed off the stage damn
+5663	wow
+5697	why are people mad without knowing what they're mad at how do we fix that um i think a lot of it is um i think a lot of it is conservatives telling people to be mad at things
+5708	but
+5715	oh true caravans at the border everyone conspiracy trump derangement syndrome means the left
+5725	abandoned a lot of legitimate talking points eg
+5735	russia
+5740	gate
+5744	the left feels like it is always on the defense and left trying to explain or rationalize
+5754	itself bro hello are you worried about being prosecuted by attorney general matt gates have you heard that i'm sure he
+5764	would never be um confirmed because the senate's not that crazy right oh i i wouldn't put my stock in it marco rubio said uh on cnn the day after the election that when
+5774	it came to trump's nominees he said quote the senate's going to be extremely differential to a president that uh won such a landslide mandate i i i think anybody hanging their
+5785	hopes on the senate holding him in check i think they're kidding themselves i will say it is impressive that i'm not actually sure what's worse gates or gabbard
+5795	oh yeah director of national intelligence yeah i don't know what the worst pick is that's a hard that's actually a hard one but she made a he named a fox news host to be secretary
+5805	of def like this is just i'll be honest with you i was stunned by some of these picks because like i i figured he would at least like let temperatures cool off a little bit before he started to do
+5815	the unhinged and now he's he's just like dropping bombs left right and center yeah i don't know like some people are yeah ass pain because of the neocons that are coming in um some
+5825	people are mad because of the um your boy dave smith i don't know if you saw that but he is freaking the out he's like i can't believe donald trump is like picking these neocon
+5836	warhawks i thought he was supposed to be a dove yeah um i think that uh one of the hold on sorry one of the things
+5846	that people need to be aware of is that the hawkish doesn't matter like even if even if rubio was a hawk that was before there was the talking point of like american money is being stolen by you know ukrainian aid
+5856	so it is possible that a lot of these people that came in hawkish end up becoming like super um like populist or protectionist or anti interventionalist as well like that's possible too we don't know we won't
+5866	know until they start talking i guess about current policy but yeah well rubio i i mean listen i mean you know cards on the table i wouldn't be surprised if rubio goes that route because rubio has been i
+5876	mean he's proven with trump himself that he's you know willing to set aside long standing principle remember it wasn't just ted cruz talking about trump during the primaries it was rubio rubio was
+5886	the one who actually made some of the most personal insults you know implying that trump has a small dick because he has small hands and you know making fun of his hair and all that and and trump gave it back too and
+5896	then he just walked all that stuff back i mean he used to be pretty honkish on china and iran and um on russia but i i would i i'll put
+5907	you like this i obviously like here's here my theory is that trump picks certain people like rubio i think to watch them
+5917	twist themselves in real time like he could have had he could have picked anybody for secretary of state there's nothing like uniquely qualifying about marco rubio but i think like it's because
+5927	he knows rubio will ultimately bend the knee and and my suspicion is he takes some sort of personal satisfaction knowing like you know what this guy used to talk about me he used to say that putin was a son of a in all this and because i'm buddies with
+5937	putin he's going to walk all that back and he's going to lean more into the populist bent um that's my theory on why he picked somebody like rubio um but yeah that's yeah possible
+5947	i truly have i have no idea i'm not even going to try to make predictions for whatever the is going to happen over this cycle are are any of these nominations uh
+5957	surprising you though yeah i mean it's all surprising i mean what but i mean like who like the the the huckabe pick and then the yeah and obviously rubio is weird i mean gabbard and gates
+5967	are horrible i don't know if you'd say they're unexpected i mean i but i mean like i don't know like if i don't know does she have any i'm curious because i know she's like she's ex military but does gabbard have any like actual intelligence
+5978	background she doesn't have intelligence she's she's just a she's a copypasted kremlin stoogge that's all she is and she's like stupid to boot god um yeah
+5988	the huckabe thing i forgot what position what not un ambassador right that's elise stefonic who did who what position was is he giving huckabe um
+5998	huckabe got i think ambassador to israel oh god yeah oh jesus i don't know man um some people i
+6008	saw online were criticizing biden about um being friendly with trump for the white house meeting um i honestly don't blame him for like what the he going to
+6018	do like i understand they're like oh you've been calling him a threat to democracy but now you're shaking his hand and welcoming him to the white house but i'm like what's what's the alternative i know you i know you're pushing hard
+6029	on um on you know democrats playing more ruthlessly and i love that because i've been advocating for that from the beginning but and when it comes to how biden handles the transition what would you want from him
+6039	i don't know i mean there's not much he can do right he probably just transitions as normal i don't know if there's anything he can do right yeah i mean it probably i i think that i think he's you know
+6050	bound by precedent i think it'd probably be really dangerous if he did anything to the contrary his press secretary has been called out on this like oh you know the the dissonance between what he's doing and what he said about trump and
+6060	she said listen everything biden said about trump he still says he still thinks that he's a threat to democracy and yada yada yada but the people have chosen so that's the end of it but
+6070	yeah what's on your agenda i see you're taking i saw earlier you're taking political notes are you preparing for a debate um no i was just trying to map things out in our media space and then i'll go back and i'll clean
+6080	it up and then there just like concepts i'm going to try to keep in mind moving forward like what is the problem like what's a big problem that we have and then like how does the right deal with this problem what can we do to deal with this problem it's basically things we're
+6091	going over um well it's good that everybody's talking about this now and brian tyler cohen i think is on twitch now and and pac man and beasley and everybody's talking about
+6101	it so it's good that people are like kind of gesturing in that direction i will say i thought of you cuz one tweet said um going all the way back to matt gates it's like it's funny how dems are like oh you know we care about
+6111	the institution so we're going to pick merrick garland because he's so centrist and so slow nobody's going to ever accuse him of political bias and the gop is like nope we're going with matt gates you yeah true
+6122	god well at least we won't have to deal with merrick garland anymore and by the way uh they did uh uh jack smith has announced that he will be stepping down before trump uh takes office so
+6132	trump won't even have to fire him he'll be gone by the time nice and easy for him yeah because garland apparently it was reported that garland was already taking steps to um like basically kill the
+6142	investigations i saw that article like a week ago or something so and correct me if i'm wrong but even like there's a statute of limitations for all of these right so like i i don't trump can't i know
+6152	he could kill he could order the investigations to end but can the doj end investigations in such a way that they can't be brought up in the future not that i'm aware
+6162	of mhm it's just it has to run past the statute of limitations mhm and i assume right that all these cases including like the documents case the the uh conspiracy to defraud
+6173	people on the election all of these crimes have a statute of limitations attached to them right um yeah but i don't think i don't think the statute of limitations is relevant here i think that it's just going to be nobody's
+6183	going to want to like try to pursue him again for charges that were already dropped that'd be pretty wacky okay so it's possible that after if he you know assuming he leaves office as he's constitutionally obligated to
+6193	in that um um theoretically the statute of limitations wouldn't have expired and somebody could pick it back up and start over but you you just don't think there would
+6203	be an appetite for it yeah possibly like what you were going to go after the year old like guy who can't even run for office again um you think of all
+6213	the of all the crazy this i keep going back to this like it seems like he's going to go full fledged crazy anyway based on these appointments but uh one of the things i keep reminding
+6224	my audience and going back to is even if trump does the best case scenario thing that he just golfs for four years i keep coming back to this really is shitty no matter what even like
+6234	i've i've seen commentators say well you know maybe trump will prove us wrong maybe it'll be a good four years but isn't by definition trump taking office just an absolute failure
+6244	for democracy given what he did in his first term haven't we just incentivized future iterations of maga to do the sort of that trump did you know in because they're
+6254	not going to be punished for it or do you think yeah that's i mean that was one of the things i said to pisco is i think one of the worst things that the election does is it um if trump wins is um it shows that uh
+6264	all the behavior is acceptable right because winning an election is like the ultimate sign off on a behavior so if that's the case then yeah so like arguably that's one of the most damaging things right there
+6274	is just him winning the election yeah well guess it'll be good content though i yeah we'll see
+6284	let us let our streams burn bright by the smoldering embers of our democracy i guess yeah oh my god and then you know the sad thing is i because i don't know how old you'll be at the end
+6294	of trump's term but it's like crazy to think that i will have politically the best years of my life will be wasted on this like i can't i'll be near by the time that he's out of my life forever
+6305	and uh i was hoping to spend uh the the last half of my s with a u with a competent democratic presidency and by the way pete budajage did an interview uh
+6315	with harvard earlier today or yesterday um where he he says i'm trying not to sound bitter about this he's like the next administration's going to inherit such a great economy and the inflation reduction act
+6325	and the infrastructure act all these roads and bridges and the prescription drug costs which are you know reducing because of the uh inflation reduction act all of these things go into effect you know and
+6336	trump's just going to take credit for everything so everybody's talking about this now including pete budajage and i don't think the media is going to correct them on it i
+6346	think probably democrats will try but not to the best of their ability and so do you expect there to be any sort of push back on people correcting the record like no mr president this isn't
+6356	your bridge this is because years ago president biden passed the inflation reduction act or do you think that's just going to be swept under the rug the media environment has to be prepared before anything like that can happen
+6366	no like there's like it's too much right now like the media environment is too disfavorable i think towards anybody on the left for anything like that to ever happen yeah well buddy
+6377	i'll let you get back to it it was good chatting with you and um try to stay sane i'll do my best i love you be careful buddy love you too
+6387	buddy bye okay well i want to at least do these guys today federalist
+6398	paper and apparently these are where they start to kind of get
+6408	interesting who's on anything else tonight uh big car youtuber guy
+6418	and me and dan
+6429	okay bring people for discrim today uh tomorrow maybe tomorrow tomorrow the utility of the union as a safeguard against domestic
+6439	faction and insurrection this one is authored again by alexander hamilton a firm union will
+6450	be of the utmost moment a firm union will be of the utmost moment to the peace and liberty of the states as a barrier against domestic faction and insurrection it is
+6460	impossible to read the history of the petty republics of greece and italy without feeling sensations of horror and disgust at the distractions with which they were continually agitated and at
+6470	the rapid secession of revolutions by which they were kept in a state of perpetual vibration between the extremes of tyranny and anarchy if they exhibit occasional calms these only
+6480	serve a short lived contrast to the furious storms that are to succeed if now and then intervals of felicity uh open to view we behold them with a mixture of regret
+6490	arising from the reflection that the pleasing scenes before us are soon to be overwhelmed by the tempestuous tempestuous waves of sedition and party rage if momentary rays
+6500	of glory break forth from the gloom while they dazzle us with the transient and fleeting brilliancancy they at the same time admonish us to lament that the vices of government should
+6510	pervert the direction and tarnish the luster of those bright talents and exalted endowments for which the favored soils that produce them have been so justly celebrated jesus all this to
+6521	say that uh republics like greece and italy fought all the time and if there was moments of peace you were only catching your breath for the next war
+6531	from the disorders that disfigure the enols of those republics the advocates of desperatism have drawn arguments not only against the forms of republican government but against the
+6541	very principles of civil liberty they have decrieded all free government as inconsistent with the order of society and have indulged themselves in malicious exaltation over its friends
+6552	and partisans happily for mankind stupendous fabrics reared on the basis of liberty which have flourished for ages have in a few glorious instances refuted their gloomy
+6562	sophisms and i trust america will be the broad and solid foundation of other edififices not less magnificent which will be equally permanent monuments of their errors
+6573	uh america will be different we will have a strong republic that doesn't fight all the time i guess um
+6584	okay
+6588	but it is not to be denied that the portraits they have sketched of republican government were too just copies of the originals from which they were taken if it had been found impracticable to have devised models
+6598	of a more perfect structure the enlightened friends to liberty would have been obliged to abandon the cause of that species of government as indefensible the science of politics however like most
+6608	other sciences has received great improvement the efficacy of various principles is now well understood which were either not known at all or imperfectly known to the ancients the
+6618	regular basically saying that like government has existed and sure republics have been in the past however we can learn from those republics and we will uh yeah and we'll do that make
+6629	a more perfect government the regular distribution of power into distinct departments the introduction of legislative balances and
+6639	checks the institution of courts composed of judges holding their offices during good behavior the representation of the people in the legislature by deputies of their own election
+6649	these are wholly new discoveries or have been or have made their principal progress towards perfection in modern times they are means and powerful means by which the excellences
+6659	of republican government may may be retained and its imperfections lessened or avoided to this catalog of circumstances that tend to the amilaration of popular systems of civil
+6670	government i shall venture however novel it may appear to some to add one more on a principle which has been made the foundation uh of an objection to the new constitution i
+6680	mean the enlargement of the orbit within which such systems are to revolve either in respect to the dimensions of a single state or the consolidation of several smaller states into one great
+6690	confederacy the latter is that which immediately concerns the object under consideration it will however be of use to examine the principle in its application to a single state which shall be attended to in another
+6700	place um
+6712	talking about how like this concept of government can encapsulate state governments and the federal government i think right is basically what he's talking about here
+6724	it's
+6727	real
+6730	ben
+6733	shapiro
+6736	oh
+6740	hi i'm a political silence secret is still in the process so i'm after the election i have a few thoughts about how oligarchs take over the us particularly about twitch and bezos please hit me up if you want to chat
+6752	sure
+6756	thing
+6760	buddy
+6764	the utility of the confederacy as well to suppress faction and to guard the internal tranquility of states as to increase their external force and security is in reality not
+6774	a new idea it is i think confederacy i think might like in particular mean a union of separate governments it might be i i think it in this year at this time that's what we
+6784	mean when we say confederacy a confederacy is a political union of states countries organizations that are joined together for a common person interest yeah okay so a confederacy it's more than just like one
+6794	giant government that encompasses everybody it's more um it's more that uh a confederacy is like a union of states basically
+6804	right it has been practiced up upon in different countries and ages and has received the sanction of the most approved writers on the subject of politics the opponents of the plan proposed have
+6815	with great um aciduity aciduity assiduity uh cited and circulated the observations of montesqueke on the necessity of
+6825	a contracted territory for a republican government
+6830	aciduity aciduity
+6835	but they seem not to have been apprised of the sentiments of that great man expressed in another part of his work nor to have averted to the consequences of the principle to which they subscribe with
+6845	such ready acquiescence when monte monture i don't know how to pronounce this fucker's name ah
+6868	when monte montescu when montescu recommends a small extent for republics the standards he had in view were of dimensions far short of the limits of almost every
+6878	one of these states neither virginia massachusetts pennsylvania new york north carolina nor georgia can by any means be compared with the models from which he reasoned and to which the terms of his description
+6888	apply if we therefore take his ideas on this point as the criterion of truth we shall be driven to the alternative either of taking refuge at once in the arms of monarchy or of splitting ourselves
+6899	into an infinity of little jealous clashing tumultuous commonwealths the wretched nurseries of unceasing discord and the miserable objects of universal
+6909	pity or contempt i think he's saying that when this montescu guy i don't know anything about this guy political theory uh but it sounds like this guy probably spoke about forming republics but those
+6919	republics would have been for smaller states or populations than any of the states that already existed so if it works in these larger states then hey why not make it work in the us i guess um maybe i think
+6929	that's what is being applied here some of the writers who have come forward on the other side of the question seem to have been aware of the dilemma and have even been bold enough to hint at the division of
+6939	the larger states as a desirable thing such an infatuated policy such a desperate expedient might by the multiplication of petty offices answer the views of men who
+6949	possess not qualifications to extend their influence beyond the narrow circles of personal intrigue but it could never promote the greatness or happiness of the people of america
+6959	referring the examination of the principle itself to another place as has been already mentioned it will be sufficient to remark here that in the sense of the author who has been most emphatically quoted upon the
+6969	occasion it would only dictate a reduction of the size of the more considerable members of the union but would not militate against there being all comprehended in one confederate government and this is the
+6980	true question in the discussion of which we are at present interested so far are the suggestions of montescu from standing in opposition to a general union of the states that he explicitly treats of
+6990	a confederate republic as the expedient for extending the sphere of popular government and reconciling the advantages of monarchy with those of republicanism it is very probable says he
+7000	that mankind would have been obliged at length to live constantly under the government of a single person had they not contrived a kind of constitution that has all the internal advantages of a republican
+7010	together with the external force of a monarchical government i mean a confederate republic this form of government is a convention by which several smaller states agree to
+7020	become members of a larger one which they intend to form it is a kind of assemblage of societies that constitute a new one capable of increasing by means of new associations till they arrive
+7030	to such a degree of power as to be able to provide for the security of the united body a republic of this kind able to withstand an external force may support itself without any internal
+7040	corruptions the form of this society prevents all manner of inconveniences if a single member should attempt to usurp the supreme authority he could not be supposed to have an equal authority and credit
+7051	in all the confederate states were he to have uh were he were he to have two great influence over one this would alarm the rest were he to subdue a part which would
+7061	still remain free might oppose him with forces independent of those which he had usurped and overpower him before he could be settled in his usurppation should a popular insurrection happen in
+7071	one of the confederate states the others are able to quell it should abuses creep into one part they are reformed by those that remain sound the state may be destroyed on one side and not
+7081	on the other the confederacy may be dissolved and the confederates preserve their sovereignty as this government is composed of small republics it enjoys the internal happiness of each and with respect to its external
+7091	situation it is possessed by means of the association of all the advantages of large monarchies so basically i think what they're trying to balance out is that like it sounds like and again my world
+7101	history and us history around this time period especially it's not really that great but it sounds like i guess at this time when people talk about republics republics are kind of like these small city states or like they're just not like
+7111	huge countries um your big countries are your monarchies right your kings with all this land or whatever and it's like okay well how do we do like republics but have like all the power of like large you know kingdoms
+7122	that are that are ruled by monarchies and so well what if we just take republics and we make republics out of the republics right that would be sick we could just have all the republics make a big republic and that could have like all the
+7132	strength and power of a monarchy while still affording us all of the protections and freedoms of like the civil protections and freedoms of a republic is essentially what they're like arguing about or or what he's kind of going back and
+7143	forth about here i have thought it proper to quote at length these interesting passages because they contain a they
+7153	contain a luminous abridgement of the principal arguments in favor of the union and must effectually remove the false impressions which a mislication of other parts of the work was calculated to make
+7163	they have at the same time an intimate connection with the more immediate design of this paper which is to illustrate the tendency of the union to repress domestic faction and insurrection a
+7173	distinction more subtle than accurate has been raised between a confederacy and a consolidation of the states the essential characteristic of the first is said to be the restriction
+7183	of its authority to the members in their collective capacities without reaching to the individuals of whom they are composed it is contended that the natural the national council ought to
+7194	have no concern with any object of internal administration an exact equality of suffrage between the members has also been insisted upon as a leading feature of a
+7204	confederate government these positions are in the main arbitrary they are supported neither by principle nor precedent uh basically what so what he's talking about up here is there's a difference between just making a giant
+7214	government and a government of governments right the government of governments would be people from nebraska and from iowa and from california well i here it would be
+7224	virginia georgia whatever would come together and they would only be concerned with the united states of america they're the federal government and they're only concerned with the health and safety and security of the federal state
+7234	the united states of america um and so they'd only worry about federal administration and it would be the state governments that would deal with state issues right so there's a difference between a confederacy of the states um
+7244	into a republic that represents republics versus a consolidation of all the states into one singular government that's trying to administer to all the individual people from a federal government
+7255	right it has indeed happened that governments of this kind have generally operated in the manner which the distinction taken notice of supposedes to be inherent in their nature but there uh
+7265	but there have been in most of them extensive exceptions to the practice which serve to prove as far as example go that there is no absolute rule on the subject and it will be clearly shown in the course of
+7275	this investigation that as far as the principle contended for has prevailed it has been the cause of incurable disorder and imbecility in the government um
+7299	talking about equality of suffrage between the members so equality of suff basically equal rights between the different members of the union and i guess he's going to talk about like how to figure this
+7309	out i guess um the definition of a confederate republic seems simply to be an assemblage of societies or an association of two or more states into
+7319	one state the extent modifications and objects of the federal authority are mere matters of discretion so long as the separate organization of the members be not abolished so long as it
+7329	exists by a constitutional necessity for local purposes uh though it should be in perfect subordination to the general authority of the union it would still be in fact and in theory an
+7339	association of states or confederacy the proposed constitution so far from implying an an abolition of the state governments makes them constituent parts of the national sovereignty by
+7349	allowing them a direct representation in the senate and leaves in their possession certain exclusive and very important portions of sovereign power this fully corresponds
+7359	in every rational import of the terms with the idea of a federal government in the liysian lysian confederacy which consisted of cities or republics
+7370	the largest were entitled to three votes in the common council those of the middle class to two and the smallest to one the common council had the appointment of all the judges and magistrates of the
+7380	respective cities this was certainly the most delicate species of interference in their internal administration for if there be any that seem exclusively appropriated to the local jurisdictions it is
+7390	the appointment of their own officers yet montescu speaking of this association says were i to give a model of an excellent confederate republic it would be that of lysa thus we perceive
+7400	that the distinctions insisted upon were not within the contemplation of this enlightened civilian and we shall be led to conclude that they are the novel refinements of an erroneous theory
+7410	this is harder for me to understand um so here is an issue that he's talking about
+7420	with in the i don't know this lysia i don't know anything about this history but it sounds like lysia had a confederacy um that had basically a federal government their confederacy um
+7430	however this common council was apparently appointing people inside the cities uh which is an a delicate species
+7440	of interference and their internal administration it'd be the same as like congress appointing uh judges in a state instead of federal judges which which i imagine he would say
+7452	is bad right um oh he okay i'm sorry
+7462	i understand more um hamilton is uh he's on montescu it sounds like again i don't know anything about this everything i say here it sounds like this montescu guy is probably one of the the most well known
+7472	authors at the time i guess speaking of republics but it sounds like people but it sounds like what hamilton wants to do is hamilton wants to go montescu had some really good ideas that i'm going to borrow from that he quotes
+7482	at length however montescu was also kind of a primitive um for instance he said that lysa was a great confederacy okay however the federal government of lysa
+7493	was literally appointing local judges that's okay so listen all right this guy's not a god he has some good ideas we're going to take those ideas but he was also like crazy on
+7503	some things because what could be more important right if there be anything that seems exclusively appropriated to the local jurisdictions it must be the appointment of
+7513	their own officers yet montescu being the primitive he is says well if i was to give a five star rating to any confederate republic it
+7523	would be lysa thus we perceive so that that so now we understand that montescu did make distinctions right when he was thinking about things but he wasn't making these distinctions as an
+7533	enlightened civilian uh rather uh kind of sometimes is basically i think what what hamilton is kind of arguing here um
+7543	um okay so if we were to notes all of this um
+7556	hamilton quotes at length from a
+7566	um from montiscu and speaks about and argues about the
+7577	strength of confederacies differentiates between confederacy confederacies of states
+7587	verse dissolving states into a single unified government also critiques montescu
+7599	uh demonstrating that even though he was a good source of intellectual philosophical intellectual
+7610	political philosophical thought he was not perfect so the framers of the
+7620	new constitution had the ability to improve upon some of his ideas okay good
+7633	enough
+7637	okay
+7641	um
+7645	okay hamilton and company were obsessed with greek and roman democracies they wanted to understand how and where the systems failed to print yeah well they're going through a lot of the historical and the
+7656	monarchs too right um yeah okay now we get our boy maddie in here okay i don't think we've read anything from him
+7666	yet have
+7673	we
+7679	nope just hamilton and john
+7691	j how is the appointment of these local magistrates different from appointing federal judges to administer federal law within states um
+7701	because federal judges uh only administer uh when there are matters of federal law but generally unless there's a really compelling reason
+7711	the states will have jurisdiction inside the states of people breaking the law within states um so the federal government cannot appoint your state judges your state does
+7721	that that's who you vote for
+7731	um a lot of what is being written is in response to historical events and lock and hobbs yeah there's all these nerds if you want to read their would probably give you more context
+7741	as well but we don't have time to read the source of every single thing ever from the pyramids onwards okay
+7753	james
+7760	madison
+7766	among
+7769	us
+7772	i don't i don't remember to the people of the state of new york among the numerous advantages promised by a well constructed union none
+7783	deserves to be more accurately developed than its tendency to break and control the violence of faction the friend of popular governments never finds himself
+7793	so much alarmed for their character and fate as when he contemplates their propensity to this dangerous vice he will not fail therefore to set a due value on any plan which without
+7803	violating the principles to which he is attached provides a proper cure for it so basically how do we stop factions and breaking down without um taking away all of
+7813	our rights the instability injustice and confusion introduced into the public councils have in truth been the mortal diseases under which popular governments have everywhere perished
+7823	as they continue to be the favorite and fruitful topics from which the adversaries to liberty derive their most specious declamations the valuable improvements made by the
+7834	american constitutions on the popular models both ancient and modern cannot certainly be too much admired but it would be an unwarrantable partiality to contend that they
+7844	have as effectually obiated the danger on this side as was wished and expected
+7854	um
+7857	so the american system so far all the state governments have improved on things but it's not perfect yet
+7868	right complaints are everywhere heard from our most considerate and virtuous citizens equally the friends of public and private faith and of public and personal liberty that our governments are
+7878	too unstable that the public good is disregarded in the conflicts of rival parties and that measures are too often decided not according to the rules of justice and the rights of the minor party but
+7888	by the superior forces uh but by the superior force of an interested and overbearing majority however anxiously we may wish that these complaints had no foundation the
+7898	evidence of known facts will not permit us to deny that they are in some degree true it will be found indeed on a candid review of our situation that some of the distresses under which we labor
+7908	have been erroneously charged on the operation of our governments but it will be found at the same time that other causes will not alone account for many of our heaviest misfortunes and
+7919	particularly for that prevailing and increasing distrust of public engagements and alarm for private rights which are echoed from one end of the continent to the other these must be chiefly if
+7929	not holy effects of the unsteadiness and injustice with which a factuous factuous spirit has tainted our public administrations
+7939	um basically like if we're being honest with ourselves there's some issues we got to fix it i think right right by a faction i understand a number of citizens whether amounting to
+7949	a majority or a minority of the whole united and actuated by some common impulse of passion or of interest adverse to the rights of other citizens or to the permanent and aggregate interests
+7959	of the community these are two methods of curing the mischiefs of faction the one by removing its causes the other by controlling its effects there are again
+7969	two methods of removing the causes of faction the one by destroying the liberty which is essential to its existence and the other by giving to every citizen the same opinions the same passions and
+7979	the same interests it could never be more truly said than of the first remedy that it is worse than the disease liberty is to faction what air is to fire an
+7989	element without uh which it instantly expires but it could not be less folly to abolish liberty which is essential to political life because it nourishes faction nourishes faction than it would
+8000	be to wish the annihilation of air which is essential to animal life because it imparts to fire its destructive agency the second expedient is as impracticable as the first would
+8010	be unwise as long as the reason of man continues fallible and he is at liberty to ex exercise it different opinions will be formed as long as the connection subsists between his reason
+8020	and his self love his opinions and his passions will have a reciprocal influence on each other and the former will be objects to which the latter will attach themselves so he's saying like how do we get rid of factions well there's
+8030	two way to do it there's two ways to do it we can either get rid of the reasons for why people have different opinions or we can just make sure everybody has the same opinion so to get rid of why people might have different opinions like the
+8040	causes a faction we would have to eliminate all liberty and basically crack down and like obviously we can't do that it'd be horrible or we could just make it so everybody has the same opinion but as long as there are two minds there will be two opinions that will never
+8050	happen right the diversity in the faculties of men from which the rights of property originate is not less an insuperable obstacle to a uniformity of interests the protection of
+8060	these faculties is the first object of government from the protection of different and unequal faculties of acquiring property the possession of different degrees and kinds of property immediately results and from the
+8071	influence of these on the sentiments and views of the respective proprietors ensues a division of the society into different interests and parties the latent causes of faction are thus sown
+8081	in the nature of man and we see them everywhere brought into different degrees of activity according to the different circumstances of civil society a zeal for different opinions concerning religion
+8091	concerning government and many other points as well as speculation as of practice and attachment to different leaders ambitiously contending for preeminence and power or to persons of other
+8101	descriptions whose fortunes have been interesting to the human passions have in turn divided mankind into parties inflamed them with mutual animosity and rendered them much more disposed to
+8112	vex and oppress each other than to cooperate for their common good so strong is this propensity of mankind to fall into mutual animosities that um that where no
+8122	substantial occasion presents itself the most frivolous and fancible distinctions have been sufficient to kindle their unfriendly passions and excite their most violent conflicts basically people will
+8132	always like faction against each other even when there's no reason to faction each other people will faction against each other because that's just what people do but the most common and durable source of factions has been the various and unequal
+8142	distribution of property those who hold and those who are without property have ever formed distinct interests in society those who are creditors and those who are debtors fall under a
+8153	like discrimination a landed interest a manufacturing interest a mercantile interest a moneyed interest with many lesser interests grow up of necessity in civilized nations and
+8163	divided and divide them into different classes actuated by different sentiments and views the regulation of these various and interfering interests forms the principal task
+8173	of modern legislation and involves the spirit of party and faction in the necessary and ordinary operations of the government no man is allowed to be a judge in his own
+8183	cause because his interest would certainly bias his judgment and not improbably corrupt his integrity with equal nay with greater reason a body of men are unfit to be both
+8193	judges and parties at the same time yet what are many of the most important acts of legislation but so many judicial determinations not indeed concerning the rights of single persons but concerning the rights of
+8203	large bodies of citizens and what are the different classes of legislators but advocates and parties to the causes which they determine is a law proposed concerning private debts it is
+8213	a question to which the creditors are parties on one side and the debtors on the other justice ought to hold the balance between them yet the parties are and must be themselves the judges and the
+8223	most numerous party or in other words the most powerful faction must be expected to prevail shall domestic manufacturers be encouraged and in what degree by restrictions on foreign manufacturers
+8234	are questions which would be differently decided by the landed and the manufacturing classes and probably by neither with a sole regard to justice and the public good the appointment uh basically we're
+8244	just talking about how like obviously we all have to make decisions about ourselves in society but we're also we are ourselves so how can we exercise judgment over ourselves when our judgment would surely be biased and a biased and corrupt judgment would lead to
+8255	unjust uh decisions basically right um
+8266	the aortionment of of taxes on the various descriptions of property is an act which seems to require the most exact impartiality yet there is perhaps no legislative act in
+8276	which greater opportunity and temptation are given to a predominant party to trample on the rules of justice every shilling with which they overburden the inferior number is a shilling saved to their
+8286	own pockets it is in vain to say that enlightened statesmen will be able to adjust these clashing interests and render them all subservient to the public good enlightened statesmen
+8297	will not always be able or will not always be at the helm nor in many cases can such an adjustment be made at all without taking into view indirect and remote considerations which will rarely prevail
+8307	over the immediate interest which one party may find in disregarding the rights of another or the good of the whole we can't rely on just good politicians to fix this so my guess
+8317	is he's going to make an argument for structure right the interference to which we are brought that the causes of faction cannot be removed and that relief is only to be sought in the
+8327	means of controlling its effects if a faction consists of less than a majority relief is supplied by the republican principle which enables the majority to defeat
+8337	its sinister views by regular vote it may clog the administration it may convulse the society but it will be unable to execute and mask its violence under the forms of the constitution when
+8347	a majority is included in a faction the form of popular government on the other hand enables it to sacrifice to its ruling passion or interest both the public good and the rights of other citizens
+8357	so basically saying that like well if the if the minority is trying to do bad things then the majority defeats it easy but when the majority is trying to do bad things popular government makes it so the majority
+8367	can do really bad things like slavery which they would go on to do to secure the public good and private rights against the dangers of such a faction and at the same time to preserve the spirit and the form of popular
+8378	government is then the great object to which our inquiries are directed let me add that it is the great uh deseratum deseratum by which this
+8388	form of government can be rescued from the approprium under which it has so long labored and be recommended to the esteem and adoption of mankind jesus
+8399	deseratum deseteratum deseratum deseteratum is the great need by which this form of government can be rescued from the appropri
+8411	approprium approprium exerciser it's long labored and be recommended to the esteem induction okay jesus
+8424	by what means is this object attainable evidently ly by one of two only either the existence of the same passion or interest in a majority at the same time must be prevented
+8434	or the majority having such coexistent passion or interest must be rendered by their number and local situation unable to concert and carry into effect schemes
+8444	of oppression if the impulse and the opportunity be suffered to coincide we well know that neither moral nor religious motives can be relied on as an
+8455	adequate control they are not found to be such on the um they are not found to be such on the injustice and violence of individuals and lose their efficacy in proportion to the number combined together that is
+8465	in proportion as their efficacy becomes needful from this view of the subject it may be concluded that a pure democracy by which i mean a society consisting of a small
+8475	number of citizens who assemble and administer the government in person can admit of no cure for the mischiefs of faction a common passion or interest will in almost every case be
+8485	felt by a majority of the whole a communication and concert result from the form of government itself and there is nothing to check the inducements to sacrifice the weaker party or an obnoxious
+8495	individual hence it is that s um hence it is that such democracies have ever been spectacles of turbulence and contention have ever been found incompatible with
+8506	personal security or the rights of property and have in general been as short in their lives as they have been violent in their deaths theoretic politicians who have patronized this species of government
+8516	have erroneously supposed that by reducing mankind to a perfect equality in their political rights they would at the same time be perfectly equalized and assimilated in their possessions their opinions and
+8526	their passions a republic basically saying that like okay well a a pure dem democratic mob rule government could work if literally every single person had the exact same beliefs and opinions and
+8536	rights and everything right obviously it's not possible right a republic by which i mean a government in which the scheme of representation takes place opens a different
+8546	prospect and promises the cure for which we are seeking let us examine the points in which it varies from pure democracy and we shall comprehend both the nature of the cure and the efficacy which it must
+8556	derive from the union the two great points of difference between a democracy and a republic are first the delegation of the government in the latter to a small number of citizens
+8566	elected by the rest um secondly the greater number of citizens the greater uh sphere of country over which the latter may be extended
+8578	the effect of the first difference is on the one hand to refine and enlarge the public views by passing them through the medium of a chosen body of citizens whose wisdom may best discern the true
+8588	interests of their country and whose patriotism and love of justice will at least will be least likely to sacrifice it to temporary or partial considerations under such a regulation
+8598	it may well happen that the public voice pronounced by the representatives of the people will be more consonant to the public good than if pronounced by the people themselves convened for the purpose
+8610	um
+8614	hold
+8617	on
+8620	let
+8623	me
+8626	so the first argument is that a representative um like a republic um is going to be a bit tempered by um public opinion because it's a smaller number of people making a
+8636	decision they might not all be necessarily impassion like all of their constituents would be i guess um on the other hand the effect may be inverted men of factuous tempers of local prejudices
+8647	or of sinister designs may by intrigue by corruption or by other means first obtain the suffrages and then betray the interests of the people the question resulting is whether small
+8657	or extensive republics are more favorable to the election of proper guardians of the public wheel and it is clearly decided in favor of the latter by two obvious considerations okay so yeah so you could have a smaller group of
+8667	men who might ignore their constituents who are being um evil because the constituents are you know held captive by their passions but also a small group of people could just be corrupt so maybe we need a a larger group
+8677	of people um and we're going to decide that with these arguments in the first place it is to be remarked that wait hold on i should take notes as we do this instead of trying to do it all at
+8688	the end um jesus what a um hamilton
+8698	argues in favor of um
+8709	in favor of a structured republic that can protect rights wait they can protect rights more
+8719	effectively they pure more effective effective effectively effectively pure democracy
+8730	it explores some of the arguments against um wait sorry
+8740	this is madison not hamilton um
+8750	an explorer explores means by which people's um
+8758	by which a government can fight against the tyranny of a corrupt majority or a sinister
+8771	minority
+8774	i
+8778	guess
+8781	in the first place it is to be remarked that however small the republic may be the representatives must be raised to a certain number in order to guard against the cabals of a few and that however large it may be they
+8791	must be limited to a certain number in order to guard against the confusion of a multitude hence the number of representatives in the two cases not being a proportion to that of the two constituents and being proportionately greater
+8802	in the small republic it follows that if the proportion of fit characters be not less in the large than in the small republic the former will present a greater option and consequently
+8812	a greater probability of a fit choice hence the number of representatives in the two cases not being in proportion to that of the two constituents and being proportionally greater small public it follows that if the proportion
+8822	of fit characters be not less in the large the former will present a greater option and consequently a greater probability of a fit choice
+8832	okay so it's talking
+8843	about how this is is are we making an argument kind of for the senate here the number of representatives in the two cases not
+8853	being in proportion to that of the two constituents and being proportionately greater in the small republic that if you have a confederacy of republics um you want to have the the
+8863	small republic will be proportionally greater in representation um it follows that the proportion of fit characters be not less in the large small form
+8873	represent a greater option greater probability of a fit choice okay i think i think think maybe right no wait is the number of representatives in the two cases not being in proportion to that
+8883	of paul said if the proportion of fake characters be not less than
+8895	large i think maybe in the next place as each representative will be chosen by a greater number of citizens in the large than in the small republic
+8905	it will be more difficult for unworthy candidates to practice with success the vicious arts by which election s are too often carried and the suffrages of the people being more free will be more likely to center
+8915	in men who possess the most attractive merit and the most diffuse and established characters oh i think it might be talking about the fitness also of like larger states
+8925	will will elect better people because they have more people to choose from i think as well right it must
+8935	be confessed that in this as in most other cases there is a mean on both sides of which inconveniences will be found a lie by enlarging too much the number of electors you render the
+8945	representatives too little acquainted with all their local circumstances and lesser interests as by reducing it too much you render him unduly attached to these and too little fit to comprehend and pursue great
+8955	and national objects the federal constitution forms a happy combination in this respect the great in aggregate interest being referred to the national the local and particular to the
+8966	state legislatores the other point of difference is the greater number of citizens and extent of territory which may be brought within the compass of republican than of democrat uh than
+8976	of democratic government and it is this circumstance principally which renders factuous uh combinations less to be dreaded in the former than the latter hold
+8986	on the great number of citizen center may be brought within the compass of republican than a democratic government and it is this circumstance principally which renders effectuous combinations less
+8997	to be dreaded in the former than in the latter um so you can bring more and more citizens and states into like this republican form of government because you're not just enlarging massively the size
+9007	of a single state i'm guessing basically the smaller the society the fewer probably will be the distinct parties and interests composing it the fewer the distinct parties and interests the more frequently
+9017	will a majority be found of the same party and the smaller the number of individuals composing a majority and the smaller the compass within which they are placed the more easily will they concert and execute their plans of oppression extend the
+9027	sphere and you take in a greater variety of parties and interests you make it less probable that a majority of the whole will have a common motive to invade the rights of other citizens or if such a common motive exists it will be more difficult for all
+9037	who feel it to discover their own strength and act in unison with each other besides other impediments it may be remarked that um where there is a consciousness of unjust or dishonorable
+9047	purposes communication is always checked by distrust in proportion to the number whose concurrence is necessary um bigger obviously larger bodies with larger representation is
+9057	probably less a chance of being corrupt than super small bodies i guess right hence it clearly appears that the
+9067	same advantage which a republic has over a democracy in controlling the effects of faction is enjoyed by a large over a small republic is enjoyed by the union over the states composing it does
+9077	the advantage consist in the sub substitution of representatives whose enlightened views and virtuous sentiments render them superior to local prejudices and schemes of injustice it will not be
+9088	denied that the representation of the union will be most likely to possess these requisite endowments does it consist does it consist in the greater security afforded by a greater variety of parties against the event
+9098	of any one party being able to outnumber and oppress the rest and an equal degree uh does the increased variety of parties comprised within the union increase the security does it in
+9108	fine consist obstacle opposed in the concert and and accomplishment of the secret wishes of an unjust and interested majority here again the extent of the union gives it the
+9118	most palpable advantage the influence of fuous leaders may kindle a flame within their particular states but will be unable to spread a general confl
+9129	confflration confl conflration conflration conflration um through the other states a religious sect may degenerate uh into a
+9139	political faction in a part of the confederacy but the variety of sects dispersed over the entire face of it must secure the national councils against any danger from that source a rage for paper money for
+9149	an abolition of debts for an equal division of property or for any other improper or wicked project uhoh no fiat currency no socialism
+9160	will be less apt to pervade the whole body of the of the union than a particular member of it in the same proportion as such a malady a malady malady is more likely to
+9170	taint a particular county or district than an entire state malady malady in the extent and proper uh structure of the union therefore we behold a
+9180	republican remedy for the diseases most incident to republican government and according to the degree of pleasure and pride we feel in being republicans ought to be our zeal in cherishing the spirit and supporting the character
+9191	of federalists jesus it's wordy um i think this is basically just arguing for the idea that like a large federal government um with an appropriate number of people representing it um
+9201	can guard against all of the fuous and crazy wacky things that might happen on the smaller state level i
+9209	think
+9213	basically
+9216	right
+9220	um
+9227	okay
+9242	good job we got
+9253	through of them um all right good
+9263	job we survived i'm going to go downstairs we're going to do anything else soon oh with the car dude oh wait let's do connections maybe i'll be debated
+9273	into actually having a car tonight mustard wing wednesday wartchester wararchy
+9285	wararchchester i've heard this pronounced all sorts of different ways colonel tartar lemon minion calculus canary addition plaque extension pharaoh cavity
+9295	and annex um
+9302	an extension an addition a wing an annex i think is right right
+9313	okay um
+9323	uh
+9327	oh h like sauces for things like tartar mustard
+9337	warch war wararch lemon minion plaque canary calculus cavity curl no way right oh not even
+9348	one off o we got dumpstered there tartar sauce mustard sauce okay stop
+9358	colonel pharaoh
+9364	um minion mustard plaque cavity wait oh teeth
+9374	things oh tartar cavity plaque minion mustard canary why do i feel
+9384	like a canary is a thing there's no way for teeth calculus wednesday colonel oh
+9395	no colonel for your teeth tartar cavity plaque
+9407	mustard what i bro
+9417	wednesday
+9423	um
+9427	colonel lemon minion calculus canary mustard
+9439	pharaoh me
+9446	bro
+9450	colonel
+9454	my did my brain just get or do these just get harder like fast food colonel
+9465	sanders canary i don't even know canary um
+9473	minion minion pharaoh canary
+9485	colonel
+9490	oh
+9494	colonel
+9500	i'm guys it's all over for me it's all over for me wednesday oh my god
+9511	it's going to be so lame too i can feel it oh these answers are going to be so stupid
+9521	greetings hi what's up so you're playing this game yeah are you uh what are we
+9531	looking for here i don't know i'm not going to find it though oh too low iq i see okay that's what it feels
+9541	like i don't think this is what it feels like i think that's what it is bro you only got one homie maybe if you're three deep you can cope but bro you're one deep tarter black can
+9552	your tooth get lemony that doesn't even make sense the minion for your teeth pharaoh or canary calculus
+9563	calcium like wednesday me bro me me
+9574	things that are yellow oh my god what
+9589	what i was going to ask you things that are yellow canary lemon minion mustard uh concerns for dentist calculus cavity
+9599	cavity why did i think of calculus is something i just remember what it was i thought i almost thought it was like calite or something words that seem longer written than spoken
+9610	what okay what yeah that's a that's a crazy category yeah
+9620	oh yeah i remember what i was going to ask you uh why'd you go on what happened on jstock stream when you went on last night uh i just went on and i tried
+9630	to get examples of things and every single example i was given was really bad and i was like okay well examples of what explain for the class of
+9641	uh unfair moderation basically oh i see i see i see okay of that unfair moderation from forethought or from
+9651	yeah the idea was that he was like moderating a whole bunch of stuff like in a really just like bad manner and then every single time i was given a banner we looked at it i was like okay well this seems fair and then they just kept going back to like well i think that this was all like
+9661	unfair and i was like okay well let's find one and then we go fight another one and be like okay this is fair so didn't you say he was on like some type of
+9672	like probation almost where other people had to oversee his uh i told the two other mods to like yeah report back to me for the next few months because people are
+9682	complaining about bias and his moderation so i'm like oh report back to me if you guys see anything weird so that i have an understanding of anything that's going on basically i
+9693	understand i understand so uh buddy what are you going to get up to today oh about to go
+9703	downstairs and do anything else oh yeah so much fun yes yes very nice who you got on um
+9713	uh i don't remember the name but it's a big big car youtuber guy so oh very cool yeah it is cool wait what time are you doing that because
+9723	i want to know uh should be live at otherwise somebody's in big trouble seven it's five at okay all right so you got you got a little bit of time
+9734	um can i uh pick your brain about what the happened like yesterday and why it happened on your stream uh
+9744	maybe a little bit yeah what's up okay so how did uh how the how did kelly jean get in there
+9754	i thought you guys were uh kaput um basically uh i think dan wanted to
+9764	go after forethought so um dan gave uh kelly jean some like logs or ammo to go and try to attack forthought and that was basically what everything
+9774	kind of like spun out of i think oh oh i see okay and so dan
+9785	orchestrated this what surprise attack on forthodon is that what happened i guess basically yeah uh how do you
+9795	feel about forethought not reading his own logs how do you feel about that uh i think it's fine if somebody's going to bring logs into a room and be like you need to read your own logs i if you're the one bringing them i think you should
+9805	read them that'd be my assumption don't think it's a little bit of a move no i think it's a move to show up like unannounced and be like hey here are your logs i want you to read your logs i
+9815	think that's super ultra cringe okay so okay all right so do
+9825	you even think uh fore should have been there um maybe not but i but i don't think fore joined with the intention of going over that i think he was there and
+9835	then dan sent kelly in to kind of like try to take out forthought how do you feel about
+9845	that move how do you it feels like you're harboring some some uh i'm literally just explaining things as they happen i i don't know what what else you want me to say i'm just explaining this is
+9855	what happened no all right okay buddy i i feel like uh all right sure sure buddy um
+9866	so yeah you feel like the resolution of that conversation was pretty much nothing it sounds like um i i've already resolved my stuff like i deal with my employees yeah i'm not
+9876	like especially if the feedback is coming from a place with no concern for the job or the role or the community or whatever yeah it's not feedback i take very seriously so i mean like this is already stuff i've got kind of like moving
+9886	in the background yeah okay i got you all right well
+9897	i uh i forget whatever the else i was going to talk to you about but you know okay good luck buddy i love you be careful don't die okay okay
+9907	byebye okay you guys want to go downstairs be careful don't die stay safe
