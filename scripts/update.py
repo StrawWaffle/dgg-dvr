@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import ROOT, get, load_json, title_date
 import archive
 import captions
+import transcripts
 
 CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
 OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
@@ -45,7 +46,7 @@ RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for the
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
-             "site/data/live-now.json"]
+             "site/data/live-now.json", "data/transcripts"]
 
 
 def log(*a):
@@ -216,6 +217,7 @@ def main():
     script("embeds.py")
     script("kick_vods.py")
     script("build_index.py")
+    step("transcripts", lambda: log("transcripts written:", transcripts.write_missing()))
     script("emote_history.py")
     step("publish", publish, push)
     log("update done")
