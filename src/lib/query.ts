@@ -173,10 +173,14 @@ export interface Line { t: number; text: string }
 export interface Words { w: string[]; t: number[]; line: number[]; at: Map<string, number[]> }
 interface Span { s: number; e: number } // first and last word
 
+const lineWords = new WeakMap<Line, string[]>(); // a line's tokens, kept while its hour is cached
+
 export function wordsOf(lines: Line[]): Words {
   const out: Words = { w: [], t: [], line: [], at: new Map() };
   lines.forEach((l, i) => {
-    for (const w of tokens(l.text)) {
+    let ws = lineWords.get(l);
+    if (!ws) lineWords.set(l, (ws = tokens(l.text)));
+    for (const w of ws) {
       let a = out.at.get(w);
       if (!a) out.at.set(w, (a = []));
       a.push(out.w.length);
@@ -277,16 +281,34 @@ export function matchLines(lines: Line[], q: Query, within = 120): number[] {
   return out;
 }
 
+/** Words every match must contain (a quick no before the full test). */
+function required(n: Node | null): string[] {
+  if (!n) return [];
+  switch (n.k) {
+    case "word": return n.prefix ? [] : [n.w];
+    case "phrase": return n.ws.filter((w): w is string => !!w);
+    case "near": return n.not ? required(n.a) : [...required(n.a), ...required(n.b)];
+    case "and": return n.xs.flatMap(required);
+    case "or": return [];
+  }
+}
+
+// Chapter names and titles split into words, kept across searches: there are 30,000+ of them, and
+// splitting them all again on every key typed made typing lag.
+const textWords = new Map<string, Words>();
+
 /** A test for chapter names and titles (lower case): the query's words anywhere in it, as said. A
  * plain query keeps matching any text that contains it, so a half-typed word still matches. */
 export function textMatcher(raw: string): (low: string) => boolean {
   const q = parse(raw);
   if (q.plain) { const s = raw.trim().toLowerCase(); return (low) => low.includes(s); }
-  const memo = new Map<string, boolean>();
+  const memo = new Map<string, boolean>(), need = required(q.pos);
   return (low) => {
     let r = memo.get(low);
     if (r === undefined) {
-      const ws = wordsOf([{ t: 0, text: low }]);
+      let ws = textWords.get(low);
+      if (!ws) textWords.set(low, (ws = wordsOf([{ t: 0, text: low }])));
+      if (!need.every((w) => ws!.at.has(w))) { memo.set(low, false); return false; }
       r = !!q.pos && spans(q.pos, ws, Infinity).length > 0 && !excluded(q, ws);
       memo.set(low, r);
     }

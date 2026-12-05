@@ -708,12 +708,13 @@ function markYear() {
 let saidDraws = 0;
 let typed = false; // the search box has been typed in since the page opened
 let countText = ""; // the chapter and title part of the count while searching; showSaid puts what was said before it
+let saidKind: number | null = null; // the breakdown kind the panel was drawn for
 let saidBox: HTMLElement | null = null, saidQ = "", saidStreams: number | null = null, saidMore = false, saidReady = true; // the panel shown, its search, its count
 function showSaid() {
   const n = ++saidDraws, q = state.query;
   const usable = q.replace(/[^\p{L}\p{N}]/gu, "").length >= 2 && !(state.view === "list" && state.channel);
   guide.classList.remove("said-pending");
-  if (saidBox && (!usable || saidQ !== q)) { saidBox.remove(); saidBox = null; saidStreams = null; }
+  if (saidBox && (!usable || saidQ !== q || saidKind !== state.kind)) { saidBox.remove(); saidBox = null; saidStreams = null; }
   if (!usable) return;
   // The same search drawn again (the full list arriving, another view): the panel stays as it is, at
   // the top, rather than being searched and drawn anew.
@@ -731,11 +732,21 @@ function showSaid() {
   saidReady = false;
   const ready = () => { if (saidQ === q) { saidReady = true; guide.classList.remove("said-pending"); } };
   setTimeout(ready, 8000);
-  saidQ = q;
+  saidQ = q; saidKind = state.kind;
+  // A kind picked in the breakdown (TALKING, WATCHING…): only what was said during a chapter of that
+  // kind. Kick's copies of Destiny's streams are matched to the upload by the time of day.
+  const kind = state.kind;
+  const inKind = kind === null ? null : (id: string, start: number, t: number) => {
+    let v = byId.get(id), at = t;
+    if (!v) { const w = start + t; v = state.vods.find((x) => x.start <= w && w < x.start + x.duration); at = w - (v?.start ?? 0); }
+    return !!v && segments(v).some((s) => s.kind === kind && at >= s.a && at < s.e);
+  };
   void import("./said-panel").then(({ saidPanel }) => {
     if (n !== saidDraws || !active || saidBox) return; // searched again since, or the player took over
     const box = saidPanel({
       query: q, vods: byId, folded: !!state.collapsed.said, total: state.vods.length,
+      typing: typed,
+      kind: inKind && { name: KINDS[kind!]![0].toUpperCase(), has: inKind },
       onCount: (streams, more) => { if (saidBox === box) { saidStreams = streams; saidMore = more; saidCount(); } },
       onReady: ready,
       when: (start) => { const p = zoneParts(start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(start)}`; },

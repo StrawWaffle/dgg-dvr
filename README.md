@@ -113,7 +113,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
   Words alone are answered from the index; a phrase or NEAR finds candidate minutes in the index,
   then checks each recording's transcript hours a few at a time in the order shown (about 48 hours
   of transcript before it waits for MORE RECORDINGS, so counts read "23+"). Chapters, titles and the
-  player's search use the same syntax. Times are the YouTube upload's;
+  player's search use the same syntax. A breakdown kind picked (TALKING, WATCHING…) keeps only
+  what Destiny said during chapters of that kind (Kick's copies matched to the upload by time of
+  day); recordings without a breakdown drop out then. Times are the YouTube upload's;
   a Kick copy with cuts (`fixes`) may be off by the cut.
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture

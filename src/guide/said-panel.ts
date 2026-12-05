@@ -22,6 +22,9 @@ export interface PanelOptions {
   total: number; // streams on the site, for how many have transcripts
   onCount: (streams: number, more: boolean) => void; // how many recordings said it (more: some not checked yet), for the count beside the box
   onReady: () => void; // its first entries are drawn (or it has said why there are none)
+  /** A breakdown kind picked: whether a moment of Destiny's (a stream, or Kick's copy) is in one. */
+  typing?: boolean; // made while the box is typed in: wait for a pause before checking transcripts
+  kind?: { name: string; has: (id: string, start: number, t: number) => boolean } | null;
 }
 
 /** What the buttons pick from, and which categories each covers. */
@@ -38,6 +41,7 @@ type Sort = "new" | "old" | "most";
 // A phrase or NEAR is checked against each recording's transcript (said.ts verify), a few at a time
 // in the order shown; this many transcript hours are checked before it waits for MORE RECORDINGS.
 const BUDGET = 48, AT_ONCE = 4;
+const SETTLE = 500; // ms the box must stay on screen (typing paused) before transcripts are checked
 
 /** A recording a result is in, however it plays. */
 interface Tape {
@@ -122,7 +126,12 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       }
       e.ms.push(m); e.n++;
     }
-    const all = [...byTape.values()];
+    // A breakdown kind picked: Destiny's moments in its chapters only; the others have no breakdown.
+    const kind = o.kind;
+    const inKind = (e: Entry, ms: Moment[]) => !kind ? ms
+      : e.tape.cat !== "dy" && e.tape.cat !== "dk" ? [] : ms.filter((m) => kind.has(e.tape.id, e.tape.start, m.t ?? m.minute * 60 + 30));
+    const all = [...byTape.values()].filter((e) => { e.ms = inKind(e, e.ms); e.n = e.ms.length; return e.n > 0; });
+    const only = kind ? ` · ${kind.name} ONLY` : "";
     // The buttons: which sources to show and in what order, remembered in this browser.
     const on = new Set(stored<string[]>("dvr:said-in", SOURCES.map((s) => s[0])));
     let sort = stored<Sort>("dvr:said-sort", "new");
@@ -142,9 +151,9 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       total = ok.length;
       const n = ok.reduce((s, e) => s + e.ms.length, 0);
       const times = n === 1 ? "ONCE" : `${n.toLocaleString("en")} TIMES`, recs = total === 1 ? "1 RECORDING" : `${total.toLocaleString("en")} RECORDINGS`;
-      note.textContent = n ? `${times} IN ${recs}${todo ? ` · ${todo.toLocaleString("en")} MORE TO CHECK` : ""}${tail}`
+      note.textContent = n ? `${times} IN ${recs}${only}${todo ? ` · ${todo.toLocaleString("en")} MORE TO CHECK` : ""}${tail}`
         : todo ? `CHECKING ${todo.toLocaleString("en")} RECORDINGS…${tail}`
-        : all.some((e) => e.ok !== false) ? "NONE IN WHAT'S PICKED" : `NOT SAID ${r.check ? "THAT WAY" : "TOGETHER"}${tail}`;
+        : all.some((e) => e.ok !== false) ? "NONE IN WHAT'S PICKED" : `NOT SAID ${r.check ? "THAT WAY" : "TOGETHER"}${only}${tail}`;
       o.onCount(total, todo > 0);
       SOURCES.forEach(([, , cats], k) => {
         const es = all.filter((e) => cats.includes(e.tape.cat)), yes = es.filter((e) => e.ok).length, maybe = es.some((e) => e.ok === null);
@@ -161,13 +170,15 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       if (running) return;
       running = true;
       const g = gen;
-      while (g === gen) {
+      // Not while typing: each key makes a new panel, and this one may be gone by then.
+      if (o.typing) await new Promise((r) => setTimeout(r, SETTLE));
+      while (g === gen && box.isConnected) {
         const todo = order().filter((e) => e.ok === null);
         if (!todo.length || (list.children.length >= want && spent >= BUDGET)) break;
         const batch = todo.slice(0, AT_ONCE);
         spent += batch.reduce((s, e) => s + hoursFor(r, e.tape.id), 0);
         const found = await Promise.all(batch.map((e) => verify(r, e.tape.id).catch(() => null)));
-        batch.forEach((e, i) => { const f = found[i]; if (f === null) return; e.ok = f!.length > 0; if (e.ok) e.ms = f!; });
+        batch.forEach((e, i) => { const f = found[i]; if (f === null) return; const ms = inKind(e, f!); e.ok = ms.length > 0; if (e.ok) e.ms = ms; });
         if (found.every((f) => f === null)) break; // transcripts aren't loading: stop, MORE tries again
         fill();
       }
