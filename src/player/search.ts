@@ -89,26 +89,33 @@ async function runSaid(q: string) {
   const t = await lib.transcriptOf(v.id).catch(() => null);
   if (run !== saidRun) return;
   if (!t) { note.textContent = "No transcript for this stream."; return; }
-  const words = lib.tokens(q);
-  if (!words.length) { clearSaid(); note.textContent = "Find when something was said in this stream: type a few words. Hits light up amber on the strip under the video. From YouTube's automatic captions, so names are often misheard."; return; }
+  const { parse, marks } = await import("../lib/query");
+  // The overview's syntax ("exact phrase", a | b, -word, word*, NEAR/5); the last word may be half typed.
+  const query = parse(q, true);
+  if (!query.pos) {
+    clearSaid();
+    note.textContent = query.errors[0] ? `${query.errors[0]}.` : query.neg.length ? "Say what to find, not only what to leave out."
+      : "Find when something was said in this stream: type a few words, or \"an exact phrase\". Hits light up amber on the strip under the video. From automatic captions, so names are often misheard.";
+    return;
+  }
   note.textContent = "Searching…";
   const lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat();
   if (run !== saidRun) return;
-  // Every word within a minute or two of each other, as the overview's search; the last word may be half
-  // typed (any word starting with it).
-  const last = words[words.length - 1]!, partial = !/\s$/.test($<HTMLInputElement>("chat-search").value) && last.length >= 3;
-  // Up to two minutes apart, as the overview's index matches (a word's minute and the ones either side).
-  const hits = lib.findLines(lines, words, 120, partial ? last : undefined);
+  // Words within a minute or two of each other, as the overview's index matches (a word's minute and the ones either side).
+  const hits = lib.matchLines(lines, query, 120);
   state.said = { id: v.id, minutes: new Set(hits.map((i) => Math.floor(lines[i]!.t / 60))) };
   drawHeat(now());
-  note.textContent = hits.length ? `Said ${hits.length === 1 ? "once" : `${hits.length} times`}${hits.length > MAX_RESULTS ? `, first ${MAX_RESULTS} shown` : ""} · amber on the strip` : "Not said in this stream (or the captions misheard it).";
-  const show = partial ? words.concat(hits.flatMap((i) => lib.tokens(lines[i]!.text).filter((x) => x.startsWith(last)))) : words;
+  const excluded = !hits.length && query.neg.length && lib.matchLines(lines, { ...query, neg: [] }, 120).length;
+  note.textContent = hits.length ? `Said ${hits.length === 1 ? "once" : `${hits.length} times`}${hits.length > MAX_RESULTS ? `, first ${MAX_RESULTS} shown` : ""} · amber on the strip${query.errors.length ? ` · ${query.errors[0]}` : ""}`
+    : excluded ? "Said, but this stream also says what you left out (-)."
+    : "Not said in this stream (or the captions misheard it).";
+  const { words, prefixes } = marks(query);
   for (const i of hits.slice(0, MAX_RESULTS)) {
     const l = lines[i]!, next = lines[i + 1];
     const li = document.createElement("li"), b = document.createElement("button");
     b.type = "button";
     const ts = document.createElement("span"); ts.className = "t"; ts.textContent = fmt(l.t);
-    b.append(ts, lib.marked(l.text + (next && next.t - l.t < 15 ? " " + lib.clip(next.text, 70, false) : ""), show));
+    b.append(ts, lib.marked(l.text + (next && next.t - l.t < 15 ? " " + lib.clip(next.text, 70, false) : ""), words, prefixes));
     b.onclick = () => { if (state.ready) state.player!.seekTo(Math.max(0, l.t - LEAD), true); };
     li.append(b);
     list.append(li);

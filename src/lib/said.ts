@@ -2,41 +2,48 @@
 // the small index.json, then only the index shards holding the words searched for, then the hours
 // of transcript whose lines a result shows. Loaded only once someone searches.
 
+import { marks, matchLines, needsText, parse, tokens, type Line, type Node, type Query } from "./query";
+export { matchLines, tokens, type Line } from "./query";
+
 /** Whose a transcript is: "dy" Destiny on YouTube, "dk" Destiny on Kick, "ae" anythingelse, "ek" another
  * Kick channel chat embedded, "ey" a YouTube video chat embedded (scripts/said.mjs). */
 export type Cat = "dy" | "dk" | "ae" | "ek" | "ey";
 /** A transcript's recording when it isn't one of Destiny's indexed streams. */
 export interface TapeInfo { ch: string; title: string; start: number; end: number; src?: string; exp?: number }
 export interface SaidIndex {
-  v: string; streams: [id: string, hours: number, hash: string, cat?: Cat][]; shards: string[]; stop: string[];
+  v: string; streams: [id: string, hours: number, hash: string, cat?: Cat, start?: number][]; shards: string[]; stop: string[];
   tapes?: Record<string, TapeInfo>;
 }
-/** A stretch of a stream where every word searched for was said within a minute of each other. */
-export interface Moment { id: string; minute: number; minutes: number }
+/** A stretch of a stream where what was searched for was said; `t`, the line's second, once checked
+ * against the text. */
+export interface Moment { id: string; minute: number; minutes: number; t?: number }
 export interface SaidResult {
-  words: string[];   // looked up
-  common: string[];  // too common to look up (left out)
-  unknown: string[]; // never said
-  moments: Moment[]; // newest stream first, then in order
+  q: Query;
+  words: string[]; prefixes: string[]; // to highlight
+  common: string[];   // too common to look up (left out)
+  unknown: string[];  // never said
+  tooMany: string[];  // prefixes too many words start with (left out)
+  moments: Moment[];  // newest stream first, then in order
+  check: boolean;     // moments are only where it may be: verify() each recording's before showing it
+  negMinutes: Map<string, number[]>; // per recording, minutes where something excluded may be said
+  everywhere: boolean; // nothing searched for is rare enough to look up
 }
-export interface Line { t: number; text: string }
 
 export const MINUTES = 2048; // as scripts/said.mjs
 const BASE = "data/said/";
-
-/** Words as the index has them. Same as tokens() in scripts/said.mjs. */
-export function tokens(text: string): string[] {
-  return text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
-}
 
 /** A shard's postings for one word: "<word>\t<gaps>" lines, gaps in base 36. */
 export function postings(shard: string, word: string): number[] {
   const at = ("\n" + shard).indexOf("\n" + word + "\t");
   if (at < 0) return [];
-  const end = shard.indexOf("\n", at);
+  return gaps(shard, at + word.length + 1);
+}
+
+function gaps(shard: string, from: number): number[] {
+  const end = shard.indexOf("\n", from);
   const out: number[] = [];
   let k = 0;
-  for (const g of shard.slice(at + word.length + 1, end < 0 ? undefined : end).split(",")) out.push((k += parseInt(g, 36)));
+  for (const g of shard.slice(from, end < 0 ? undefined : end).split(",")) out.push((k += parseInt(g, 36)));
   return out;
 }
 
@@ -50,12 +57,23 @@ export function shardOf(shards: string[], word: string): number {
   return at;
 }
 
-/** Minutes (keys) where every list has a word within a minute of the first list's. Lists rise. */
-export function near(lists: number[][]): number[] {
+function lower(a: number[], x: number): number {
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid]! < x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/** Minutes (keys) where every list has one within `tol` minutes of the shortest list's. Lists rise. */
+export function near(lists: number[][], tol = 1): number[] {
   if (!lists.length) return [];
   const [first, ...rest] = [...lists].sort((a, b) => a.length - b.length);
-  const sets = rest.map((l) => new Set(l));
-  return first!.filter((k) => sets.every((s) => s.has(k) || s.has(k - 1) || s.has(k + 1)));
+  return first!.filter((k) => rest.every((l) => { const i = lower(l, k - tol); return i < l.length && l[i]! <= k + tol; }));
+}
+
+/** Rising lists joined, rising, each key once. */
+export function union(lists: number[][]): number[] {
+  const all = lists.flat().sort((a, b) => a - b);
+  return all.filter((k, i) => !i || k !== all[i - 1]);
 }
 
 /** Keys as moments, minutes next to each other joined. */
@@ -92,15 +110,102 @@ async function shard(n: number): Promise<string> {
   return p;
 }
 
-/** Everything said where all the words of `query` come within a minute of each other. */
+const PREFIX_SHARDS = 4, PREFIX_WORDS = 2000; // how far a word* reaches before it's too many
+
+/** The minutes (keys) where a node may match, from the index alone; null: anywhere (too common). */
+async function keysOf(n: Node, ix: SaidIndex, stop: Set<string>, r: SaidResult): Promise<number[] | null> {
+  const word = async (w: string) => postings(await shard(shardOf(ix.shards, w)), w);
+  switch (n.k) {
+    case "word": {
+      if (n.prefix) {
+        const lo = shardOf(ix.shards, n.w), hi = shardOf(ix.shards, n.w + "\uffff");
+        if (hi - lo >= PREFIX_SHARDS) { r.tooMany.push(n.w); return null; }
+        const lists: number[][] = [];
+        for (let i = lo; i <= hi; i++) {
+          const text = "\n" + await shard(i);
+          for (let at = text.indexOf("\n" + n.w); at >= 0 && lists.length < PREFIX_WORDS; at = text.indexOf("\n" + n.w, at + 1)) {
+            lists.push(gaps(text, text.indexOf("\t", at) + 1));
+          }
+        }
+        if (!lists.length && !ix.stop.some((w) => w.startsWith(n.w))) r.unknown.push(n.w + "*");
+        return ix.stop.some((w) => w.startsWith(n.w)) ? null : union(lists);
+      }
+      if (stop.has(n.w)) { r.common.push(n.w); return null; }
+      const l = await word(n.w);
+      if (!l.length) r.unknown.push(n.w);
+      return l;
+    }
+    case "phrase": {
+      const ws = [...new Set(n.ws.filter((w): w is string => !!w && !stop.has(w)))];
+      if (!ws.length) return null;
+      const lists = await Promise.all(ws.map(word));
+      ws.forEach((w, i) => { if (!lists[i]!.length) r.unknown.push(w); });
+      return near(lists, 1 + Math.ceil(n.slop / 100));
+    }
+    case "near": {
+      const [a, b] = await Promise.all([keysOf(n.a, ix, stop, r), keysOf(n.b, ix, stop, r)]);
+      if (n.not || !b) return a;
+      return a ? near([a, b], 1 + Math.ceil(n.n / 100)) : b;
+    }
+    case "and": {
+      const lists = (await Promise.all(n.xs.map((x) => keysOf(x, ix, stop, r)))).filter((l): l is number[] => !!l);
+      return lists.length ? near(lists) : null;
+    }
+    case "or": {
+      const lists = await Promise.all(n.xs.map((x) => keysOf(x, ix, stop, r)));
+      return lists.some((l) => !l) ? null : union(lists as number[][]);
+    }
+  }
+}
+
+/** Everything said that matches `query` (the syntax in query.ts), newest recording first. */
 export async function search(query: string): Promise<SaidResult> {
   const ix = await loadIndex();
-  const stop = new Set(ix.stop);
-  const all = [...new Set(tokens(query))];
-  const words = all.filter((w) => !stop.has(w)), common = all.filter((w) => stop.has(w));
-  const lists = await Promise.all(words.map(async (w) => postings(await shard(shardOf(ix.shards, w)), w)));
-  const unknown = words.filter((_, i) => !lists[i]!.length);
-  return { words, common, unknown, moments: unknown.length ? [] : moments(near(lists), ix.streams) };
+  const stop = new Set(ix.stop), q = parse(query);
+  const r: SaidResult = { q, ...marks(q), common: [], unknown: [], tooMany: [], moments: [], check: needsText(q.pos), negMinutes: new Map(), everywhere: false };
+  const keys = q.pos ? await keysOf(q.pos, ix, stop, r) : [];
+  r.common = [...new Set(r.common)]; r.unknown = [...new Set(r.unknown)];
+  if (!keys) { r.everywhere = !!q.pos; return r; } // only words too common to look up
+  // Excluded: a word drops every recording that says it; a phrase, those where its text says so.
+  const out = new Set<number>(), negs = new Map<number, number[]>();
+  for (const n of q.neg) {
+    if (n.k === "word" && !n.prefix && stop.has(n.w)) { r.common.push("-" + n.w); continue; }
+    const k = await keysOf(n, ix, stop, { ...r, common: [], unknown: [], tooMany: [] });
+    if (!k) continue;
+    for (const key of k) {
+      const s = Math.floor(key / MINUTES);
+      if (n.k === "word") out.add(s);
+      else { let l = negs.get(s); if (!l) negs.set(s, (l = [])); l.push(key % MINUTES); }
+    }
+  }
+  const inTime = (s: number) => {
+    const start = ix.streams[s]![4];
+    return start === undefined || ((q.from === null || start >= q.from) && (q.to === null || start < q.to));
+  };
+  r.moments = moments(keys.filter((k) => { const s = Math.floor(k / MINUTES); return !out.has(s) && inTime(s); }), ix.streams);
+  for (const [s, l] of negs) r.negMinutes.set(ix.streams[s]![0], l);
+  if (r.moments.some((m) => r.negMinutes.has(m.id))) r.check = true;
+  return r;
+}
+
+/** A recording's moments, checked against its transcript: where the query really matches (phrases,
+ * NEAR), and none if it says something excluded. Fetches only the hours the index pointed at. */
+export async function verify(r: SaidResult, id: string): Promise<Moment[]> {
+  const hs = new Set<number>();
+  const around = (minute: number, minutes: number) => {
+    for (let h = Math.floor(Math.max(0, minute - 3) / 60); h <= Math.floor((minute + minutes + 3) / 60); h++) hs.add(h);
+  };
+  for (const m of r.moments) if (m.id === id) around(m.minute, m.minutes);
+  for (const m of r.negMinutes.get(id) ?? []) around(m, 1);
+  const lines = (await Promise.all([...hs].sort((a, b) => a - b).map((h) => hour(id, h)))).flat();
+  return matchLines(lines, r.q).map((i) => ({ id, minute: Math.floor(lines[i]!.t / 60), minutes: 1, t: lines[i]!.t }));
+}
+
+/** How many transcript hours verify() would fetch for a recording, to pace checking. */
+export function hoursFor(r: SaidResult, id: string): number {
+  const hs = new Set<number>();
+  for (const m of r.moments) if (m.id === id) hs.add(Math.floor(m.minute / 60));
+  return hs.size;
 }
 
 /** Whether a stream has a transcript, and its hours. */
@@ -133,22 +238,22 @@ export function parseLines(text: string): Line[] {
   return out;
 }
 
-/** How many of the words a line has. */
-export function score(text: string, words: string[]): number {
-  const have = new Set(tokens(text));
-  return words.filter((w) => have.has(w)).length;
+/** How many of the words (and word beginnings) a line has. */
+export function score(text: string, words: string[], prefixes: string[] = []): number {
+  const have = tokens(text);
+  return words.filter((w) => have.includes(w)).length + prefixes.filter((p) => have.some((w) => w.startsWith(p))).length;
 }
 
 /** The line of a moment that has the most of the words, with the lines either side of it. */
-export async function quote(m: Moment, words: string[]): Promise<{ line: Line; before: Line | null; after: Line | null } | null> {
+export async function quote(m: Moment, words: string[], prefixes: string[] = []): Promise<{ line: Line; before: Line | null; after: Line | null } | null> {
   const a = m.minute * 60, e = (m.minute + m.minutes) * 60;
   const h0 = Math.floor(Math.max(0, a - 60) / 3600), h1 = Math.floor((e + 60) / 3600);
   const lines: Line[] = [];
   for (let h = h0; h <= h1; h++) lines.push(...await hour(m.id, h));
-  let best = -1, bestScore = 0;
-  lines.forEach((l, i) => {
+  let best = m.t === undefined ? -1 : lines.findIndex((l) => l.t === m.t), bestScore = 0;
+  if (best < 0) lines.forEach((l, i) => {
     if (l.t < a - 60 || l.t >= e + 60) return;
-    const n = score(l.text, words);
+    const n = score(l.text, words, prefixes);
     const s = n * 2 + (l.t >= a && l.t < e ? 1 : 0); // inside the moment wins a tie
     if (n && s > bestScore) { bestScore = s; best = i; }
   });
@@ -163,33 +268,23 @@ export function clip(text: string, n: number, end: boolean): string {
   const t = text.slice(0, n); return t.slice(0, t.lastIndexOf(" ")) + "…";
 }
 
-/** Lines (sorted by time) that have all the words within `within` seconds of them, and one of the
- * words themselves; a match less than `within` after the last one is the same moment. */
-export function findLines(lines: Line[], words: string[], within = 60, prefix?: string): number[] {
-  const toks = lines.map((l) => tokens(l.text));
-  const has = (ts: string[], w: string) => ts.includes(w) || (w === prefix && ts.some((x) => x.startsWith(w)));
-  const out: number[] = [];
-  let lo = 0, hi = 0;
-  for (let i = 0; i < lines.length; i++) {
-    if (!words.some((w) => has(toks[i]!, w))) continue;
-    const t = lines[i]!.t;
-    if (out.length && t - lines[out[out.length - 1]!]!.t < within) continue;
-    while (lines[lo]!.t < t - within) lo++;
-    if (hi < i) hi = i;
-    while (hi + 1 < lines.length && lines[hi + 1]!.t <= t + within) hi++;
-    const near = toks.slice(lo, hi + 1).flat();
-    if (words.every((w) => has(near, w))) out.push(i);
-  }
-  return out;
+const WORD = /[\p{L}\p{N}'’]+/gu;
+const wanted = (m: string, words: Set<string>, prefixes: string[]) => tokens(m).some((w) => words.has(w) || prefixes.some((p) => w.startsWith(p)));
+
+/** Where the first of the words searched for is in a text, or -1. */
+export function firstMarked(text: string, words: string[], prefixes: string[] = []): number {
+  const want = new Set(words);
+  for (const m of text.matchAll(WORD)) if (wanted(m[0], want, prefixes)) return m.index!;
+  return -1;
 }
 
 /** Text as nodes with the searched-for words in <mark>. */
-export function marked(text: string, words: string[]): DocumentFragment {
+export function marked(text: string, words: string[], prefixes: string[] = []): DocumentFragment {
   const f = document.createDocumentFragment();
   const want = new Set(words);
   let last = 0;
-  for (const m of text.matchAll(/[\p{L}\p{N}'’]+/gu)) {
-    if (!tokens(m[0]).some((w) => want.has(w))) continue;
+  for (const m of text.matchAll(WORD)) {
+    if (!wanted(m[0], want, prefixes)) continue;
     if (m.index! > last) f.append(text.slice(last, m.index));
     const k = document.createElement("mark");
     k.textContent = m[0];

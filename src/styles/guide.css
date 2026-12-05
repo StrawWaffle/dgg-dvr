@@ -35,6 +35,10 @@
   height: 24px; padding: 0 8px; background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 3px;
   font: 12px var(--mono); cursor: pointer;
 }
+/* The syntax (lib/query.ts), as Filmot's: what to type, then what it does. */
+#search-help .syntax { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; }
+#search-help .syntax dt { color: var(--vfd); font: 12px var(--mono); white-space: nowrap; }
+#search-help .syntax dd { margin: 0; }
 #search-help .try button:hover, #search-help .try button:focus-visible { border-color: var(--vfd); outline: none; }
 /* The two kinds of match, each under its heading. */
 .results-head { display: flex; align-items: baseline; gap: 12px; }
@@ -220,6 +224,7 @@
 .said-in button[aria-pressed="true"] { color: var(--text); border-color: var(--vfd-dim); }
 .said-in button:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
 .said-in button:disabled { opacity: .45; cursor: default; }
+.said-in .said-sort { margin: 0 0 0 auto; } /* NEWEST · OLDEST · MOST TIMES, at the end of the row */
 /* A Kick recording has no thumbnail here: its channel's name stands in. */
 .said-pic {
   display: flex; align-items: center; justify-content: center; width: 96px; height: 54px; overflow: hidden; background: #0c1110;
@@ -289,6 +294,10 @@
     #ticks { width: calc(100% * var(--zoom)); }
     #ticks span:nth-child(even) { display: inline; }
   }
+  /* The count on a line of its own, kept for it: it grows while a phrase is checked, and a heading
+     that wrapped around it would push what's below. */
+  .said > .month.shelf { flex-wrap: wrap; }
+  .said .said-note { flex-basis: 100%; margin: 4px 0 0; min-height: 15px; }
   .said-head { grid-template-columns: 64px 1fr auto; }
   .said-head img, .said-head .said-pic { width: 64px; height: 36px; grid-row: span 2; font-size: 12px; }
   .said-head .d { grid-column: 2; }

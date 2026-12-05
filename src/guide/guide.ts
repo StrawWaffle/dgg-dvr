@@ -12,6 +12,7 @@ import { KINDS, chapterBody, kindOf } from "../lib/kinds";
 import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/time";
 import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
+import { parse, textMatcher } from "../lib/query";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -102,12 +103,22 @@ function segments(v: VodRecord): Seg[] {
   return segs;
 }
 
+// The search box's query as a test for chapter names and titles (query.ts: "phrases", a | b, -word,
+// word*, from:/to: dates), made again only when the query changes.
+let matcherFor = "", matcher: (low: string) => boolean = () => true, dates: { from: number | null; to: number | null } = { from: null, to: null };
+function qm(low: string): boolean {
+  if (matcherFor !== state.query) { matcherFor = state.query; matcher = textMatcher(state.query); dates = parse(state.query); }
+  return matcher(low);
+}
+const inDates = (start: number) => (dates.from === null || start >= dates.from) && (dates.to === null || start < dates.to);
+
 function matches(s: Seg, v: VodRecord): boolean {
   if (state.kind !== null && s.kind !== state.kind) return false;
   if (state.query) {
     let low = lowTitle.get(v);
     if (low === undefined) { low = v.title.toLowerCase(); lowTitle.set(v, low); }
-    if (!(s.low ?? s.text.toLowerCase()).includes(state.query) && !low.includes(state.query)) return false;
+    if (!qm(s.low ?? s.text.toLowerCase()) && !qm(low)) return false;
+    if (!inDates(v.start)) return false;
   }
   return true;
 }
@@ -222,7 +233,7 @@ function kickOnly(): Rec[] {
 
 // While searching, an embed matches on its channel or its Kick title (not while a kind is picked).
 const embMatches = (b: EmbedBlock) => state.kind === null && !!state.query
-  && (b.low ??= `${b.text} ${b.rec ? b.rec.title : ""}`.toLowerCase()).includes(state.query);
+  && qm(b.low ??= `${b.text} ${b.rec ? b.rec.title : ""}`.toLowerCase());
 
 // ---------- drawing ----------
 const PLATFORM: Record<string, string> = { kick: "K", youtube: "YT", twitch: "TTV", rumble: "R", angelthump: "AT", facebook: "FB", vimeo: "V" };
@@ -575,7 +586,7 @@ function chatWatchedRow() {
 // Boring mode for one of CHANNELS: its Kick recordings, newest first, each with destiny.gg chat.
 function renderChannel(ch: string): number {
   const now = Date.now() / 1000;
-  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now && (!state.query || r[5].toLowerCase().includes(state.query)))
+  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now && (!state.query || qm(r[5].toLowerCase())))
     .sort((a, b) => b[1] - a[1])
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
   const urls = recs.map((rec) => kickUrl(rec, ch, rec.start));
@@ -697,7 +708,7 @@ function markYear() {
 let saidDraws = 0;
 let typed = false; // the search box has been typed in since the page opened
 let countText = ""; // the chapter and title part of the count while searching; showSaid puts what was said before it
-let saidBox: HTMLElement | null = null, saidQ = "", saidStreams: number | null = null; // the panel shown, its search, its count
+let saidBox: HTMLElement | null = null, saidQ = "", saidStreams: number | null = null, saidMore = false, saidReady = true; // the panel shown, its search, its count
 function showSaid() {
   const n = ++saidDraws, q = state.query;
   const usable = q.replace(/[^\p{L}\p{N}]/gu, "").length >= 2 && !(state.view === "list" && state.channel);
@@ -706,20 +717,26 @@ function showSaid() {
   if (!usable) return;
   // The same search drawn again (the full list arriving, another view): the panel stays as it is, at
   // the top, rather than being searched and drawn anew.
-  if (saidBox) { if (guide.firstElementChild !== saidBox) guide.prepend(saidBox); saidCount(); return; }
+  if (saidBox) {
+    if (guide.firstElementChild !== saidBox) guide.prepend(saidBox);
+    if (!saidReady && !typed) guide.classList.add("said-pending"); // still being drawn (a phrase is checked first)
+    saidCount(); return;
+  }
   const byId = new Map(state.vods.map((v) => [v.id, v]));
   // Opened from a link with a search: the chapter and title matches wait out of sight until what was
   // said is drawn above them, so they don't jump down when it arrives (a layout shift); at most a few
-  // seconds. Not while typing: the page moves then anyway, and hiding them would flicker.
+  // seconds (a phrase is checked in the transcripts first, so a few more). Not while typing: the page
+  // moves then anyway, and hiding them would flicker.
   if (!typed) guide.classList.add("said-pending");
-  const ready = () => { if (saidQ === q) guide.classList.remove("said-pending"); };
-  setTimeout(ready, 4000);
+  saidReady = false;
+  const ready = () => { if (saidQ === q) { saidReady = true; guide.classList.remove("said-pending"); } };
+  setTimeout(ready, 8000);
   saidQ = q;
   void import("./said-panel").then(({ saidPanel }) => {
     if (n !== saidDraws || !active || saidBox) return; // searched again since, or the player took over
     const box = saidPanel({
       query: q, vods: byId, folded: !!state.collapsed.said, total: state.vods.length,
-      onCount: (streams) => { if (saidBox === box) { saidStreams = streams; saidCount(); } },
+      onCount: (streams, more) => { if (saidBox === box) { saidStreams = streams; saidMore = more; saidCount(); } },
       onReady: ready,
       when: (start) => { const p = zoneParts(start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(start)}`; },
       onFold: (f) => { state.collapsed.said = f; savePrefs(); },
@@ -731,7 +748,7 @@ function showSaid() {
 }
 /** The count beside the box while searching: streams that said it, then the chapter and title matches. */
 function saidCount() {
-  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")} RECORDINGS · ${countText}`;
+  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")}${saidMore ? "+" : ""} RECORDINGS · ${countText}`;
 }
 
 function render() {
@@ -745,7 +762,7 @@ function render() {
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.ch === state.channel));
   if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS${state.query ? " MATCH" : ""}`;
-  else if (state.query) $("count").textContent = (countText = `${shown} BY CHAPTER OR TITLE${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""}`);
+  else if (state.query) { $("count").textContent = (countText = `${shown} BY CHAPTER OR TITLE${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""}`); saidCount(); }
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;

@@ -4,7 +4,7 @@
 // YouTube uploads, and Kick's own copies while Kick keeps them), anythingelse's Kick recordings and
 // what chat embedded (other Kick channels, YouTube videos); buttons pick which. Loaded only once
 // someone searches (guide.ts imports it then), so the overview's first draw doesn't carry it.
-import { clip, loadIndex, marked, quote, search, type Cat, type Moment, type TapeInfo } from "../lib/said";
+import { clip, firstMarked, hoursFor, loadIndex, marked, quote, search, verify, type Cat, type Moment, type SaidResult, type TapeInfo } from "../lib/said";
 import { fmt } from "../lib/time";
 import { kickWatchUrl, watchUrl } from "../lib/links";
 import { store, stored } from "../ui/dom";
@@ -20,7 +20,7 @@ export interface PanelOptions {
   folded: boolean;
   onFold: (folded: boolean) => void;
   total: number; // streams on the site, for how many have transcripts
-  onCount: (streams: number) => void; // how many recordings said it, for the count beside the box
+  onCount: (streams: number, more: boolean) => void; // how many recordings said it (more: some not checked yet), for the count beside the box
   onReady: () => void; // its first entries are drawn (or it has said why there are none)
 }
 
@@ -31,6 +31,13 @@ const SOURCES: [key: string, label: string, cats: Cat[]][] = [
   ["ae", "ANYTHINGELSE", ["ae"]],
   ["em", "OTHER EMBEDS", ["ek", "ey"]],
 ];
+
+/** The orders results can come in, remembered in this browser. */
+const SORTS: [key: Sort, label: string][] = [["new", "NEWEST"], ["old", "OLDEST"], ["most", "MOST TIMES"]];
+type Sort = "new" | "old" | "most";
+// A phrase or NEAR is checked against each recording's transcript (said.ts verify), a few at a time
+// in the order shown; this many transcript hours are checked before it waits for MORE RECORDINGS.
+const BUDGET = 48, AT_ONCE = 4;
 
 /** A recording a result is in, however it plays. */
 interface Tape {
@@ -90,49 +97,90 @@ export function saidPanel(o: PanelOptions): HTMLElement {
   note.textContent = "SEARCHING…";
   show();
 
+  let ready = false;
+  const done = () => { if (!ready) { ready = true; o.onReady(); } };
   void Promise.all([search(o.query), loadIndex()]).then(([r, ix]) => {
-    if (r.unknown.length) { note.textContent = `NEVER SAID: ${r.unknown.join(", ").toUpperCase()}`; o.onCount(0); o.onReady(); return; }
-    if (!r.words.length) { note.textContent = r.common.length ? "TOO COMMON: ADD A RARER WORD" : ""; o.onReady(); return; }
+    const warn = [...r.q.errors, ...r.tooMany.map((p) => `too many words start with ${p}`)].map((x) => x.toUpperCase());
+    const left = r.common.length ? ` · LEFT OUT: ${r.common.join(" ").toUpperCase()}` : "";
+    const tail = `${left}${warn.length ? ` · ${warn.join(" · ")}` : ""}`;
+    if (!r.moments.length) {
+      note.textContent = !r.q.pos ? (warn[0] ?? (r.q.neg.length ? "SAY WHAT TO FIND, NOT ONLY WHAT TO LEAVE OUT" : ""))
+        : r.unknown.length ? `NEVER SAID: ${r.unknown.join(", ").toUpperCase()}${tail}`
+        : r.everywhere ? `TOO COMMON: ADD A RARER WORD${tail}`
+        : `NOT SAID TOGETHER${tail}`;
+      o.onCount(0, false); done(); return;
+    }
     const catOf = new Map(ix.streams.map((s) => [s[0], s[3] ?? "dy"] as const));
-    const byTape = new Map<string, { tape: Tape; ms: Moment[] }>();
+    type Entry = { tape: Tape; ms: Moment[]; n: number; ok: boolean | null }; // n: moments the index found (MOST TIMES)
+    const byTape = new Map<string, Entry>();
     for (const m of r.moments) {
       let e = byTape.get(m.id);
       if (!e) {
         const tape = tapeOf(m.id, catOf.get(m.id) ?? "dy", ix.tapes?.[m.id], o.vods.get(m.id), o.query);
         if (!tape) continue;
-        byTape.set(m.id, (e = { tape, ms: [] }));
+        byTape.set(m.id, (e = { tape, ms: [], n: 0, ok: r.check ? null : true }));
       }
-      e.ms.push(m);
+      e.ms.push(m); e.n++;
     }
     const all = [...byTape.values()];
-    // The buttons: which sources to show, remembered in this browser; each counts its recordings.
+    // The buttons: which sources to show and in what order, remembered in this browser.
     const on = new Set(stored<string[]>("dvr:said-in", SOURCES.map((s) => s[0])));
-    const shown = () => all.filter((e) => SOURCES.some(([k, , cats]) => on.has(k) && cats.includes(e.tape.cat)));
-    let streams = shown();
-    const draw = () => {
-      streams = shown();
-      total = streams.length;
-      o.onCount(total);
-      const n = streams.reduce((s, e) => s + e.ms.length, 0);
+    let sort = stored<Sort>("dvr:said-sort", "new");
+    if (!SORTS.some(([k]) => k === sort)) sort = "new";
+    const order = () => all.filter((e) => e.ok !== false && SOURCES.some(([k, , cats]) => on.has(k) && cats.includes(e.tape.cat)))
+      .sort(sort === "old" ? (a, b) => a.tape.start - b.tape.start : sort === "most" ? (a, b) => b.n - a.n || b.tape.start - a.tape.start : (a, b) => b.tape.start - a.tape.start);
+    let want = FIRST_STREAMS, spent = 0, gen = 0, running = false;
+    const counts: HTMLSpanElement[] = [];
+    // Draws the entries the viewer asked for, in order: never past one that isn't checked yet.
+    const fill = () => {
+      let i = 0;
+      for (const e of order()) {
+        if (e.ok === null || list.children.length >= want) break;
+        if (++i > list.children.length) list.append(entry(e.tape, e.ms, r, o, list.children.length < FIRST_STREAMS));
+      }
+      const seq = order(), ok = seq.filter((e) => e.ok), todo = seq.filter((e) => e.ok === null).length;
+      total = ok.length;
+      const n = ok.reduce((s, e) => s + e.ms.length, 0);
       const times = n === 1 ? "ONCE" : `${n.toLocaleString("en")} TIMES`, recs = total === 1 ? "1 RECORDING" : `${total.toLocaleString("en")} RECORDINGS`;
-      note.textContent = n ? `${times} IN ${recs}${r.common.length ? ` · LEFT OUT: ${r.common.join(" ").toUpperCase()}` : ""}`
-        : all.length ? "NONE IN WHAT'S PICKED" : "NOT SAID TOGETHER";
-      list.textContent = "";
-      add(FIRST_STREAMS);
-    };
-    const add = (count: number) => {
-      const first = !list.children.length;
-      for (const e of streams.slice(list.children.length, list.children.length + count)) list.append(entry(e.tape, e.ms, r.words, o, first));
-      more.textContent = `MORE RECORDINGS (${total - list.children.length})`;
+      note.textContent = n ? `${times} IN ${recs}${todo ? ` · ${todo.toLocaleString("en")} MORE TO CHECK` : ""}${tail}`
+        : todo ? `CHECKING ${todo.toLocaleString("en")} RECORDINGS…${tail}`
+        : all.some((e) => e.ok !== false) ? "NONE IN WHAT'S PICKED" : `NOT SAID ${r.check ? "THAT WAY" : "TOGETHER"}${tail}`;
+      o.onCount(total, todo > 0);
+      SOURCES.forEach(([, , cats], k) => {
+        const es = all.filter((e) => cats.includes(e.tape.cat)), yes = es.filter((e) => e.ok).length, maybe = es.some((e) => e.ok === null);
+        counts[k]!.textContent = maybe ? `${yes}+` : String(yes);
+        (counts[k]!.parentElement as HTMLButtonElement).disabled = !yes && !maybe && !on.has(SOURCES[k]![0]);
+      });
+      more.textContent = `MORE RECORDINGS (${(total - list.children.length).toLocaleString("en")}${todo ? "+" : ""})`;
+      total = todo ? Infinity : total; // show(): MORE stays while some aren't checked
       show();
+      if (list.children.length >= Math.min(want, FIRST_STREAMS) || !todo || !r.check) done();
     };
-    for (const [key, label, cats] of SOURCES) {
-      const count = all.filter((e) => cats.includes(e.tape.cat)).length;
+    // Checks recordings in the order shown, until those asked for are drawn, then a little further.
+    const check = async () => {
+      if (running) return;
+      running = true;
+      const g = gen;
+      while (g === gen) {
+        const todo = order().filter((e) => e.ok === null);
+        if (!todo.length || (list.children.length >= want && spent >= BUDGET)) break;
+        const batch = todo.slice(0, AT_ONCE);
+        spent += batch.reduce((s, e) => s + hoursFor(r, e.tape.id), 0);
+        const found = await Promise.all(batch.map((e) => verify(r, e.tape.id).catch(() => null)));
+        batch.forEach((e, i) => { const f = found[i]; if (f === null) return; e.ok = f!.length > 0; if (e.ok) e.ms = f!; });
+        if (found.every((f) => f === null)) break; // transcripts aren't loading: stop, MORE tries again
+        fill();
+      }
+      running = false;
+      if (g === gen) { fill(); done(); } else void check();
+    };
+    const draw = () => { gen++; list.textContent = ""; want = FIRST_STREAMS; fill(); if (r.check) void check(); };
+    const group = (label: string) => { const g = document.createElement("div"); g.className = "said-in"; g.setAttribute("role", "group"); g.setAttribute("aria-label", label); return g; };
+    for (const [key, label] of SOURCES) {
       const b = document.createElement("button");
       b.type = "button"; b.setAttribute("aria-pressed", String(on.has(key)));
       b.append(label + " ");
-      const c = document.createElement("span"); c.className = "c"; c.textContent = String(count); b.append(c);
-      b.disabled = !count && !on.has(key);
+      const c = document.createElement("span"); c.className = "c"; b.append(c); counts.push(c);
       b.onclick = () => {
         if (on.has(key)) on.delete(key); else on.add(key);
         b.setAttribute("aria-pressed", String(on.has(key)));
@@ -141,10 +189,22 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       };
       picker.append(b);
     }
-    more.onclick = () => add(MORE_STREAMS);
+    const sorts = group("Order");
+    sorts.classList.add("said-sort");
+    for (const [key, label] of SORTS) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.dataset.sort = key; b.setAttribute("aria-pressed", String(sort === key));
+      b.onclick = () => {
+        sort = key; store("dvr:said-sort", key);
+        for (const x of sorts.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.sort === key));
+        draw();
+      };
+      sorts.append(b);
+    }
+    picker.append(sorts);
+    more.onclick = () => { want = list.children.length + MORE_STREAMS; spent = 0; fill(); if (r.check) void check(); };
     draw();
-    o.onReady();
-  }, () => { note.textContent = "TRANSCRIPTS DIDN'T LOAD"; o.onReady(); });
+  }, () => { note.textContent = "TRANSCRIPTS DIDN'T LOAD"; done(); });
   return box;
 }
 
@@ -157,7 +217,7 @@ const fillers = new WeakMap<Element, () => void>();
 
 const SOURCE_TAG: Record<Cat, string> = { dy: "YOUTUBE", dk: "KICK", ae: "KICK", ek: "KICK", ey: "YOUTUBE" };
 
-function entry(tape: Tape, ms: Moment[], words: string[], o: PanelOptions, now: boolean): HTMLLIElement {
+function entry(tape: Tape, ms: Moment[], r: SaidResult, o: PanelOptions, now: boolean): HTMLLIElement {
   const li = document.createElement("li");
   const a = document.createElement(tape.href ? "a" : "div");
   a.className = "said-head";
@@ -176,7 +236,7 @@ function entry(tape: Tape, ms: Moment[], words: string[], o: PanelOptions, now: 
   const more = document.createElement("button");
   more.type = "button"; more.className = "said-more";
   const add = (count: number) => {
-    for (const m of ms.slice(shown, shown + count)) lines.append(line(tape, m, words));
+    for (const m of ms.slice(shown, shown + count)) lines.append(line(tape, m, r));
     shown = Math.min(ms.length, shown + count);
     more.textContent = `${ms.length - shown} MORE IN THIS ONE`;
     if (shown >= ms.length) more.remove(); else if (!more.isConnected) li.append(more);
@@ -187,25 +247,28 @@ function entry(tape: Tape, ms: Moment[], words: string[], o: PanelOptions, now: 
   return li;
 }
 
-function line(tape: Tape, m: Moment, words: string[]): HTMLLIElement {
+function line(tape: Tape, m: Moment, r: SaidResult): HTMLLIElement {
   const li = document.createElement("li");
   const a = document.createElement(tape.href ? "a" : "div");
   a.className = "said-row";
   const t = document.createElement("span"), x = document.createElement("span");
   t.className = "t"; x.className = "x";
   t.textContent = fmt(m.minute * 60); x.textContent = "…";
-  if (tape.href) (a as HTMLAnchorElement).href = tape.href(m.minute * 60);
+  if (tape.href) (a as HTMLAnchorElement).href = tape.href(m.t ?? m.minute * 60);
   a.append(t, x);
   li.append(a);
-  void quote(m, words).then((q) => {
+  void quote(m, r.words, r.prefixes).then((q) => {
     if (!q) { x.textContent = ""; return; }
     t.textContent = fmt(q.line.t);
     if (tape.href) (a as HTMLAnchorElement).href = tape.href(q.line.t);
     x.textContent = "";
-    if (q.before) x.append(clip(q.before.text, 70, true) + " ");
+    // The words found come early, so two lines on a phone show them: a line that says them late
+    // starts a few words before them, without the line before it.
+    const text = q.line.text, at = firstMarked(text, r.words, r.prefixes), cut = at > 60 ? text.lastIndexOf(" ", at - 40) : -1;
+    if (cut < 0 && q.before) x.append(clip(q.before.text, 70, true) + " ");
     const mid = document.createElement("span");
     mid.className = "said-line";
-    mid.append(marked(q.line.text, words));
+    mid.append(marked(cut < 0 ? text : "…" + text.slice(cut + 1), r.words, r.prefixes));
     x.append(mid);
     if (q.after) x.append(" " + clip(q.after.text, 70, false));
   }, () => { x.textContent = ""; });

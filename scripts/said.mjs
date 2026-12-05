@@ -1,7 +1,7 @@
 // Transcript search ("SAID"), made at build time (astro.config.mjs) from data/transcripts/<id>.txt
 // (scripts/transcripts.py) and served the same way by `astro dev`. Every file is small, so a search
 // fetches only the few it needs (src/lib/said.ts reads them):
-//   data/said/index.json      { v, streams: [[id, hours, hash, cat]] newest first, shards: [first word of each], stop: [words],
+//   data/said/index.json      { v, streams: [[id, hours, hash, cat, start]] newest first, shards: [first word of each], stop: [words],
 //                             tapes: { id: {ch, title, start, end, src?, exp?} } for those not in vods.json }
 //                             cat: "dy" Destiny on YouTube (vods.json), "dk" Destiny on Kick, "ae" anythingelse,
 //                             "ek" another Kick channel chat embedded, "ey" a YouTube video chat embedded
@@ -60,7 +60,7 @@ export function saidFiles(vods, transcripts, tapes = {}) {
     const n = Math.floor(last / 3600) + 1;
     const h = hash(text);
     for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
-    meta.push([v.id, n, h, v.cat]);
+    meta.push([v.id, n, h, v.cat, v.start]);
   });
   const stop = [], shards = [];
   let shard = [], size = 0;

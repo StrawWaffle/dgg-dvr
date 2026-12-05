@@ -106,7 +106,14 @@ The pages are Astro 7 and TypeScript, no UI framework:
   matches (`src/guide/said-panel.ts`, loaded only when searching); a line opens
   the player with `&said=<words>`, whose search tab has a CHAT / SAID switch and
   marks the hits in amber on the activity strip. Results carry where they're from (Destiny on
-  YouTube or on Kick, anythingelse, other embeds) and buttons pick which to show. Times are the YouTube upload's;
+  YouTube or on Kick, anythingelse, other embeds) and buttons pick which to show, newest, oldest
+  or most times first. The box takes Filmot's syntax (`src/lib/query.ts`, listed in the help card):
+  `"exact phrase"`, `"the * war"`, `a | b`, `( )`, `-word` or `-"phrase"` (leaves out recordings
+  that say it), `carpet*`, `a NEAR/10 b`, `a NOTNEAR/50 b`, `"a b"~3`, `from:2025 to:2025-06`.
+  Words alone are answered from the index; a phrase or NEAR finds candidate minutes in the index,
+  then checks each recording's transcript hours a few at a time in the order shown (about 48 hours
+  of transcript before it waits for MORE RECORDINGS, so counts read "23+"). Chapters, titles and the
+  player's search use the same syntax. Times are the YouTube upload's;
   a Kick copy with cuts (`fixes`) may be off by the cut.
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture

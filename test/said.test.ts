@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MINUTES, clip, findLines, moments, near, parseLines, postings, shardOf, tokens, type SaidIndex } from "../src/lib/said";
+import { MINUTES, clip, matchLines, moments, near, parseLines, postings, search, shardOf, tokens, verify, type SaidIndex } from "../src/lib/said";
+import { parse, textMatcher } from "../src/lib/query";
+import { vi } from "vitest";
 import { MINUTES as BUILD_MINUTES, saidFiles, tokens as buildTokens } from "../scripts/said.mjs";
 
 const vods = [
@@ -63,11 +65,12 @@ describe("transcript search", () => {
     expect(shardOf(shards, "zz")).toBe(3);
   });
 
-  it("finds lines in a stream the way the index does, a minute apart at most", () => {
+  it("finds lines in a stream the way the index does, two minutes apart at most", () => {
     const lines = parseLines("0\tUkraine first\n30\tthen nuance\n200\tnuance alone\n400\tukrainian things nuance");
-    expect(findLines(lines, ["ukraine", "nuance"])).toEqual([0]);
-    expect(findLines(lines, ["nuance"])).toEqual([1, 2, 3]);
-    expect(findLines(lines, ["ukrain", "nuance"], 60, "ukrain")).toEqual([0, 3]);
+    expect(matchLines(lines, parse("ukraine nuance"), 60)).toEqual([0]);
+    expect(matchLines(lines, parse("nuance"), 60)).toEqual([1, 2, 3]);
+    expect(matchLines(lines, parse("nuance ukrain", true), 60)).toEqual([0, 3]); // the last word half typed: a prefix
+    expect(matchLines(lines, parse("nuance ukrain "), 60)).toEqual([]); // a space after it: a whole word
   });
 
   it("cuts context at a word", () => {
@@ -87,5 +90,90 @@ describe("transcript search", () => {
     expect(ix.tapes!["kick-abc"]).toEqual({ ch: "destiny", title: "Kick copy", start: 2500, end: 2600, src: tapes["kick-abc"].src, exp: 9e9 });
     expect(ix.tapes!["kick-nope"]).toBeUndefined(); // no transcript, not indexed
     expect(postings(files.get(`data/said/i/${shardOf(ix.shards, "ukraine")}.txt`)!, "ukraine")[0]).toBe(0); // the Kick copy is stream 0
+  });
+});
+
+describe("search syntax, as Filmot's", () => {
+  const lines = parseLines([
+    "0\tthe flat earth is a theory",
+    "10\tyou know observed beta decay happens",
+    "20\tvaccine trials show efficacy",
+    "30\tthe earth is flat they said",
+    "600\tblack holes have an event horizon",
+    "1200\tradiation from the microwave",
+    "1250\tthen some other words came along here",
+    "1300\tradiation alone here",
+  ].join("\n"));
+  const at = (q: string) => matchLines(lines, parse(q), 60).map((i) => lines[i]!.t);
+
+  it("parses phrases, groups, operators and dates", () => {
+    const q = parse('"flat earth" (round | globe) -debate carpet* NEAR/5 rug from:2025-06 to:2025');
+    expect(q.pos).toEqual({ k: "and", xs: [
+      { k: "phrase", ws: ["flat", "earth"], slop: 0 },
+      { k: "or", xs: [{ k: "word", w: "round", prefix: false }, { k: "word", w: "globe", prefix: false }] },
+      { k: "near", a: { k: "word", w: "carpet", prefix: true }, b: { k: "word", w: "rug", prefix: false }, n: 5, not: false },
+    ] });
+    expect(q.neg).toEqual([{ k: "word", w: "debate", prefix: false }]);
+    expect([q.from, q.to]).toEqual([Date.UTC(2025, 5, 1) / 1000, Date.UTC(2026, 0, 1) / 1000]);
+    expect(q.plain).toBe(false);
+    expect(parse("flat earth").plain).toBe(true);
+    expect(parse("from:soon").errors.length).toBe(1);
+    expect(parse('"observed * decay"').pos).toEqual({ k: "phrase", ws: ["observed", null, "decay"], slop: 0 });
+    expect(parse("9/11 truth").pos).toEqual({ k: "and", xs: [{ k: "phrase", ws: ["9", "11"], slop: 0 }, { k: "word", w: "truth", prefix: false }] });
+  });
+
+  it("matches an exact phrase only in its order", () => {
+    expect(at('"flat earth"')).toEqual([0]);
+    expect(at("flat earth")).toEqual([0]); // the words near each other: both lines are one moment
+    expect(at('"earth is flat"')).toEqual([30]);
+    expect(at('"earth flat"')).toEqual([]);
+    expect(at('"the flat earth is"')).toEqual([0]); // common words count inside a phrase
+  });
+
+  it("matches across lines, wildcards and slop", () => {
+    expect(at('"theory you know"')).toEqual([0]); // a phrase can run from one line into the next
+    expect(at('"observed * decay"')).toEqual([10]);
+    expect(at('"observed decay"')).toEqual([]);
+    expect(at('"efficacy vaccine"~3')).toEqual([20]);
+    expect(at('"efficacy vaccine"~1')).toEqual([]);
+  });
+
+  it("does OR, NEAR, NOTNEAR, prefixes and exclusions", () => {
+    expect(at("holes | microwave")).toEqual([600, 1200]);
+    expect(at('"black holes" NEAR/3 horizon')).toEqual([600]);
+    expect(at('"black holes" NEAR/1 horizon')).toEqual([]);
+    expect(at("radiation NOTNEAR/3 microwave")).toEqual([1300]);
+    expect(at("horiz*")).toEqual([600]);
+    expect(at("earth -microwave")).toEqual([]); // the recording says it somewhere
+    expect(at("earth -debate")).toEqual([0]);
+  });
+
+  it("tests chapters and titles the same way, and plainly when there's no syntax", () => {
+    expect(textmatch("flat ear", "the flat earth debate")).toBe(true); // half typed still matches
+    expect(textmatch('"earth flat"', "the flat earth debate")).toBe(false);
+    expect(textmatch("debate -flat", "the flat earth debate")).toBe(false);
+    expect(textmatch("round | flat", "the flat earth debate")).toBe(true);
+  });
+  const textmatch = (q: string, t: string) => textMatcher(q)(t);
+
+  it("finds phrases over the index, then checks them in the text", async () => {
+    const vods = [{ id: "a", start: Date.UTC(2025, 0, 2) / 1000 }, { id: "b", start: Date.UTC(2024, 0, 2) / 1000 }];
+    const files: Map<string, string> = saidFiles(vods, new Map([
+      ["a", "0\tthe earth is flat\n100\tflat earth again"],
+      ["b", "0\tflat earth here\n50\tmicrowave"],
+    ]));
+    vi.stubGlobal("fetch", async (url: string) => {
+      const f = files.get(url.replace(/\?.*/, ""));
+      return { ok: !!f, status: f ? 200 : 404, text: async () => f, json: async () => JSON.parse(f!) };
+    });
+    const r = await search('"flat earth"');
+    expect(r.check).toBe(true);
+    expect(r.moments.map((m) => [m.id, m.minute])).toEqual([["a", 0], ["b", 0]]); // the index: both words in minutes 0 and 1 of "a", one moment
+    expect((await verify(r, "a")).map((m) => m.t)).toEqual([100]);
+    const dated = await search('"flat earth" to:2024');
+    expect(dated.moments.map((m) => m.id)).toEqual(["b"]);
+    const out = await search("earth -microwave");
+    expect(out.moments.map((m) => m.id)).toEqual(["a"]);
+    vi.unstubAllGlobals();
   });
 });

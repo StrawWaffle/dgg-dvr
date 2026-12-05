@@ -56,6 +56,16 @@ import { icon } from "../ui/display";
     <div id="search-help" hidden>
       <p><b>Finds the moment something was said</b> in a stream, and streams by their chapters and titles. Words said within a minute or two of each other match.</p>
       <p class="try">Try <button type="button" data-q="flat earth">flat earth</button><button type="button" data-q="carpet cleaning">carpet cleaning</button><button type="button" data-q="ukraine nuance">ukraine nuance</button></p>
+      <dl class="syntax" aria-label="Search syntax">
+        <dt>"flat earth"</dt><dd>exact phrase</dd>
+        <dt>"the * war"</dt><dd>any one word for *</dd>
+        <dt>vegan | vegetarian</dt><dd>either</dd>
+        <dt>nuance -ukraine</dt><dd>skips recordings saying ukraine</dd>
+        <dt>carpet*</dt><dd>carpets, carpeted…</dd>
+        <dt>china NEAR/10 taiwan</dt><dd>at most 10 words apart</dd>
+        <dt>"free speech"~3</dt><dd>within 3 words, any order</dd>
+        <dt>from:2025 to:2025-06</dt><dd>streams in those dates</dd>
+      </dl>
       <p class="about">From YouTube's automatic captions (<span id="said-cover">most streams</span>), so names are often misheard.</p>
     </div>
   </div>
