@@ -11,8 +11,9 @@ recording's pieces are all in: data/transcripts/kick-<recording>.txt (scripts/tr
 format; the seconds are the recording's own, as the player plays it) and its entry in
 data/transcripts/tapes.json (channel, title, times, playlist, when Kick deletes it).
 
-Order: Destiny's recordings, then anythingelse's, then everyone else's; newest first in each. Only
-recordings that have ended. A run stops after --budget minutes (default 20) so the updater's other
+Order: the one Kick deletes soonest first, so as few as possible expire unread (reading runs about
+six times faster than the video, so the newest have time to wait); a recording that couldn't be
+read in full before Kick deletes it is skipped. Only recordings that have ended. A run stops after --budget minutes (default 20) so the updater's other
 work goes on; the next run carries on. `--list` prints what's left and how long it would take.
 A recording with no English track is noted in data/cache/kick-subs/<recording>.none and skipped.
 """
@@ -33,7 +34,8 @@ import transcripts
 KICK = ROOT / "site" / "data" / "kick-vods.json"
 CACHE = ROOT / "data" / "cache" / "kick-subs"
 PACE = float(os.environ.get("KICK_SUBS_PACE", "2"))
-FIRST = ["destiny", "anythingelse"]
+PIECE = 12.5  # seconds of video in a caption piece, about
+FIRST = ["destiny", "anythingelse"]  # listed first by --list
 CAT = {"destiny": "dk", "anythingelse": "ae"}  # everyone else: "ek"
 _last = [0.0]
 
@@ -111,9 +113,10 @@ def todo():
             continue
         if (transcripts.OUT / f"kick-{rid}.txt").exists() or (CACHE / f"{rid}.none").exists():
             continue
+        if exp and exp - now < (end - start) / PIECE * PACE * 1.2 + 600:  # couldn't be read in full in time
+            continue
         recs.append({"channel": channel, "start": start, "end": end, "exp": exp, "src": src, "title": title, "id": rid})
-    rank = lambda r: (FIRST.index(r["channel"]) if r["channel"] in FIRST else len(FIRST), -r["start"])
-    return sorted(recs, key=rank)
+    return sorted(recs, key=lambda r: r["exp"] or float("inf"))
 
 
 def one(rec, deadline):
@@ -181,7 +184,7 @@ def main():
         for ch in sorted({r["channel"] for r in left}, key=lambda c: (c not in FIRST, c)):
             rs = [r for r in left if r["channel"] == ch]
             print(f"{ch:20} {len(rs):3} recordings {sum(r['end'] - r['start'] for r in rs) / 3600:6.1f} h")
-        print(f"left: {len(left)} recordings, {hours:.0f} h of video, ~{hours * 3600 / 12.5 * PACE / 3600:.0f} h to read at {PACE:g} s a piece")
+        print(f"left: {len(left)} recordings, {hours:.0f} h of video, ~{hours * 3600 / PIECE * PACE / 3600:.0f} h to read at {PACE:g} s a piece")
         return
     print(f"{run(budget, channels)} transcripts written")
 
