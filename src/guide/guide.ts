@@ -684,12 +684,32 @@ function markYear() {
   for (const b of $("years").querySelectorAll<HTMLElement>("button[data-y]")) b.setAttribute("aria-current", String(!!ym && ym.startsWith(b.dataset.y + "-")));
 }
 
+// What was said on stream (the captions), above the chapter and title matches while searching.
+// Its code and the transcripts' files load only then (said-panel.ts).
+let saidDraws = 0;
+function showSaid() {
+  const n = ++saidDraws, q = state.query;
+  if (q.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || (state.view === "list" && state.channel)) return;
+  const byId = new Map(state.vods.map((v) => [v.id, v]));
+  void import("./said-panel").then(({ saidPanel }) => {
+    if (n !== saidDraws || !active) return; // drawn again since, or the player took over
+    const box = saidPanel({
+      query: q, vods: byId, folded: !!state.collapsed.said,
+      when: (v) => { const p = zoneParts(v.start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(v.start)}`; },
+      onFold: (f) => { state.collapsed.said = f; savePrefs(); },
+    });
+    guide.querySelector(".empty")?.remove(); // "No streams match." may not be true of what was said
+    guide.prepend(box);
+  });
+}
+
 function render() {
   const view = $("guide-view");
   view.dataset.view = state.view;
   state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; // a tooltip from before would stay stuck
   view.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
+  showSaid();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.ch === state.channel));

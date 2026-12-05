@@ -247,6 +247,13 @@ button { font: inherit; color: inherit; }
 #search-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #search-panel[hidden] { display: none; }
 #search-form { padding: 8px 10px 0; }
+#search-mode { display: flex; margin: 8px 10px 0; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; }
+#search-mode[hidden] { display: none; }
+#search-mode button { flex: 1; height: 26px; background: var(--glass); color: var(--muted); border: 0; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
+#search-mode button + button { border-left: 1px solid var(--line-strong); }
+#search-mode button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); }
+#search-mode button:hover:not([aria-pressed="true"]) { color: var(--text); }
+#search-results mark { background: none; color: var(--amber); }
 #chat-search {
   width: 100%; height: 30px; padding: 0 10px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono);

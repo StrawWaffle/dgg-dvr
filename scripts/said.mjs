@@ -1,0 +1,84 @@
+// Transcript search ("SAID"), made at build time (astro.config.mjs) from data/transcripts/<id>.txt
+// (scripts/transcripts.py) and served the same way by `astro dev`. Every file is small, so a search
+// fetches only the few it needs (src/lib/said.ts reads them):
+//   data/said/index.json      { v, streams: [[id, hours, hash]] newest first, shards: [first word of each], stop: [words] }
+//   data/said/i/<n>.txt       index shard n: "<word>\t<postings>" lines in word order. A posting is a
+//                             stream's place in `streams` and a minute of its video, as
+//                             stream * 2048 + minute, the list rising, written as base-36 gaps joined by ",".
+//   data/said/t/<id>/<h>.txt  hour h of a stream's transcript, "<second>\t<words>" lines, fetched for
+//                             the lines a result shows.
+// Words in too many minutes to be worth a lookup (STOP) are left out of the index; a search uses
+// the rest.
+import { createHash } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+export const MINUTES = 2048; // minutes a stream can have in the index (34 h)
+export const STOP = 40000; // postings above which a word is too common to index
+const SHARD = 48000; // characters an index shard holds, about (a lone common word may take more)
+
+/** Words as the search sees them. Same as tokens() in src/lib/said.ts (test/said.test.ts checks). */
+export function tokens(text) {
+  return text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
+}
+
+const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
+
+/** Map of published path -> text, from the transcripts of the streams in vods (newest first). */
+export function saidFiles(vods, transcripts) {
+  const files = new Map();
+  const streams = vods.filter((v) => transcripts.has(v.id)).sort((a, b) => b.start - a.start);
+  const post = new Map(); // word -> [keys], rising
+  const meta = [];
+  streams.forEach((v, s) => {
+    const text = transcripts.get(v.id);
+    const hours = new Map();
+    let last = 0;
+    for (const line of text.split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab < 1) continue;
+      const sec = +line.slice(0, tab);
+      const minute = Math.floor(sec / 60);
+      if (minute >= MINUTES) continue;
+      last = sec;
+      const h = Math.floor(sec / 3600);
+      if (!hours.has(h)) hours.set(h, []);
+      hours.get(h).push(line);
+      const key = s * MINUTES + minute;
+      for (const w of tokens(line.slice(tab + 1))) {
+        let list = post.get(w);
+        if (!list) post.set(w, (list = []));
+        if (list[list.length - 1] !== key) list.push(key);
+      }
+    }
+    const n = Math.floor(last / 3600) + 1;
+    const h = hash(text);
+    for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
+    meta.push([v.id, n, h]);
+  });
+  const stop = [], shards = [];
+  let shard = [], size = 0;
+  const flush = () => { if (shard.length) { files.set(`data/said/i/${shards.length}.txt`, shard.join("\n")); shards.push(shard[0].slice(0, shard[0].indexOf("\t"))); shard = []; size = 0; } };
+  for (const w of [...post.keys()].sort()) {
+    const list = post.get(w);
+    if (list.length > STOP) { stop.push(w); continue; }
+    let prev = 0, out = "";
+    for (const k of list) { out += (out ? "," : "") + (k - prev).toString(36); prev = k; }
+    const line = `${w}\t${out}`;
+    if (size && size + line.length > SHARD) flush();
+    shard.push(line); size += line.length + 1;
+  }
+  flush();
+  const v = hash([...files.values()].join("\u0000"));
+  files.set("data/said/index.json", JSON.stringify({ v, streams: meta, shards, stop }));
+  return files;
+}
+
+/** The same, reading data/transcripts and site/data/vods.json. */
+export async function saidFilesFrom(transcriptsDir, vodsPath) {
+  const vods = JSON.parse(await readFile(vodsPath, "utf8"));
+  const names = await readdir(transcriptsDir).catch(() => []);
+  const transcripts = new Map();
+  for (const f of names) if (f.endsWith(".txt")) transcripts.set(f.slice(0, -4), await readFile(join(transcriptsDir, f), "utf8"));
+  return saidFiles(vods, transcripts);
+}

@@ -1,5 +1,5 @@
-// The activity strip: chat messages per minute as dots, chapter starts along the top, the
-// playhead in red. Click to jump (near a chapter mark: to its start).
+// The activity strip: chat messages per minute as dots, chapter starts along the top (amber where
+// the transcript search found its words), the playhead in red. Click to jump (near a chapter mark: to its start).
 import type { ChatMessage } from "../lib/types";
 import { fmt } from "../lib/time";
 import { $, pageZoom } from "../ui/dom";
@@ -33,11 +33,13 @@ export function drawHeat(t: number): void {
   }
   const max = Math.max(1, ...level);
   for (const [c] of v.chapters) marks.add(Math.floor(c / per));
+  const said = new Set<number>(); // where the transcript search found the words: amber
+  if (state.said.id === v.id) for (const m of state.said.minutes) said.add(Math.floor((m * 60) / per));
   const head = Math.floor(t / per);
   const skipped = v.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? "" : isSkipped(i) ? "skip" : isFast(i) ? "fast" : ""; }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
-    if (y === 0) return marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white
+    if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white
     const on = Math.ceil(Math.sqrt(level[x]! / max) * (HEAT_ROWS - 1));
     return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });

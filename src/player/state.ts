@@ -58,6 +58,8 @@ export const state = {
   delay: 0,
   /** A message to highlight ("<ts>-<nick>"), from a link or a search. */
   focus: null as string | null,
+  /** Minutes of the tape where its transcript has the words searched for (SAID), for the activity strip. */
+  said: { id: "", minutes: new Set<number>() },
   /** Messages per minute of video, for the activity strip. */
   minutes: [] as number[],
   loadGen: 0,

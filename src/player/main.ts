@@ -17,7 +17,7 @@ import { drawHeat, initHeat, resetHeat } from "./heat";
 import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
 import { initQol, shot } from "./qol";
 import { clipTapeChanged, initClip } from "./clip";
-import { initSearch } from "./search";
+import { initSearch, openSaid } from "./search";
 import { initChatters } from "./chatters";
 import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
@@ -363,11 +363,13 @@ export async function playerRoute(u: URL): Promise<void> {
   const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp, live, channel } : null;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
   const asked = kick ? kickId(kick.src) : q.get("v");
+  const said = (q.get("said") || "").slice(0, 200); // from the overview's SAID results: that search, open
   // The tape already here (back from the miniplayer, or a link to it): it plays on, moved only
   // when the link asks for a moment well away from where it is.
   if (state.vod && !msg && (asked === state.vod.id || !asked)) {
     if (t !== null && state.ready && Math.abs(t - now()) > 10) state.player!.seekTo(t, true);
     setAddress(shareUrl(now(), null));
+    if (said) openSaid(said);
     return;
   }
   // A Kick link needs only hls.js; one of Destiny's streams may play from Kick's copy or YouTube.
@@ -396,6 +398,7 @@ export async function playerRoute(u: URL): Promise<void> {
     atMessage(id, state.vods.find((v) => v.id === id));
     await open(id, t || 0, msg, start, null, live ? { channel } : null);
   }
+  if (said) openSaid(said);
 }
 
 /** Wires the player once; app.ts then calls playerRoute for each address. */
