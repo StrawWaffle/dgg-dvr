@@ -12,8 +12,8 @@
   --vfd-dim: #3f8f78;
   --amber: #ffc53d;
   --green: #6ca528;
-  --display: "VT323", "Share Tech Mono", ui-monospace, monospace;
-  --mono: "Share Tech Mono", ui-monospace, "Cascadia Mono", monospace;
+  --display: "VT323", "VT323 fallback", "Share Tech Mono", ui-monospace, monospace;
+  --mono: "Share Tech Mono", "Share Tech Mono fallback", ui-monospace, "Cascadia Mono", monospace;
 }
 * { box-sizing: border-box; }
 /* Thin, dark scrollbars everywhere (the player's columns and the guide scroll on their own). */
