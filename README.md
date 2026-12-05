@@ -159,8 +159,10 @@ Each full update:
   .xlsx export of each month, no account), the newest two months every time;
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
 - writes transcripts for streams whose captions have come (`scripts/transcripts.py`);
-- after publishing, reads Kick's captions for up to `KICK_CAPTIONS_MIN` minutes (default 90;
-  `scripts/kick_captions.py`) and publishes the new transcripts;
+- after publishing, reads Kick's captions for up to `KICK_CAPTIONS_MIN` minutes (`scripts/kick_captions.py`)
+  and publishes the new transcripts. Off by default (0): the owner's PC reads them instead
+  (`scripts/kick_backfill.ps1`, run hourly by Task Scheduler as "DGG DVR Kick captions", keeps
+  `kick_captions.py --from-site --watch` going); set 90 if that stops;
 - rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
   StrawWaffle; Pages then publishes it (about a minute).
 

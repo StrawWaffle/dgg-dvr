@@ -1,6 +1,6 @@
 """Kick's own captions for its recordings, as transcripts for the site's search.
 
-    python -I scripts/kick_captions.py [--budget MINUTES] [--channel NAME ...] [--list]
+    python -I scripts/kick_captions.py [--budget MINUTES] [--channel NAME ...] [--list] [--from-site] [--watch]
 
 Every recording in site/data/kick-vods.json (Destiny's, anythingelse's and the channels chat
 embedded) lists subtitle tracks in its playlist on stream.kick.com: English, as Kick writes it while
@@ -15,6 +15,10 @@ Order: the one Kick deletes soonest first, so as few as possible expire unread (
 six times faster than the video, so the newest have time to wait); a recording that couldn't be
 read in full before Kick deletes it is skipped. Only recordings that have ended. A run stops after --budget minutes (default 20) so the updater's other
 work goes on; the next run carries on. `--list` prints what's left and how long it would take.
+`--from-site` reads the list of recordings from the published site rather than this checkout (the
+backfill on the owner's PC, scripts/kick_backfill.ps1, whose checkout isn't kept up to date), and
+`--watch` keeps going: when nothing is left it looks again every 30 minutes, and after Kick refuses
+it waits 30 minutes rather than stopping.
 A recording with no English track is noted in data/cache/kick-subs/<recording>.none and skipped.
 """
 import html
@@ -38,6 +42,17 @@ PIECE = 12.5  # seconds of video in a caption piece, about
 FIRST = ["destiny", "anythingelse"]  # listed first by --list
 CAT = {"destiny": "dk", "anythingelse": "ae"}  # everyone else: "ek"
 _last = [0.0]
+SITE_LIST = "https://strawwaffle.dev/dgg-dvr/data/kick-vods.json"
+FROM_SITE = [False]
+
+
+def listed():
+    """The recordings, from the checkout or (--from-site) the published site."""
+    if not FROM_SITE[0]:
+        return load_json(KICK, [])
+    req = urllib.request.Request(SITE_LIST, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf8"))
 
 
 class Blocked(Exception):
@@ -106,7 +121,7 @@ def words(pieces):
 def todo():
     now = time.time()
     recs = []
-    for r in load_json(KICK, []):
+    for r in listed():
         channel, start, end, exp, src, title = r[0], r[1], r[2], r[3], r[4], r[5]
         rid = rec_id(src)
         if not rid or not end or end > now - 600:  # still live, or only just ended
@@ -156,21 +171,39 @@ def one(rec, deadline):
     return True
 
 
-def run(budget_min=20.0, channels=None):
+def run(budget_min=20.0, channels=None, watch=False):
+    """Reads recordings, soonest expiry first, the list looked at again after each one, until the
+    budget runs out (or, with watch, for good)."""
     deadline = time.time() + budget_min * 60
-    done = 0
-    for rec in todo():
-        if channels and rec["channel"] not in channels:
+    done, failed = 0, set()
+    while time.time() < deadline:
+        try:
+            recs = [r for r in todo() if r["id"] not in failed and (not channels or r["channel"] in channels)]
+        except Exception as e:
+            print(f"kick captions: list unavailable ({str(e)[:100]})", flush=True)
+            if not watch:
+                break
+            time.sleep(600)
             continue
-        if time.time() > deadline:
-            break
+        if not recs:
+            if not watch:
+                break
+            time.sleep(1800)
+            continue
+        rec = recs[0]
         try:
             if one(rec, deadline):
                 done += 1
-                print(f"kick captions: {rec['channel']} {rec['id']} written", flush=True)
+                print(f"{time.strftime('%Y-%m-%d %H:%M')} kick captions: {rec['channel']} {rec['id']} written", flush=True)
         except Blocked as e:
-            print(f"kick captions: stopping, {e}", flush=True)
-            break
+            print(f"{time.strftime('%Y-%m-%d %H:%M')} kick captions: Kick refused ({e})", flush=True)
+            if not watch:
+                break
+            time.sleep(1800)
+        except Exception as e:  # one recording's trouble shouldn't stop the rest
+            print(f"{time.strftime('%Y-%m-%d %H:%M')} kick captions: {rec['channel']} {rec['id']} failed: {str(e)[:120]}", flush=True)
+            failed.add(rec["id"])
+            time.sleep(60)
     return done
 
 
@@ -178,6 +211,7 @@ def main():
     args = sys.argv[1:]
     budget = float(args[args.index("--budget") + 1]) if "--budget" in args else 20.0
     channels = set(a.lower() for a in args[args.index("--channel") + 1:] if not a.startswith("--")) if "--channel" in args else None
+    FROM_SITE[0] = "--from-site" in args
     if "--list" in args:
         left = todo()
         hours = sum(r["end"] - r["start"] for r in left) / 3600
@@ -186,7 +220,7 @@ def main():
             print(f"{ch:20} {len(rs):3} recordings {sum(r['end'] - r['start'] for r in rs) / 3600:6.1f} h")
         print(f"left: {len(left)} recordings, {hours:.0f} h of video, ~{hours * 3600 / PIECE * PACE / 3600:.0f} h to read at {PACE:g} s a piece")
         return
-    print(f"{run(budget, channels)} transcripts written")
+    print(f"{run(budget, channels, '--watch' in args)} transcripts written")
 
 
 if __name__ == "__main__":

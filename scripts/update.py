@@ -44,7 +44,10 @@ OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints
 VODS = ROOT / "data" / "vods.json"
 CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
 RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
-KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "90"))  # minutes of Kick caption reading per full update (every 6 h)
+# Minutes of Kick caption reading per full update (every 6 h). 0 by default: the owner's PC reads them
+# (scripts/kick_backfill.ps1, hourly in Task Scheduler), and two readers would fetch the same pieces.
+# Set it (90 is enough to keep up) if that PC stops doing it.
+KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
@@ -231,7 +234,7 @@ def main():
     step("publish", publish, push)
     # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read
     # slowly (kick_captions.py), after the rest is published so new uploads don't wait on them.
-    if step("kick captions", kick_captions.run, KICK_CAPTIONS_MIN):
+    if KICK_CAPTIONS_MIN > 0 and step("kick captions", kick_captions.run, KICK_CAPTIONS_MIN):
         step("publish", publish, push, ["data/transcripts"], "Data: Kick captions")
     log("update done")
 
