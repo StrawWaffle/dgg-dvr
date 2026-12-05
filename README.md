@@ -90,7 +90,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
   (word -> the minutes of each stream it's said in, ~48 KB a shard) and
   `data/said/t/<id>/<hour>.txt` (the lines, fetched only for results shown). A
   search fetches the index file and one shard per word; words must fall within
-  a minute of each other. The overview shows SAID ON STREAM above the chapter
+  a minute of each other. The overview's one search box ("Search what was said", with a help card
+  while focused and empty: what it searches, three example searches, how many streams have
+  captions) shows SAID ON STREAM above the chapter
   matches (`src/guide/said-panel.ts`, loaded only when searching); a line opens
   the player with `&said=<words>`, whose search tab has a CHAT / SAID switch and
   marks the hits in amber on the activity strip. Times are the YouTube upload's;

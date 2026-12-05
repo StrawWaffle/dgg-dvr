@@ -62,7 +62,7 @@ function setMode(m: Mode, keep = true) {
   if (keep) store("dvr:search-mode", m);
   for (const b of $("search-mode").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
   const input = $<HTMLInputElement>("chat-search");
-  input.placeholder = m === "said" ? "Words said on stream" : "Words, or @name";
+  input.placeholder = m === "said" ? "Words said on this stream" : "Words in chat, or @name";
   input.setAttribute("aria-label", m === "said" ? "Search what was said on this stream" : "Search this stream's chat");
   if (m === "chat") clearSaid();
 }
@@ -90,7 +90,7 @@ async function runSaid(q: string) {
   if (run !== saidRun) return;
   if (!t) { note.textContent = "No transcript for this stream."; return; }
   const words = lib.tokens(q);
-  if (!words.length) { clearSaid(); note.textContent = "Type a word he said. The captions are YouTube's automatic ones, so names are often misheard."; return; }
+  if (!words.length) { clearSaid(); note.textContent = "Find when something was said in this stream: type a few words. Hits light up amber on the strip under the video. From YouTube's automatic captions, so names are often misheard."; return; }
   note.textContent = "Searching…";
   const lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat();
   if (run !== saidRun) return;
@@ -151,9 +151,11 @@ export function runSearch(): void {
 }
 
 export function initSearch(): void {
-  setMode(stored<Mode>("dvr:search-mode", "chat") === "said" ? "said" : "chat", false);
+  // What was said first: it's what the tab is most often opened for. A stream without a
+  // transcript falls back to chat (offerSaid); FIND, for lining chat up, always opens chat.
+  setMode(stored<Mode>("dvr:search-mode", "said") === "chat" ? "chat" : "said", false);
   for (const b of $("search-mode").querySelectorAll<HTMLElement>("button")) b.onclick = () => { setMode(b.dataset.mode as Mode); runSearch(); $("chat-search").focus(); };
   $("chat-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 200); });
   $<HTMLFormElement>("search-form").onsubmit = (e) => { e.preventDefault(); runSearch(); };
-  $("sync-find").onclick = () => showSide("search");
+  $("sync-find").onclick = () => { setMode("chat", false); showSide("search"); };
 }

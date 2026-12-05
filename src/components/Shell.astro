@@ -51,7 +51,14 @@ import { icon } from "../ui/display";
   <select id="embeds" aria-label="Embeds between streams" title="Between streams in the 24 h view: what chat was watching, the most watched or the 2nd or 3rd">
     <option value="-1">NO EMBEDS</option><option value="0">TOP EMBED</option><option value="1">2ND EMBED</option><option value="2">3RD EMBED</option>
   </select>
-  <input id="search" type="search" placeholder="Search chapters and titles" aria-label="Search chapters and titles" autocomplete="off">
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search what was said" aria-label="Search what was said on stream, chapter names and titles" aria-describedby="search-help" autocomplete="off">
+    <div id="search-help" hidden>
+      <p><b>Finds the moment something was said</b> in a stream, and streams by their chapters and titles. Words said within a minute of each other match.</p>
+      <p class="try">Try <button type="button" data-q="flat earth">flat earth</button><button type="button" data-q="carpet cleaning">carpet cleaning</button><button type="button" data-q="ukraine nuance">ukraine nuance</button></p>
+      <p class="about">From YouTube's automatic captions (<span id="said-cover">most streams</span>), so names are often misheard.</p>
+    </div>
+  </div>
   <form id="gpaste-form" class="paste"><input id="gpaste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"></form>
   <span id="count"></span>
 </header>
@@ -169,7 +176,7 @@ import { icon } from "../ui/display";
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
     </footer>
   </section>
-  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID ON STREAM</button><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
   <!-- A stream's picture over the player at once, from the address alone (?v=: the YouTube id), until
        the player is ready (main.ts takes it away). After the deck: on phones it stands above the video,
        and a picture painted before the deck was read would jump down when it came. -->

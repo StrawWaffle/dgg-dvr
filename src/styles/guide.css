@@ -14,11 +14,32 @@
 .toggle { border: 1px solid var(--line-strong); border-radius: 4px; }
 .toggle:disabled { opacity: .4; cursor: default; }
 .seg button:hover:not([aria-pressed="true"]), .toggle:hover:not([aria-pressed="true"]):not(:disabled) { color: var(--text); }
+.search-wrap { position: relative; display: flex; flex: 1; min-width: 140px; max-width: 360px; }
 #search {
-  flex: 1; min-width: 140px; max-width: 360px; height: 28px; padding: 0 10px;
+  flex: 1; min-width: 0; height: 28px; padding: 0 10px;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit;
 }
 #search:focus { outline: none; border-color: var(--vfd-dim); }
+/* What the box searches, shown while it is focused and empty. */
+#search-help {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: max(100%, 340px); max-width: calc(100vw - 24px);
+  padding: 10px 12px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--muted); font-size: 12px; line-height: 1.5;
+}
+#search-help[hidden] { display: none; }
+#search-help p { margin: 0; }
+#search-help p + p { margin-top: 8px; }
+#search-help b { color: var(--text); font-weight: 600; }
+#search-help .try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#search-help .try button {
+  height: 24px; padding: 0 8px; background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 3px;
+  font: 12px var(--mono); cursor: pointer;
+}
+#search-help .try button:hover, #search-help .try button:focus-visible { border-color: var(--vfd); outline: none; }
+/* The two kinds of match, each under its heading. */
+.results-head { display: flex; align-items: baseline; gap: 12px; }
+#guide.said-pending > :not(.said) { visibility: hidden; } /* guide.ts showSaid: until what was said is drawn above */
+.results-head .n { color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
 #tz, #embeds, #tz-find {
   height: 28px; max-width: 210px; padding: 0 6px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
@@ -187,6 +208,8 @@
 /* SAID ON STREAM (said-panel.ts): what the search matched in the captions, a stream an entry. */
 .said { position: sticky; left: 0; margin-bottom: 14px; }
 .said .said-note { margin-left: 12px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+.said-about { margin: 6px 0 2px; color: var(--muted); font-size: 12px; }
+.said-about[hidden] { display: none; }
 .said-list { list-style: none; margin: 0; padding: 0; }
 .said-list > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .said-head { display: grid; grid-template-columns: 96px auto 1fr auto; align-items: center; gap: 0 10px; color: var(--text); text-decoration: none; }
@@ -200,7 +223,7 @@
 .said-lines a { display: flex; gap: 10px; padding: 3px 4px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; border-radius: 3px; }
 .said-lines a:hover, .said-lines a:focus-visible { background: var(--raised); outline: none; }
 .said-lines .t { flex: none; min-width: 4.5em; color: var(--vfd); font-variant-numeric: tabular-nums; }
-.said-lines .x { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.said-lines .x { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.8em; }  /* two lines kept while the quote loads */
 .said-lines .said-line { color: var(--text); }
 .said mark { background: none; color: var(--amber); }
 .said-more {
@@ -216,10 +239,10 @@
   .who .t { display: none; }
   #count { display: none; }
   /* Search and FILTERS share a row; what FILTERS opens pairs up under them. */
-  #search { order: 5; max-width: none; flex: 1 1 150px; width: auto; }
+  .search-wrap { order: 5; max-width: none; flex: 1 1 150px; width: auto; }
   #gfilters { order: 6; }
   &[data-view="list"] #gfilters { order: 4; margin-left: auto; } /* beside the channels; search then has its own row */
-  &[data-view="list"] #search { order: 10; flex-basis: 100%; }
+  &[data-view="list"] .search-wrap { order: 10; flex-basis: 100%; }
   #tz, #tz-find { order: 7; flex: 1 1 140px; width: auto; min-width: 0; }
   #embeds { order: 8; }
   #gpaste-form { order: 9; flex: 1 1 140px; }

@@ -500,8 +500,8 @@ body.resizing iframe { pointer-events: none; }
 .more, #deck-more { display: none; }
 .more {
   align-items: center; justify-content: center; height: 30px; min-width: 34px; padding: 0 8px;
-  background: var(--raised); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); cursor: pointer;
-}
+  background: var(--raised); color: #888c95; border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); cursor: pointer;
+} /* the muted grey, a shade lighter for the raised background: 4.8:1 */
 .more[aria-expanded="true"], .more.on { color: var(--vfd); border-color: var(--vfd-dim); }
 #deck-more {
   align-items: center; justify-content: center; flex: none; width: 28px; height: 21px; padding: 0; margin-left: 4px;

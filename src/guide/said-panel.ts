@@ -16,6 +16,9 @@ export interface PanelOptions {
   when: (v: VodRecord) => string; // the stream's date and start, as the overview shows them
   folded: boolean;
   onFold: (folded: boolean) => void;
+  total: number; // streams on the site, for how many have transcripts
+  onCount: (streams: number) => void; // how many streams said it, for the count beside the box
+  onReady: () => void; // its first entries are drawn (or it has said why there are none)
 }
 
 export const saidUrl = (id: string, t: number, query: string) => `${watchUrl(id, Math.max(0, t - LEAD))}&said=${encodeURIComponent(query)}`;
@@ -33,12 +36,16 @@ export function saidPanel(o: PanelOptions): HTMLElement {
   head.append(fold, note);
   const more = document.createElement("button");
   more.type = "button"; more.className = "said-more"; more.hidden = true;
-  box.append(head, list, more);
+  const about = document.createElement("p");
+  about.className = "said-about";
+  // Written once: a line that changes after it's shown counts as drawn again (largest paint).
+  about.textContent = "From YouTube's automatic captions, so names are often misheard. Not every stream has them. Click a line to play it.";
+  box.append(head, about, list, more);
   let folded = o.folded, total = 0;
   const show = () => {
     fold.textContent = `${folded ? "▸" : "▾"} SAID ON STREAM`;
     fold.setAttribute("aria-expanded", String(!folded)); fold.title = folded ? "Show" : "Hide";
-    list.hidden = folded;
+    list.hidden = folded; about.hidden = folded;
     more.hidden = folded || list.children.length >= total;
   };
   fold.onclick = () => { folded = !folded; o.onFold(folded); show(); };
@@ -46,32 +53,36 @@ export function saidPanel(o: PanelOptions): HTMLElement {
   show();
 
   void search(o.query).then((r) => {
-    if (r.unknown.length) { note.textContent = `NEVER SAID: ${r.unknown.join(", ").toUpperCase()}`; return; }
-    if (!r.words.length) { note.textContent = r.common.length ? "TOO COMMON: ADD A RARER WORD" : ""; return; }
+    if (r.unknown.length) { note.textContent = `NEVER SAID: ${r.unknown.join(", ").toUpperCase()}`; o.onCount(0); o.onReady(); return; }
+    if (!r.words.length) { note.textContent = r.common.length ? "TOO COMMON: ADD A RARER WORD" : ""; o.onReady(); return; }
     const byStream = new Map<string, Moment[]>();
     for (const m of r.moments) if (o.vods.has(m.id)) { if (!byStream.has(m.id)) byStream.set(m.id, []); byStream.get(m.id)!.push(m); }
     const streams = [...byStream.entries()];
     total = streams.length;
+    o.onCount(total);
     const n = streams.reduce((s, [, ms]) => s + ms.length, 0);
     note.textContent = n ? `${n.toLocaleString("en")} TIMES IN ${total.toLocaleString("en")} STREAMS${r.common.length ? ` · LEFT OUT: ${r.common.join(" ").toUpperCase()}` : ""}` : "NOT SAID TOGETHER";
     const add = (count: number) => {
-      for (const [id, ms] of streams.slice(list.children.length, list.children.length + count)) list.append(entry(o.vods.get(id)!, ms, r.words, o));
+      const first = !list.children.length;
+      for (const [id, ms] of streams.slice(list.children.length, list.children.length + count)) list.append(entry(o.vods.get(id)!, ms, r.words, o, first));
       more.textContent = `MORE STREAMS (${total - list.children.length})`;
       show();
     };
     more.onclick = () => add(MORE_STREAMS);
     add(FIRST_STREAMS);
-  }, () => { note.textContent = "TRANSCRIPTS DIDN'T LOAD"; });
+    o.onReady();
+  }, () => { note.textContent = "TRANSCRIPTS DIDN'T LOAD"; o.onReady(); });
   return box;
 }
 
-// Lines are fetched when their entry comes into view.
+// Lines are fetched at once for the first entries (on screen, and drawn whole so nothing moves under
+// them), and for the rest (MORE STREAMS) when their entry comes into view.
 const seen = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { seen!.unobserve(e.target); fillers.get(e.target)?.(); }
 }, { rootMargin: "200px" });
 const fillers = new WeakMap<Element, () => void>();
 
-function entry(v: VodRecord, ms: Moment[], words: string[], o: PanelOptions): HTMLLIElement {
+function entry(v: VodRecord, ms: Moment[], words: string[], o: PanelOptions, now: boolean): HTMLLIElement {
   const li = document.createElement("li");
   const a = document.createElement("a");
   a.className = "said-head"; a.href = saidUrl(v.id, ms[0]!.minute * 60, o.query);
@@ -93,7 +104,7 @@ function entry(v: VodRecord, ms: Moment[], words: string[], o: PanelOptions): HT
   };
   more.onclick = () => add(MORE_LINES);
   const fill = () => add(FIRST_LINES);
-  if (seen) { fillers.set(li, fill); seen.observe(li); } else fill();
+  if (seen && !now) { fillers.set(li, fill); seen.observe(li); } else fill();
   return li;
 }
 

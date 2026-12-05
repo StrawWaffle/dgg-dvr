@@ -657,7 +657,15 @@ function startDrawing(n: number, item: DrawItem, empty: string | null, yearOf: (
     }
   };
   years.append(random);
-  guide.textContent = "";
+  for (const el of [...guide.children]) if (el !== saidBox) el.remove(); // what was said stays (showSaid)
+  // While searching, the chapter and title matches get a heading of their own, under what was said (showSaid).
+  if (state.query && !(state.view === "list" && state.channel)) {
+    const h = document.createElement("div"), c = document.createElement("span");
+    h.className = "month results-head"; h.textContent = "IN CHAPTERS AND TITLES";
+    c.className = "n"; c.textContent = !n ? "NONE" : state.view === "list" ? `${n.toLocaleString("en")} STREAMS` : ""; // other views' rows are days
+    h.append(c); guide.append(h);
+    empty = null;
+  }
   if (empty) { const p = document.createElement("p"); p.className = "empty"; p.textContent = empty; guide.append(p); }
   guide.append(draw.end!);
   fill();
@@ -687,20 +695,43 @@ function markYear() {
 // What was said on stream (the captions), above the chapter and title matches while searching.
 // Its code and the transcripts' files load only then (said-panel.ts).
 let saidDraws = 0;
+let typed = false; // the search box has been typed in since the page opened
+let countText = ""; // the chapter and title part of the count while searching; showSaid puts what was said before it
+let saidBox: HTMLElement | null = null, saidQ = "", saidStreams: number | null = null; // the panel shown, its search, its count
 function showSaid() {
   const n = ++saidDraws, q = state.query;
-  if (q.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || (state.view === "list" && state.channel)) return;
+  const usable = q.replace(/[^\p{L}\p{N}]/gu, "").length >= 2 && !(state.view === "list" && state.channel);
+  guide.classList.remove("said-pending");
+  if (saidBox && (!usable || saidQ !== q)) { saidBox.remove(); saidBox = null; saidStreams = null; }
+  if (!usable) return;
+  // The same search drawn again (the full list arriving, another view): the panel stays as it is, at
+  // the top, rather than being searched and drawn anew.
+  if (saidBox) { if (guide.firstElementChild !== saidBox) guide.prepend(saidBox); saidCount(); return; }
   const byId = new Map(state.vods.map((v) => [v.id, v]));
+  // Opened from a link with a search: the chapter and title matches wait out of sight until what was
+  // said is drawn above them, so they don't jump down when it arrives (a layout shift); at most a few
+  // seconds. Not while typing: the page moves then anyway, and hiding them would flicker.
+  if (!typed) guide.classList.add("said-pending");
+  const ready = () => { if (saidQ === q) guide.classList.remove("said-pending"); };
+  setTimeout(ready, 4000);
+  saidQ = q;
   void import("./said-panel").then(({ saidPanel }) => {
-    if (n !== saidDraws || !active) return; // drawn again since, or the player took over
+    if (n !== saidDraws || !active || saidBox) return; // searched again since, or the player took over
     const box = saidPanel({
-      query: q, vods: byId, folded: !!state.collapsed.said,
+      query: q, vods: byId, folded: !!state.collapsed.said, total: state.vods.length,
+      onCount: (streams) => { if (saidBox === box) { saidStreams = streams; saidCount(); } },
+      onReady: ready,
       when: (v) => { const p = zoneParts(v.start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(v.start)}`; },
       onFold: (f) => { state.collapsed.said = f; savePrefs(); },
     });
+    saidBox = box;
     guide.querySelector(".empty")?.remove(); // "No streams match." may not be true of what was said
     guide.prepend(box);
   });
+}
+/** The count beside the box while searching: streams that said it, then the chapter and title matches. */
+function saidCount() {
+  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")} STREAMS · ${countText}`;
 }
 
 function render() {
@@ -714,8 +745,9 @@ function render() {
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.ch === state.channel));
   if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS${state.query ? " MATCH" : ""}`;
-  else $("count").textContent = state.query || state.kind !== null
-    ? `${shown} OF ${state.vods.length} STREAMS${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""} MATCH`
+  else if (state.query) $("count").textContent = (countText = `${shown} BY CHAPTER OR TITLE${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""}`);
+  else $("count").textContent = state.kind !== null
+    ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
   $("view-list").setAttribute("aria-pressed", String(state.view === "list"));
   $("view-clock").setAttribute("aria-pressed", String(state.view === "clock"));
@@ -963,7 +995,28 @@ export function initGuide(): void {
   $("embeds").onchange = () => { state.embedRank = Number($<HTMLSelectElement>("embeds").value); savePrefs(); render(); };
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   const search = $<HTMLInputElement>("search");
+  // What the box searches: shown while it's focused and empty, with examples to click and how much
+  // of the archive has transcripts (said.ts's list, fetched the first time).
+  const help = $("search-help");
+  const showHelp = () => {
+    help.hidden = !!search.value.trim() || document.activeElement !== search;
+    if (!help.hidden && !help.dataset.cover) {
+      help.dataset.cover = "1";
+      void import("../lib/said").then((m) => m.loadIndex()).then((ix) => {
+        $("said-cover").textContent = `${ix.streams.length.toLocaleString("en")} of ${(state.vods.length || ix.streams.length).toLocaleString("en")} streams`;
+      }, () => { delete help.dataset.cover; });
+    }
+  };
+  search.addEventListener("focus", showHelp);
+  search.addEventListener("blur", () => { help.hidden = true; });
+  search.addEventListener("keydown", (e) => { if (e.key === "Escape") help.hidden = true; });
+  help.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the box focused while an example is clicked
+  for (const b of help.querySelectorAll<HTMLButtonElement>("button[data-q]")) b.onclick = () => {
+    search.value = b.dataset.q!; search.dispatchEvent(new Event("input")); help.hidden = true;
+  };
   search.addEventListener("input", () => {
+    typed = true;
+    showHelp();
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       state.query = search.value.trim().toLowerCase();
@@ -989,6 +1042,10 @@ export function initGuide(): void {
   });
   stuck.observe($("gbar")); stuck.observe($("legend"));
 
+  // A link with a search (?q=): its code, the transcripts' list and the words' index shards start with the
+  // stream list rather than after the first drawing, so what was said can be shown sooner.
+  const linked = params.get("q")?.trim();
+  if (linked) { void import("./said-panel"); void import("../lib/said").then((m) => m.search(linked)).catch(() => {}); }
   loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
     // First the list without its chapters (data/tapes.json, 65 KB gzipped, made at build for the
