@@ -2,7 +2,15 @@
 // the small index.json, then only the index shards holding the words searched for, then the hours
 // of transcript whose lines a result shows. Loaded only once someone searches.
 
-export interface SaidIndex { v: string; streams: [id: string, hours: number, hash: string][]; shards: string[]; stop: string[] }
+/** Whose a transcript is: "dy" Destiny on YouTube, "dk" Destiny on Kick, "ae" anythingelse, "ek" another
+ * Kick channel chat embedded, "ey" a YouTube video chat embedded (scripts/said.mjs). */
+export type Cat = "dy" | "dk" | "ae" | "ek" | "ey";
+/** A transcript's recording when it isn't one of Destiny's indexed streams. */
+export interface TapeInfo { ch: string; title: string; start: number; end: number; src?: string; exp?: number }
+export interface SaidIndex {
+  v: string; streams: [id: string, hours: number, hash: string, cat?: Cat][]; shards: string[]; stop: string[];
+  tapes?: Record<string, TapeInfo>;
+}
 /** A stretch of a stream where every word searched for was said within a minute of each other. */
 export interface Moment { id: string; minute: number; minutes: number }
 export interface SaidResult {
@@ -190,4 +198,10 @@ export function marked(text: string, words: string[]): DocumentFragment {
   }
   if (last < text.length) f.append(text.slice(last));
   return f;
+}
+
+/** Each transcript's category, by id. */
+export async function cats(): Promise<Map<string, Cat>> {
+  const ix = await loadIndex();
+  return new Map(ix.streams.map((s) => [s[0], s[3] ?? "dy"]));
 }

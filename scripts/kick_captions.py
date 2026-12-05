@@ -1,0 +1,190 @@
+"""Kick's own captions for its recordings, as transcripts for the site's search.
+
+    python -I scripts/kick_captions.py [--budget MINUTES] [--channel NAME ...] [--list]
+
+Every recording in site/data/kick-vods.json (Destiny's, anythingelse's and the channels chat
+embedded) lists subtitle tracks in its playlist on stream.kick.com: English, as Kick writes it while
+the stream is live, and machine translations. The English track is WebVTT in ~12-second pieces,
+about 1,700 for six hours. They're read one every PACE seconds (as chat pages are; AGENTS.md) and
+kept in data/cache/kick-subs/<recording>/, so a run that stops resumes where it was. Once a
+recording's pieces are all in: data/transcripts/kick-<recording>.txt (scripts/transcripts.py's
+format; the seconds are the recording's own, as the player plays it) and its entry in
+data/transcripts/tapes.json (channel, title, times, playlist, when Kick deletes it).
+
+Order: Destiny's recordings, then anythingelse's, then everyone else's; newest first in each. Only
+recordings that have ended. A run stops after --budget minutes (default 20) so the updater's other
+work goes on; the next run carries on. `--list` prints what's left and how long it would take.
+A recording with no English track is noted in data/cache/kick-subs/<recording>.none and skipped.
+"""
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(__file__))
+from common import ROOT, UA, load_json
+import transcripts
+
+KICK = ROOT / "site" / "data" / "kick-vods.json"
+CACHE = ROOT / "data" / "cache" / "kick-subs"
+PACE = float(os.environ.get("KICK_SUBS_PACE", "2"))
+FIRST = ["destiny", "anythingelse"]
+CAT = {"destiny": "dk", "anythingelse": "ae"}  # everyone else: "ek"
+_last = [0.0]
+
+
+class Blocked(Exception):
+    pass
+
+
+def fetch(url):
+    wait = _last[0] + PACE - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _last[0] = time.time()
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode("utf8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 429, 503):
+            raise Blocked(f"{e.code} from {url.split('/media/')[0]}")
+        raise
+
+
+def rec_id(src):
+    """The recording's id in its playlist path, as the player's kickId() takes it."""
+    m = re.search(r"/([\w-]+)/media/", src)
+    return m[1] if m else None
+
+
+def ts(s):
+    h, m, rest = s.split(":") if s.count(":") == 2 else ("0", *s.split(":"))
+    return int(h) * 3600 + int(m) * 60 + float(rest)
+
+
+def cues(vtt):
+    """[(start seconds, text)] of a WebVTT piece."""
+    out, cur = [], None
+    for line in vtt.splitlines():
+        m = re.match(r"([\d:.]+) --> ", line)
+        if m:
+            cur = [ts(m[1]), []]
+            out.append(cur)
+        elif cur is not None and line.strip():
+            cur[1].append(line.strip())
+        elif not line.strip():
+            cur = None
+    return [(t, html.unescape(re.sub(r"<[^>]+>", "", " ".join(lines)))) for t, lines in out]
+
+
+def words(pieces):
+    """(seconds, word) pairs from the pieces' cues. Kick's live captions roll: a cue repeats the one
+    before it, or its last few words, and adds a few, so only what's new in a cue is kept (after the
+    longest run of the previous cue's last words it starts with), timed at the cue's start."""
+    key = lambda ws: [re.sub(r"[^\w']", "", w.lower()) for w in ws]  # a cue that only adds a full stop is the same cue
+    out, prev = [], []
+    for vtt in pieces:
+        for t, text in cues(vtt):
+            cur = text.split()
+            a, b = key(prev), key(cur)
+            if a == b:
+                continue
+            k = next((k for k in range(min(len(a), len(b)), 0, -1) if a[-k:] == b[:k]), 0)
+            out.extend((t, w) for w in cur[k:])
+            prev = cur
+    return out
+
+
+def todo():
+    now = time.time()
+    recs = []
+    for r in load_json(KICK, []):
+        channel, start, end, exp, src, title = r[0], r[1], r[2], r[3], r[4], r[5]
+        rid = rec_id(src)
+        if not rid or not end or end > now - 600:  # still live, or only just ended
+            continue
+        if (transcripts.OUT / f"kick-{rid}.txt").exists() or (CACHE / f"{rid}.none").exists():
+            continue
+        recs.append({"channel": channel, "start": start, "end": end, "exp": exp, "src": src, "title": title, "id": rid})
+    rank = lambda r: (FIRST.index(r["channel"]) if r["channel"] in FIRST else len(FIRST), -r["start"])
+    return sorted(recs, key=rank)
+
+
+def one(rec, deadline):
+    """Reads one recording's English captions; True once its transcript is written."""
+    base = rec["src"].rsplit("/", 1)[0] + "/"  # .../media/hls/
+    folder = CACHE / rec["id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    listing = folder / "playlist.m3u8"
+    if not listing.exists():
+        master = fetch(rec["src"])
+        m = re.search(r'TYPE=SUBTITLES[^\n]*LANGUAGE="en"[^\n]*|TYPE=SUBTITLES[^\n]*NAME="English"[^\n]*', master)
+        uri = re.search(r'URI="([^"]+)"', m[0])[1] if m else None
+        if not uri:
+            (CACHE / f"{rec['id']}.none").write_text("no English subtitles", encoding="utf8")
+            return False
+        listing.write_text(base + uri + "\n" + fetch(base + uri), encoding="utf8")
+    head, body = listing.read_text(encoding="utf8").split("\n", 1)
+    sub_base = head.rsplit("/", 1)[0] + "/"
+    names = [l.strip() for l in body.splitlines() if l.strip() and not l.startswith("#")]
+    for i, name in enumerate(names):
+        piece = folder / f"{i:05d}.vtt"
+        if piece.exists():
+            continue
+        if time.time() > deadline:
+            return False
+        piece.write_text(fetch(sub_base + name), encoding="utf8")
+    pieces = [(folder / f"{i:05d}.vtt").read_text(encoding="utf8") for i in range(len(names))]
+    tape = f"kick-{rec['id']}"
+    if not transcripts.save(tape, words(pieces)):
+        (CACHE / f"{rec['id']}.none").write_text("captions empty", encoding="utf8")
+        return False
+    transcripts.save_tape(tape, {"cat": CAT.get(rec["channel"], "ek"), "channel": rec["channel"], "title": rec["title"],
+                                 "start": rec["start"], "end": rec["end"], "src": rec["src"], "exp": rec["exp"]})
+    for f in folder.glob("*"):  # the transcript has it all now
+        f.unlink()
+    folder.rmdir()
+    return True
+
+
+def run(budget_min=20.0, channels=None):
+    deadline = time.time() + budget_min * 60
+    done = 0
+    for rec in todo():
+        if channels and rec["channel"] not in channels:
+            continue
+        if time.time() > deadline:
+            break
+        try:
+            if one(rec, deadline):
+                done += 1
+                print(f"kick captions: {rec['channel']} {rec['id']} written", flush=True)
+        except Blocked as e:
+            print(f"kick captions: stopping, {e}", flush=True)
+            break
+    return done
+
+
+def main():
+    args = sys.argv[1:]
+    budget = float(args[args.index("--budget") + 1]) if "--budget" in args else 20.0
+    channels = set(a.lower() for a in args[args.index("--channel") + 1:] if not a.startswith("--")) if "--channel" in args else None
+    if "--list" in args:
+        left = todo()
+        hours = sum(r["end"] - r["start"] for r in left) / 3600
+        for ch in sorted({r["channel"] for r in left}, key=lambda c: (c not in FIRST, c)):
+            rs = [r for r in left if r["channel"] == ch]
+            print(f"{ch:20} {len(rs):3} recordings {sum(r['end'] - r['start'] for r in rs) / 3600:6.1f} h")
+        print(f"left: {len(left)} recordings, {hours:.0f} h of video, ~{hours * 3600 / 12.5 * PACE / 3600:.0f} h to read at {PACE:g} s a piece")
+        return
+    print(f"{run(budget, channels)} transcripts written")
+
+
+if __name__ == "__main__":
+    main()

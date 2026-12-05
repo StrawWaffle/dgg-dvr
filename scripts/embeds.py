@@ -19,6 +19,7 @@ from there, weighted by how many chat users embedded each one and for how long.
 mitchdev's history (2 Nov to 3 Dec) stays as saved. `--mitchdev` forces the old source.
 """
 import json
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -63,6 +64,21 @@ def runs_from(votes):
     return runs
 
 
+def remember_videos(runs, videos):
+    """data/youtube-embeds.json: the YouTube videos among chat's top three embeds, by video id, with
+    their title and when chat watched them ({"<id>": {"title", "first", "last"}}), for captions.py and
+    transcripts.py (the transcript search). The merged list keeps only titles, so it's noted here."""
+    path = ROOT / "data" / "youtube-embeds.json"
+    known = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
+    for r in runs:
+        v = videos.get(r[3]) if r[2] == "youtube" else None
+        if not v:
+            continue
+        e = known.setdefault(v["id"], {"title": r[3], "first": r[0], "last": r[1]})
+        e["first"], e["last"] = min(e["first"], r[0]), max(e["last"], r[1])
+    path.write_text(json.dumps(known, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8")
+
+
 def from_archive():
     import archive
     out = ROOT / "site" / "data" / "embeds.json"
@@ -85,6 +101,7 @@ def from_archive():
         b = g.get("to") or g.get("end") if isinstance(g, dict) else g[1]
         holes.append((archive.unix(a) if isinstance(a, str) else a, archive.unix(b) if isinstance(b, str) else (b or now)))
     votes = defaultdict(Counter)
+    videos = {}  # a YouTube embed's title -> its video id and when it was up (for its captions)
     times = [archive.unix(c["at"]) for c in changes] + [now]
     for c, a, e in zip(changes, times, times[1:]):
         for x0, x1 in holes:  # nothing is known while the recorder was away
@@ -101,9 +118,14 @@ def from_archive():
                 # A channel's name, as mitchdev gave it; a YouTube video has only its title.
                 name = (m.get("title") or m["id"]) if m["platform"] == "youtube" else m["id"]
                 votes[b][(m["platform"], name)] += (m.get("count") or 0) * step
+                if m["platform"] == "youtube" and re.fullmatch(r"[\w-]{11}", str(m["id"])):
+                    v = videos.setdefault(name, {"id": str(m["id"]), "first": t, "last": t})
+                    v["last"] = max(v["last"], t + step)
             t += step
     fresh_from = times[0] // STEP * STEP
-    kept, runs, out = merge(runs_from(votes), fresh_from)
+    fresh = runs_from(votes)
+    remember_videos(fresh, videos)
+    kept, runs, out = merge(fresh, fresh_from)
     print(f"archive: {len(kept)} kept from before {time.strftime('%Y-%m-%d %H:%M', time.gmtime(fresh_from))}; {len(runs)} runs, {out.stat().st_size // 1024} KB")
 
 

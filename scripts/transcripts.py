@@ -98,11 +98,8 @@ def lines(words):
     return out
 
 
-def write(video, force=False):
-    dest = OUT / f"{video}.txt"
-    if dest.exists() and not force:
-        return False
-    words = words_for(video)
+def save(tape, words):
+    """data/transcripts/<tape>.txt from (seconds, word) pairs; False if there were no words."""
     text = lines(words) if words else None
     bad = blocked()
     if text and bad:
@@ -110,14 +107,48 @@ def write(video, force=False):
     if not text:
         return False
     OUT.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+    (OUT / f"{tape}.txt").write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+    return True
+
+
+# What the search needs to know of a transcript that isn't one of Destiny's indexed streams (those
+# come from site/data/vods.json): {"<tape>": {"cat", "channel", "title", "start", "end", "src"?, "exp"?}}.
+# cat: "dk" Destiny's Kick recording, "ae" anythingelse's, "ek" another channel chat embedded (Kick),
+# "ey" a YouTube video chat embedded. Kept after Kick deletes a recording: the text stays searchable.
+TAPES = OUT / "tapes.json"
+
+
+def tapes():
+    return load_json(TAPES, {})
+
+
+def save_tape(tape, info):
+    known = tapes()
+    known[tape] = info
+    OUT.mkdir(parents=True, exist_ok=True)
+    TAPES.write_text(json.dumps(known, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+
+
+def write(video, force=False, info=None):
+    if (OUT / f"{video}.txt").exists() and not force:
+        return False
+    if not save(video, words_for(video)):
+        return False
+    if info:
+        save_tape(video, info)
     return True
 
 
 def write_missing(force=False, only=None):
     vods = load_json(ROOT / "site" / "data" / "vods.json", [])
     ids = only or [v["id"] for v in vods]
-    return sum(write(i, force) for i in ids)
+    n = sum(write(i, force) for i in ids)
+    # YouTube videos chat embedded (data/youtube-embeds.json, from embeds.py), once captions.py has them.
+    if not only:
+        for vid, e in load_json(ROOT / "data" / "youtube-embeds.json", {}).items():
+            n += write(vid, force, {"cat": "ey", "channel": e.get("channel") or "", "title": e.get("title") or vid,
+                                    "start": e["first"], "end": e.get("last") or e["first"]})
+    return n
 
 
 def main():

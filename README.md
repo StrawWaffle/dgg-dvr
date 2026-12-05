@@ -50,6 +50,16 @@ replays screen opens. `site/data/app.json` says which format they're in:
   `$CAPTIONS_DIRS` (separated like PATH), `$CAPTIONS_DIR`, then `data/captions`;
   a VTT (yt-dlp's, per-word times) beats Filmot's word list. Missing captions
   are fetched with the Workshop's transcript tool (`search.py fetch`), not here.
+- `kick_captions.py [--budget MIN] [--channel NAME…] [--list]`: Kick's own captions (English,
+  written while the stream is live) for every recording in `site/data/kick-vods.json`: Destiny's,
+  anythingelse's and the channels chat embedded. Read from the recording's subtitle playlist, one
+  ~12 s piece every 2 s (resumable, cached in `data/cache/kick-subs/`), into
+  `data/transcripts/kick-<recording>.txt` plus its entry in `data/transcripts/tapes.json` (category,
+  channel, title, times, playlist, expiry). Destiny's first, then anythingelse's, then the rest, newest
+  first. Kept after Kick deletes a recording; the search marks those unplayable. Many small channels
+  have no captions (noted and skipped). `embeds.py` also notes the YouTube videos among chat's top
+  embeds (`data/youtube-embeds.json`, from the archive, which has their ids; the older history has
+  titles only), and the updater fetches their captions like an upload's.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -95,7 +105,8 @@ The pages are Astro 7 and TypeScript, no UI framework:
   captions) shows SAID ON STREAM above the chapter
   matches (`src/guide/said-panel.ts`, loaded only when searching); a line opens
   the player with `&said=<words>`, whose search tab has a CHAT / SAID switch and
-  marks the hits in amber on the activity strip. Times are the YouTube upload's;
+  marks the hits in amber on the activity strip. Results carry where they're from (Destiny on
+  YouTube or on Kick, anythingelse, other embeds) and buttons pick which to show. Times are the YouTube upload's;
   a Kick copy with cuts (`fixes`) may be off by the cut.
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture
@@ -148,6 +159,8 @@ Each full update:
   .xlsx export of each month, no account), the newest two months every time;
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
 - writes transcripts for streams whose captions have come (`scripts/transcripts.py`);
+- after publishing, reads Kick's captions for up to `KICK_CAPTIONS_MIN` minutes (default 90;
+  `scripts/kick_captions.py`) and publishes the new transcripts;
 - rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
   StrawWaffle; Pages then publishes it (about a minute).
 

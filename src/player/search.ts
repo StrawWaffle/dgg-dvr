@@ -76,7 +76,7 @@ function clearSaid() {
 /** Shows SAID when the tape has a transcript; asks the transcripts' list only once. */
 async function offerSaid(): Promise<boolean> {
   const id = state.vod?.id;
-  if (!id || id.startsWith("kick-")) { $("search-mode").hidden = true; return false; }
+  if (!id) { $("search-mode").hidden = true; return false; } // a Kick recording may have Kick's own captions
   const has = !!(await (await said()).transcriptOf(id).catch(() => null));
   if (state.vod?.id !== id) return false;
   $("search-mode").hidden = !has;

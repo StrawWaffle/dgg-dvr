@@ -209,6 +209,23 @@
 .said { position: sticky; left: 0; margin-bottom: 14px; }
 .said .said-note { margin-left: 12px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
 .said-about { margin: 6px 0 2px; color: var(--muted); font-size: 12px; }
+/* Which recordings to search in (said-panel.ts SOURCES), each with how many said it. */
+.said-in { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.said-in[hidden] { display: none; }
+.said-in button {
+  height: 26px; padding: 0 8px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
+  font: 12px var(--mono); letter-spacing: .04em; cursor: pointer;
+}
+.said-in button .c { color: var(--vfd-dim); margin-left: 2px; }
+.said-in button[aria-pressed="true"] { color: var(--text); border-color: var(--vfd-dim); }
+.said-in button:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
+.said-in button:disabled { opacity: .45; cursor: default; }
+/* A Kick recording has no thumbnail here: its channel's name stands in. */
+.said-pic {
+  display: flex; align-items: center; justify-content: center; width: 96px; height: 54px; overflow: hidden; background: #0c1110;
+  border: 1px solid var(--line); color: #53fc18; font: 15px/1 var(--display); text-transform: uppercase; text-align: center;
+}
+.said-head.gone .n { color: var(--amber); } /* Kick has deleted the recording: still readable, not playable */
 .said-about[hidden] { display: none; }
 .said-list { list-style: none; margin: 0; padding: 0; }
 .said-list > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -220,8 +237,8 @@
 .said-head:hover .ti, .said-head:focus-visible .ti { color: var(--vfd); }
 .said-head:focus-visible { outline: 1px solid var(--vfd); outline-offset: 2px; }
 .said-lines { list-style: none; margin: 4px 0 0; padding: 0 0 0 106px; }
-.said-lines a { display: flex; gap: 10px; padding: 3px 4px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; border-radius: 3px; }
-.said-lines a:hover, .said-lines a:focus-visible { background: var(--raised); outline: none; }
+.said-lines .said-row { display: flex; gap: 10px; padding: 3px 4px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; border-radius: 3px; }
+.said-lines a.said-row:hover, .said-lines a.said-row:focus-visible { background: var(--raised); outline: none; }
 .said-lines .t { flex: none; min-width: 4.5em; color: var(--vfd); font-variant-numeric: tabular-nums; }
 .said-lines .x { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.8em; }  /* two lines kept while the quote loads */
 .said-lines .said-line { color: var(--text); }
@@ -273,7 +290,7 @@
     #ticks span:nth-child(even) { display: inline; }
   }
   .said-head { grid-template-columns: 64px 1fr auto; }
-  .said-head img { width: 64px; height: 36px; grid-row: span 2; }
+  .said-head img, .said-head .said-pic { width: 64px; height: 36px; grid-row: span 2; font-size: 12px; }
   .said-head .d { grid-column: 2; }
   .said-head .ti { grid-column: 2; grid-row: 2; }
   .said-head .n { grid-column: 3; grid-row: 1 / span 2; }

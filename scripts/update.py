@@ -37,12 +37,14 @@ from common import ROOT, get, load_json, title_date
 import archive
 import captions
 import transcripts
+import kick_captions
 
 CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
 OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
 VODS = ROOT / "data" / "vods.json"
 CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
 RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
+KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "90"))  # minutes of Kick caption reading per full update (every 6 h)
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
@@ -131,18 +133,25 @@ def no_captions(v):
 
 def fetch_captions(vods):
     timing = load_json(ROOT / "data" / "timing.json", {})
-    want = [v for v in sorted(vods, key=lambda v: v["date"], reverse=True)
-            if not v.get("kick") and not OTHER.match(v["title"]) and v["youtube"] not in timing and v["date"] >= RECENT_FROM
-            and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists() and not no_captions(v)]
-    for v in want[:CAPTIONS_PER_RUN]:
+    # For timing a stream from chat, and for the transcript search: a recent upload without a transcript
+    # wants its captions even once the archive has timed it.
+    has_text = lambda vid: (transcripts.OUT / f"{vid}.txt").exists()
+    want = [v["youtube"] for v in sorted(vods, key=lambda v: v["date"], reverse=True)
+            if not v.get("kick") and not OTHER.match(v["title"]) and (v["youtube"] not in timing or not has_text(v["youtube"]))
+            and v["date"] >= RECENT_FROM and not (captions.CAPTIONS / f"{v['youtube']}.en.json").exists() and not no_captions(v)]
+    # YouTube videos chat embedded (embeds.py notes their ids), for the transcript search.
+    for vid in load_json(ROOT / "data" / "youtube-embeds.json", {}):
+        if not has_text(vid) and not (captions.CAPTIONS / f"{vid}.en.json").exists()                 and not (captions.CAPTIONS / f"{vid}.en.missing.json").exists():
+            want.append(vid)
+    for vid in want[:CAPTIONS_PER_RUN]:
         try:
-            ok = captions.fetch(v["youtube"])
-            log("captions", v["youtube"], "saved" if ok else "none")
+            ok = captions.fetch(vid)
+            log("captions", vid, "saved" if ok else "none")
         except captions.Blocked as e:
             log("YouTube refused (stopping captions for this run):", e)
             return
         except Exception as e:
-            log("captions failed", v["youtube"], str(e)[:160])
+            log("captions failed", vid, str(e)[:160])
 
 
 def step(name, fn, *a):
@@ -220,6 +229,10 @@ def main():
     step("transcripts", lambda: log("transcripts written:", transcripts.write_missing()))
     script("emote_history.py")
     step("publish", publish, push)
+    # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read
+    # slowly (kick_captions.py), after the rest is published so new uploads don't wait on them.
+    if step("kick captions", kick_captions.run, KICK_CAPTIONS_MIN):
+        step("publish", publish, push, ["data/transcripts"], "Data: Kick captions")
     log("update done")
 
 

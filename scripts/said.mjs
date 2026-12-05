@@ -1,7 +1,11 @@
 // Transcript search ("SAID"), made at build time (astro.config.mjs) from data/transcripts/<id>.txt
 // (scripts/transcripts.py) and served the same way by `astro dev`. Every file is small, so a search
 // fetches only the few it needs (src/lib/said.ts reads them):
-//   data/said/index.json      { v, streams: [[id, hours, hash]] newest first, shards: [first word of each], stop: [words] }
+//   data/said/index.json      { v, streams: [[id, hours, hash, cat]] newest first, shards: [first word of each], stop: [words],
+//                             tapes: { id: {ch, title, start, end, src?, exp?} } for those not in vods.json }
+//                             cat: "dy" Destiny on YouTube (vods.json), "dk" Destiny on Kick, "ae" anythingelse,
+//                             "ek" another Kick channel chat embedded, "ey" a YouTube video chat embedded
+//                             (data/transcripts/tapes.json, scripts/transcripts.py).
 //   data/said/i/<n>.txt       index shard n: "<word>\t<postings>" lines in word order. A posting is a
 //                             stream's place in `streams` and a minute of its video, as
 //                             stream * 2048 + minute, the list rising, written as base-36 gaps joined by ",".
@@ -24,10 +28,12 @@ export function tokens(text) {
 
 const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
 
-/** Map of published path -> text, from the transcripts of the streams in vods (newest first). */
-export function saidFiles(vods, transcripts) {
+/** Map of published path -> text, from the transcripts of the streams in vods and the other tapes (newest first). */
+export function saidFiles(vods, transcripts, tapes = {}) {
   const files = new Map();
-  const streams = vods.filter((v) => transcripts.has(v.id)).sort((a, b) => b.start - a.start);
+  const extra = Object.entries(tapes).filter(([id]) => transcripts.has(id)).map(([id, t]) => ({ id, start: t.start, cat: t.cat, t }));
+  const streams = vods.filter((v) => transcripts.has(v.id)).map((v) => ({ id: v.id, start: v.start, cat: "dy" }))
+    .concat(extra).sort((a, b) => b.start - a.start);
   const post = new Map(); // word -> [keys], rising
   const meta = [];
   streams.forEach((v, s) => {
@@ -54,7 +60,7 @@ export function saidFiles(vods, transcripts) {
     const n = Math.floor(last / 3600) + 1;
     const h = hash(text);
     for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
-    meta.push([v.id, n, h]);
+    meta.push([v.id, n, h, v.cat]);
   });
   const stop = [], shards = [];
   let shard = [], size = 0;
@@ -70,7 +76,9 @@ export function saidFiles(vods, transcripts) {
   }
   flush();
   const v = hash([...files.values()].join("\u0000"));
-  files.set("data/said/index.json", JSON.stringify({ v, streams: meta, shards, stop }));
+  const info = {};
+  for (const { id, t } of extra) info[id] = { ch: t.channel, title: t.title, start: t.start, end: t.end, ...(t.src ? { src: t.src } : {}), ...(t.exp ? { exp: t.exp } : {}) };
+  files.set("data/said/index.json", JSON.stringify({ v, streams: meta, shards, stop, tapes: info }));
   return files;
 }
 
@@ -80,5 +88,6 @@ export async function saidFilesFrom(transcriptsDir, vodsPath) {
   const names = await readdir(transcriptsDir).catch(() => []);
   const transcripts = new Map();
   for (const f of names) if (f.endsWith(".txt")) transcripts.set(f.slice(0, -4), await readFile(join(transcriptsDir, f), "utf8"));
-  return saidFiles(vods, transcripts);
+  const tapes = JSON.parse(await readFile(join(transcriptsDir, "tapes.json"), "utf8").catch(() => "{}"));
+  return saidFiles(vods, transcripts, tapes);
 }

@@ -721,7 +721,7 @@ function showSaid() {
       query: q, vods: byId, folded: !!state.collapsed.said, total: state.vods.length,
       onCount: (streams) => { if (saidBox === box) { saidStreams = streams; saidCount(); } },
       onReady: ready,
-      when: (v) => { const p = zoneParts(v.start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(v.start)}`; },
+      when: (start) => { const p = zoneParts(start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(start)}`; },
       onFold: (f) => { state.collapsed.said = f; savePrefs(); },
     });
     saidBox = box;

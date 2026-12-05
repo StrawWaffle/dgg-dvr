@@ -75,4 +75,17 @@ describe("transcript search", () => {
     expect(clip("one two three four", 9, true)).toBe("…four");
     expect(clip("short", 9, true)).toBe("short");
   });
+
+  it("indexes Kick recordings and embeds with their category and details, by start", () => {
+    const tapes = {
+      "kick-abc": { cat: "dk", channel: "destiny", title: "Kick copy", start: 2500, end: 2600, src: "https://stream.kick.com/x/abc/media/hls/master.m3u8", exp: 9e9 },
+      "kick-nope": { cat: "ek", channel: "xqc", title: "no text", start: 9000, end: 9100 },
+    };
+    const files: Map<string, string> = saidFiles(vods, new Map([...transcripts, ["kick-abc", "10\tUkraine from Kick"]]), tapes);
+    const ix: SaidIndex = JSON.parse(files.get("data/said/index.json")!);
+    expect(ix.streams.map((x) => [x[0], x[3]])).toEqual([["kick-abc", "dk"], ["new", "dy"], ["old", "dy"]]);
+    expect(ix.tapes!["kick-abc"]).toEqual({ ch: "destiny", title: "Kick copy", start: 2500, end: 2600, src: tapes["kick-abc"].src, exp: 9e9 });
+    expect(ix.tapes!["kick-nope"]).toBeUndefined(); // no transcript, not indexed
+    expect(postings(files.get(`data/said/i/${shardOf(ix.shards, "ukraine")}.txt`)!, "ukraine")[0]).toBe(0); // the Kick copy is stream 0
+  });
 });
