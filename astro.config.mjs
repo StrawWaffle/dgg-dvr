@@ -1,8 +1,9 @@
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import { tapeFilesFrom } from "./scripts/site-data.mjs";
+import { saidFilesFrom } from "./scripts/said.mjs";
 import { kickDir, kickPictures, thumbHashes } from "./scripts/thumbs.mjs";
 
 const base = "/dgg-dvr";
@@ -42,8 +43,13 @@ const modulePreload = {
 
 // Made from the lists at build time, and answered from memory by `astro dev`: the player's lighter
 // copy of the stream list (scripts/site-data.mjs), the thumbnails' ThumbHashes and the small copies
-// of Kick's thumbnails (scripts/thumbs.mjs).
+// of Kick's thumbnails (scripts/thumbs.mjs), and the transcript search's files (scripts/said.mjs).
 const vodsJson = fileURLToPath(new URL("./site/data/vods.json", import.meta.url));
+const transcriptsDir = fileURLToPath(new URL("./data/transcripts", import.meta.url));
+let devSaid = null; // made once, on the first request for it
+const writeAll = async (out, files) => {
+  for (const [path, text] of files) { await mkdir(dirname(join(out, path)), { recursive: true }); await writeFile(join(out, path), text); }
+};
 const kickJson = fileURLToPath(new URL("./site/data/kick-vods.json", import.meta.url));
 const thumbsCache = process.env.THUMBS_CACHE || fileURLToPath(new URL("./node_modules/.cache/dgg-dvr/thumbs.json", import.meta.url));
 const thumbs = async (log) => thumbHashes(
@@ -62,6 +68,14 @@ const siteData = {
           res.end(img);
           return;
         }
+        if (path.startsWith("data/said/")) {
+          devSaid ??= saidFilesFrom(transcriptsDir, vodsJson);
+          const text = (await devSaid).get(path);
+          if (text === undefined) return next();
+          res.setHeader("Content-Type", path.endsWith(".json") ? "application/json" : "text/plain; charset=utf-8");
+          res.end(text);
+          return;
+        }
         if (!/^data\/(tapes|thumbs|chapters\/\d+)\.json$/.test(path)) return next();
         const text = path === "data/thumbs.json" ? JSON.stringify(await thumbs(console.log)) : (await tapeFilesFrom(vodsJson)).get(path);
         if (text === undefined) return next();
@@ -73,6 +87,9 @@ const siteData = {
       const out = fileURLToPath(dir);
       await mkdir(join(out, "data", "chapters"), { recursive: true });
       for (const [path, text] of await tapeFilesFrom(vodsJson)) await writeFile(join(out, path), text);
+      const said = await saidFilesFrom(transcriptsDir, vodsJson);
+      await writeAll(out, said);
+      logger.info(`transcript search: ${said.size} files`);
       const hashes = await thumbs((m) => logger.info(m));
       await writeFile(join(out, "data", "thumbs.json"), JSON.stringify(hashes));
       await mkdir(join(out, "data", "kick-thumbs"), { recursive: true });

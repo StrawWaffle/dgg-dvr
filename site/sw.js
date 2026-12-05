@@ -2,6 +2,7 @@
 // visit doesn't ask for it again (GitHub Pages lets browsers keep files only 10 minutes):
 //   - the site's code and styles (_astro/, named by their content),
 //   - destiny.gg's emotes and flairs as they were (data/emote-history/files and img, named by content),
+//   - the transcript search's files (data/said/, asked for with ?v=<their version>),
 //   - chat from vyneer.me for hours long past, which can't change any more: watching a stream again
 //     doesn't ask vyneer for it twice.
 // Everything else (the pages, the lists, the videos) goes to the network as usual.
@@ -20,7 +21,8 @@ self.addEventListener("activate", (e) => {
 
 const immutable = (u) => u.origin === scope.origin &&
   (u.pathname.startsWith(scope.pathname + "_astro/") || u.pathname.startsWith(scope.pathname + "data/emote-history/files/") ||
-   u.pathname.startsWith(scope.pathname + "data/emote-history/img/"));
+   u.pathname.startsWith(scope.pathname + "data/emote-history/img/") ||
+   (u.pathname.startsWith(scope.pathname + "data/said/") && u.searchParams.has("v")));
 // A piece of chat that ended hours ago (chat.ts asks for ?from=…&to=…): vyneer has all of it by then.
 const pastChat = (u) => u.href.startsWith(LOGS + "?") && Date.parse(u.searchParams.get("to") || "") < Date.now() - 6 * 3600e3;
 

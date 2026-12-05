@@ -44,6 +44,12 @@ replays screen opens. `site/data/app.json` says which format they're in:
   index adds 6 s (`OCR_LAG`). Frames where chat isn't on screen (games, AFK)
   give nothing. Results in `data/ocr_timing.json`.
 - `build_index.py [ids…]`: `site/data/vods.json`.
+- `transcripts.py [--force] [ids…]`: what was said, for transcript search:
+  `data/transcripts/<id>.txt` (committed; one line per 10 s, `<second>	<words>`)
+  for every stream with captions and no transcript yet. Captions are read from
+  `$CAPTIONS_DIRS` (separated like PATH), `$CAPTIONS_DIR`, then `data/captions`;
+  a VTT (yt-dlp's, per-word times) beats Filmot's word list. Missing captions
+  are fetched with the Workshop's transcript tool (`search.py fetch`), not here.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -78,6 +84,17 @@ The pages are Astro 7 and TypeScript, no UI framework:
   unchanged; Glorp reads it, and so does the overview, after drawing itself
   from `tapes.json` and once the first pictures are in (then the strips, the
   24 h view and chapter search fill in).
+- Transcript search (`scripts/said.mjs`, read by `src/lib/said.ts`): from
+  `data/transcripts` the build makes `data/said/index.json` (streams, where each
+  index shard starts, the words too common to look up), `data/said/i/<n>.txt`
+  (word -> the minutes of each stream it's said in, ~48 KB a shard) and
+  `data/said/t/<id>/<hour>.txt` (the lines, fetched only for results shown). A
+  search fetches the index file and one shard per word; words must fall within
+  a minute of each other. The overview shows SAID ON STREAM above the chapter
+  matches (`src/guide/said-panel.ts`, loaded only when searching); a line opens
+  the player with `&said=<words>`, whose search tab has a CHAT / SAID switch and
+  marks the hits in amber on the activity strip. Times are the YouTube upload's;
+  a Kick copy with cuts (`fixes`) may be off by the cut.
 - It also adds `data/thumbs.json` (`scripts/thumbs.mjs`): a ThumbHash, about 25
   bytes, of each thumbnail, so a tile starts as a blurred likeness of its picture
   and the picture fades in over it. Kick's thumbnails are served from the site
@@ -128,6 +145,7 @@ Each full update:
 - reads chapters from the LWOD sheet itself (`scripts/lwod_sheet.py`, the public
   .xlsx export of each month, no account), the newest two months every time;
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
+- writes transcripts for streams whose captions have come (`scripts/transcripts.py`);
 - rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
   StrawWaffle; Pages then publishes it (about a minute).
 

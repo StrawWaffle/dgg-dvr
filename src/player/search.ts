@@ -1,14 +1,16 @@
 // Searching this stream's chat, over what's already downloaded (the activity strip loads all of it
 // in the background). "@name" or a name alone finds that chatter's messages; anything else, words.
+// SAID searches what was said instead, the stream's transcript (../lib/said.ts, loaded only then).
 import type { ChatMessage } from "../lib/types";
 import { fixAt } from "../lib/sync";
 import { fmt } from "../lib/time";
-import { $ } from "../ui/dom";
+import { $, store, stored } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
 import { osd } from "./deck";
 import { loadedPieces } from "./chat";
 import { showSide, side } from "./chapters";
 import { setDelay } from "./main";
+import { drawHeat } from "./heat";
 
 const MAX_RESULTS = 300;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -48,8 +50,82 @@ function result(m: ChatMessage, canSync: boolean) {
   }
   return li;
 }
+// ---------- SAID: the stream's transcript ----------
+type Mode = "chat" | "said";
+let mode: Mode = "chat";
+let saidRun = 0;
+const said = () => import("../lib/said");
+const LEAD = 2; // s before a line, so its first word isn't cut
+
+function setMode(m: Mode, keep = true) {
+  mode = m;
+  if (keep) store("dvr:search-mode", m);
+  for (const b of $("search-mode").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+  const input = $<HTMLInputElement>("chat-search");
+  input.placeholder = m === "said" ? "Words said on stream" : "Words, or @name";
+  input.setAttribute("aria-label", m === "said" ? "Search what was said on this stream" : "Search this stream's chat");
+  if (m === "chat") clearSaid();
+}
+
+function clearSaid() {
+  if (!state.said.minutes.size) return;
+  state.said = { id: "", minutes: new Set() };
+  if (state.vod) drawHeat(now());
+}
+
+/** Shows SAID when the tape has a transcript; asks the transcripts' list only once. */
+async function offerSaid(): Promise<boolean> {
+  const id = state.vod?.id;
+  if (!id || id.startsWith("kick-")) { $("search-mode").hidden = true; return false; }
+  const has = !!(await (await said()).transcriptOf(id).catch(() => null));
+  if (state.vod?.id !== id) return false;
+  $("search-mode").hidden = !has;
+  return has;
+}
+
+async function runSaid(q: string) {
+  const run = ++saidRun, list = $("search-results"), note = $("search-note"), v = state.vod!;
+  const lib = await said();
+  const t = await lib.transcriptOf(v.id).catch(() => null);
+  if (run !== saidRun) return;
+  if (!t) { note.textContent = "No transcript for this stream."; return; }
+  const words = lib.tokens(q);
+  if (!words.length) { clearSaid(); note.textContent = "Type a word he said. The captions are YouTube's automatic ones, so names are often misheard."; return; }
+  note.textContent = "Searching…";
+  const lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat();
+  if (run !== saidRun) return;
+  // Every word within a minute of each other, as the overview's search; the last word may be half
+  // typed (any word starting with it).
+  const last = words[words.length - 1]!, partial = !/\s$/.test($<HTMLInputElement>("chat-search").value) && last.length >= 3;
+  const hits = lib.findLines(lines, words, 60, partial ? last : undefined);
+  state.said = { id: v.id, minutes: new Set(hits.map((i) => Math.floor(lines[i]!.t / 60))) };
+  drawHeat(now());
+  note.textContent = hits.length ? `Said ${hits.length === 1 ? "once" : `${hits.length} times`}${hits.length > MAX_RESULTS ? `, first ${MAX_RESULTS} shown` : ""} · amber on the strip` : "Not said in this stream (or the captions misheard it).";
+  const show = partial ? words.concat(hits.flatMap((i) => lib.tokens(lines[i]!.text).filter((x) => x.startsWith(last)))) : words;
+  for (const i of hits.slice(0, MAX_RESULTS)) {
+    const l = lines[i]!, next = lines[i + 1];
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button";
+    const ts = document.createElement("span"); ts.className = "t"; ts.textContent = fmt(l.t);
+    b.append(ts, lib.marked(l.text + (next && next.t - l.t < 15 ? " " + lib.clip(next.text, 70, false) : ""), show));
+    b.onclick = () => { if (state.ready) state.player!.seekTo(Math.max(0, l.t - LEAD), true); };
+    li.append(b);
+    list.append(li);
+  }
+}
+
+/** A link from the overview's SAID results (&said=): this search, open. */
+export function openSaid(q: string): void {
+  $<HTMLInputElement>("chat-search").value = q;
+  setMode("said", false);
+  void offerSaid().then((ok) => { if (!ok) setMode("chat", false); showSide("search"); });
+}
+
 export function runSearch(): void {
   const q = $<HTMLInputElement>("chat-search").value.trim(), list = $("search-results"), note = $("search-note");
+  void offerSaid().then((ok) => { if (!ok && mode === "said") { setMode("chat", false); runSearch(); } });
+  if (mode === "said") { list.textContent = ""; if (state.vod) void runSaid(q); return; }
+  saidRun++;
   list.textContent = "";
   if (!state.vod || !state.vod.start) { note.textContent = "No chat for this video yet."; return; }
   const { have, of, all } = loadedPieces();
@@ -75,6 +151,8 @@ export function runSearch(): void {
 }
 
 export function initSearch(): void {
+  setMode(stored<Mode>("dvr:search-mode", "chat") === "said" ? "said" : "chat", false);
+  for (const b of $("search-mode").querySelectorAll<HTMLElement>("button")) b.onclick = () => { setMode(b.dataset.mode as Mode); runSearch(); $("chat-search").focus(); };
   $("chat-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 200); });
   $<HTMLFormElement>("search-form").onsubmit = (e) => { e.preventDefault(); runSearch(); };
   $("sync-find").onclick = () => showSide("search");
