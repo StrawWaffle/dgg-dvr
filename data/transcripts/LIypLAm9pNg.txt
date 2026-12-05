@@ -1,0 +1,319 @@
+146	>> right, guys. Listen up. It's my last day streaming ever. If we don't figure out this [ __ ] Google Drive [ __ ] I'm gonna [ __ ] end it all. Okay. Not happy right now.
+159	I need the best and brightest minds from the corners of the DGG universe.
+176	Did Mutton tell you the bad news?
+183	>> I have AIDS. [laughter] I have eight. [cheering]
+192	>> I have eight. Okay.
+204	Okay. I tried logging out and logging back in again. This time, this problem is beyond that.
+214	I haven't tried disconnecting and reconnecting the account on my laptop.
+221	no progress.
+231	here is the issue. What's the problem? Okay.
+241	I cannot upload files
+252	Google Drive from my main account.
+282	Did you get rate limited by Google? How do I tell? How can I tell?
+290	It's not a storage quota thing. It's nothing. And I feel like I would get an alert if it was that. Yeah, I tried disconnecting or reconnecting my account, but it's not doing anything.
+316	who joined. If you don't have help for me, I'm h it's you. >> You know, I'm something of a technical expert myself. So, so the first question, can
+326	you still upload from the web interface? >> Okay, let me tell you what happens. Okay, are you ready? It's weird. Ready? >> Okay. I believe that the issue is that
+336	I'm trying to troubleshoot again. I'm assuming the problem was the same as yesterday, but I need somebody to link me a Google Drive account so I can confirm again. But here's what was happening like two days ago. Okay. I cannot upload
+347	anything from my Google account to any Google Drive. Okay. >> Including your own. >> Yeah. Yes. The most
+357	important one. Yes. However, okay, hold on. Let me finish before you ask me. >> I love you. Okay, I know, but you're gonna ask me a ton of questions. Okay, here are things though. Okay, >> I cannot
+367	upload >> using the web interface. I cannot upload using the Google Drive app. I can't upload on my phone on Wi-Fi. And I can't upload
+377	on my phone on 5G. If I log into another Google account, I can upload files even to my drive
+387	and to other people's drives if it's on another Google account. And other people can upload files onto my Google Drive. The problem is that my Google account,
+397	the one that I use, cannot upload files.
+403	>> So if you get on your phone, >> generally let me >> get on your phone. >> Yeah. If you get on your phone, get off of Wi-Fi, so you're using >> Yeah, that's what I just said on 5G. >> Okay,
+413	but now it's randomly working. Just forget if I said anything. >> Hold on. I'm getting a coffee. >> Yeah. Okay. >> It sounds like you're being rate >> I don't know. Well, now I just tried it and now it let me upload.
+424	[laughter] >> Yeah. Welcome to Google's APIs, mate. >> It's not I don't know what is happening. >> So, here's my suspicion of what's happening. Well, yesterday the only fix was
+434	was I had to disconnect my Google Drive app and reconnect, which made it sound like there was something weird stuck in a queue or something. But
+444	yeah, can you shoot me your Okay, my assumption of what I think could be possibly happening is it sound unless you said this isn't the case, I don't think
+454	you did. It sounds like your IP just your IP is getting rate limited. No, wait. Can you upload to other accounts? >> If I log into another
+464	account, I can upload onto other people's Google Drives and my own Google Drive on another Google account. And on my phone, I was not able to upload even when I was on 5G. I tested for the IP because
+475	that's what I was wondering if it was my internet connection or something. But now it's working. I just forget everything I said because I'm a [ __ ] I don't understand. It's they're testing me. I think that it's the Illuminati trying to figure out
+485	>> what does your usage pattern look like? Like in terms of gigs uploaded per day, >> is there like an easy chart I can see for that or >> I no I mean you're just putting like your VODs
+495	there, right? Like you're just dumping your local >> Wait, is it possible that Google would have an I'm sorry, DAD. I SHOWED
+505	THIS A lot for like three days. So if you're you're asking like are you hitting the the daily upload limit? It's 750 gigabytes. Not even [ __ ] close. >> That is not what I'm [ __ ] saying. There's You better chill the [ __ ] out
+516	with the way that you're treating me. I was upset. You're right. >> Help anymore. Cake. We stand united. We're not helping. >> No, no, no. I I just said I was upset. I won't be upset. Go ahead. Tell me. Oh, >> okay. What? >> I was going to answer cake real quick.
+526	It's about It looks like I think I upload about 130 gigs a day, maybe. >> Oh, that's not And this is a paid Google >> Yeah, I paid it up to two terabytes. The biggest [ __ ] package they had. Yeah. >> Oh, what the
+536	[ __ ] Yeah, that sounds normal. Or within >> I wonder cake. I wonder if something could be happening. he has an app that maybe something is going [ __ ] crazy and it's pinging
+546	to his Google account a lot back and forth like some sort of misconfiguration or it's constantly hitting Google and Google's not liking it as a result. >> If it's trying to like bunch the upload
+558	>> or you know what it might be you know what it might be trying to do this is a guess and I have no [ __ ] idea. I wonder if as my >> Oh Dan, you're just
+568	sometimes Dan you're just so smart. But hold on. This is a guess, bro. >> Wait, this is a guess. I wonder if as I'm as I'm making a recording in OBS, I wonder if because
+579	the file keeps changing as it adds to the recording size. If the Google Drive is trying to >> it's probably making a [ __ ] ton of API >> and then Google is being like, okay, I got to block this guy for a little bit,
+589	but just for this account cuz other IPs, it could be a college going somewhere else or something along those lines. That could be the case. >> It's just like a cool down. Yeah, it's probably that because your file when you're uh recording is going to constantly get
+599	updates. >> And this would explain why because this only this started happening I don't believe in coincidences. Okay, I learned that from house and I know that in tech. Okay, this only started happening the
+609	exact same day that I updated my OBS. So, I wonder if OBS changes the way that it has written files or something. >> Smaller chunks maybe. Yeah, that's >> Destiny. No, it doesn't do that. It's not
+619	stupid. And it can see that the file is still being actively written to. Well, hey said that. No, no, I mean it was it we got to find something else >> It was RTBA. It wasn't just a random [ __ ]
+629	Okay. >> Oh, any chart. Well, look, the easy way to test >> [ __ ] [laughter] >> Just uh just like I don't know, just test it. It's to me this is how a
+639	service would act if they think that you are behaving badly, right? If Google thought that you were behaving badly, they might do this to you. They would be like, "Okay, for whatever reason, this user
+649	is doing a lot of [ __ ] here." >> I agree. But what I would expect, and I know I'm kind of an old frog from the early days of the internet, but way back in the day, error messages and [ __ ] used to have like a little bit
+659	more information instead of just saying So considering >> I'm a paying customer, I paid for their max tier for their [ __ ] I would assume that if I am being rate limited or something like that is happening
+670	that they would [ __ ] say something that they wouldn't just like, oh, no. Well, I mean 100% it sounds like a rate limit, but to me it might sound like an abuse rate
+680	limit versus anything else. >> or a misconfigured service rate limit. Like if you >> do you think they might put an error in console cake like when this is all going on their
+690	console or their API should kick back like a 429 code or something. It should >> Yeah, like you're going to get an error in plain text, but I wonder if in the console when you go to upload to the web view if it says like error
+700	315. I understand what you're saying and I'm out of my depth here, but it's not like I'm sshing like on my own like program or anything like that because it's all like a web service thing. My guess is going to be that
+710	if it rejects the upload, I'm not going to see those error messages. It's all going to be handled like server side. It's just going to tell me the only code I was getting >> through the web browser and it fails. If you're uploading something in the web browser and
+720	it fails to see it there, >> all the things were just 200s, whatever, which I think are normal, right? All the error codes. >> Well, I've seen APIs do 200, okay, and then the response inside is you're [ __ ]
+730	So, um, you never know. >> You used the Google Drive desktop app, right? Whatever it is for the page [ __ ] >> I wonder if it generates like local logs that would
+740	have a little bit more um like verbose information on it. >> I don't know. The app itself is incredibly feature sparse in terms of being able to look at anything.
+750	Like I don't know why like I remember back in the day or or even like on Bit Torrent clients you can see like what is your upload speed, what's the expect time to finish, where's it going, what is the uh you know if it's
+760	slowing down like all the like it just felt like I had 50 more million options when I right clicked and look at things whereas on Google Drive it'll just it'll be like preparing and it'll sit there sometimes for like an >> Little like green icon next
+770	to your file and that's like all you get. >> Yeah, there's no information. >> It's [ __ ] annoying.
+778	>> it does look like it creates local because I have it too. It looks like it creates logs. I don't know if you want to go through it or if you care or not, but it looks like there's a
+788	bunch of logs. I just DM'd it to you in that directory. I mean, swap out the username, but >> So, Google Drive API has a three requests per second
+798	sustained write or insert per account. Okay, so that would >> No way I'm getting that unless something is really [ __ ] on the Something's getting misconfigured, right? Yeah. Something's
+808	getting written or removed and you're trying to upload it right away or something. Yeah, that would be my guess of what's happening.
+829	>> I don't know how to Where is my computer at? Like the Oh, I see it. I'm sorry. >> It's okay. All right. I'm
+839	good. Users. Steve. Why the [ __ ] am I Steve? Why not Steven or Destiny? Okay. Whatever. I don't even know where it pulls that name from, but whatever. >> Isn't [snorts] that the install that um
+849	Artisian did? >> Uh no. This is my streaming computer. I have no [ __ ] idea where that name comes from. I don't know why window remember. It used to be back when like when you open
+859	my the computer thing, it was just like my computer and then it was your file tree. But now there's like 50 different like shortcuts on the left and I don't know what like I don't know what the quick access bar is. I don't know what any
+869	of these folders go to. >> Yeah. Instead they just fill it with useless [ __ ] like a 3D objects folder. Like who the [ __ ] is >> like what is that? I don't know what that Yeah. 3D objects and then like
+879	documents but the document shortcut doesn't necessarily go to my documents and it's I don't Okay, I'm sorry. I'm done. I'm done. Okay. I'm booming so hard right now. >> Hell yeah.
+890	Oh, I'm booming. So, how can you test if it is OBS kind of writing not writing >> first cake link me something? Let me see if there are logs that it's spitting out [sighs]
+900	Jesus. It's the first five letters of your Microsoft associated email. Oh, and your Microsoft associated email can be a Gmail, which is mine. So,
+919	I wonder what um I don't know why I open these logs expecting to be able to understand >> Maybe I open them and it's [laughter] just uh there is nothing useful in
+929	here I think.
+933	Um F. Do you think it would say like error? Oh, >> rate limit. Maybe search for either rate or 429.
+966	Well, whatever. If it happens again, we'll start digging through logs, I
+975	Does OBS have a setting that you can change like the local recording >> Uh, maybe I'll check for that next, but right now I need to cuz I don't think August has
+985	my VOD from yesterday. >> Wait, well, I was going to say, couldn't you the Google Drive folder? Is that just set to your the folder that OBS writes to? And if so, maybe just
+995	it's not the most elegant solution. create a new folder and when a VOD is ready to be uploaded, just throw it in that folder instead of hanging be the exact >> Yeah, just forget it
+1005	in there. >> Listen, I didn't pay for this [ __ ] to [ __ ] click and drag files around at the end of the day. Okay, this [ __ ] should be working on it. Is there an easy way? How do I remove Okay,
+1015	I want to delete a file on Google Drive, but I don't want it to delete the file on my computer. Is there a way to do that? Because right now my drive is mirroring >> Copy the file. Yeah. >> Yeah.
+1025	Copy the files to our location. >> Oh god. You're going to make me do that.
+1033	>> The problem is it's like a 50 gigabyte file. So >> if it's on the same hard drive, it should be a pretty quick move because the data doesn't need to move. It's just the the link to it. >> Wow. The pointer the hard.
+1043	Okay. Okay. All right. True.
+1050	[sighs] Anyway, how you guys doing >> Oh, I was doing fine. you know, when I came in here to try and help you and you were very abusive to me and to cake and it just felt bad. >> If you want to go talk to him, go
+1060	ahead, be part of the article, Dan. I'm You don't You don't need to virtue signal it over and over again. If that's what you want to do, Dan, [ __ ] go for it. >> Just, you know, expect to be treated >> You know, I never
+1070	got asked if I wanted to uh contribute to the article. I wonder why. >> Yeah, I actually do wonder why.
+1080	>> Wait, why? Why the [ __ ] not? Why wouldn't he? Uh, I got asked >> I clowned on him on Twitter when he cried about not getting support for his
+1090	>> Oh yeah, that's probably why.
+1102	>> Okay, I'm going to make a copy of the file so that it'll upload the copy of the file and then August will have his [ __ ] VOD from yesterday. Okay.
+1125	How do you feel about person with a uterus? [laughter] >> All right, I'll be back later. >> Yeah, I've got no comment to that one. >> Okay, peace out.
+1137	>> You know what you are? You're a terrorist. I was going to say other people are terror. you are a terrorist sometimes being here [laughter] >> that's what the Twitter discourse is this one I'm just curious to your thoughts on it damn >> you know you know what
+1147	you do you actually do the more extreme version of like so so what's better cat people or dog people like okay let me just like make half the people not like me >> you think people won't like you if you prefer cats
+1157	or dogs >> no but they'll think less of you of course because the people who like cats are like obviously what a what a gigad you love cats and then dog people are like dude cats are [ __ ] how could you not like it's just like it's that's
+1167	how you divide people divide and conquer Your cat's destroying your furniture or >> No. Well, this outside cat is a [ __ ] animal, but it's
+1177	only destroying some rubber [laughter] mats, so I don't care.
+1183	>> Isn't that kind of redundant? >> This outside cat is an animal. I mean, he he's not sophisticated or >> you meant animal in the met metaphorical sense or something,
+1193	right? >> He's a [ __ ] wild beast. Yeah, I'm looking at you, [ __ ] >> I think I've seen that. Is it an orange one? Yeah. >> Oh, I've seen that cat before. >> I think I
+1203	went to leave your house once and it was like sitting on my car, but then he ran away as soon as I got up to my car. That's like >> Yeah, this cat it's [ __ ] massive. But um yeah, he's just wild. My inside cats
+1213	are very well trained, you know. But uh yeah, anyways. >> Okay, don't worry my Rumble friends. I'm coming to load up the stream. Okay.
+1229	Go cat. Why is everyone doing the lowest hanging fruit joke there? You know what? I'm not going to do it actually, but I will take a picture of the cat.
+1239	Yeah, you better. I don't know why I said that. The OBS 28 change log might be related. Added an output buffer when recording to a file to
+1249	fix encoding overloaded warning. No, I don't know if it's that. I'll just keep an eye on my Google Drive as my stream goes on and I'll see if it's like trying to upload [ __ ]
+1260	Do you have a set in stream delay or is it just the normal live stream delay? It should be normal. Wait, is my delay big or something? What would happen if you switched from mirror files
+1270	to stream files instead? Well, it's still going to be uploading everything. The mirror and stream thing shouldn't matter that much. God, I'm so [ __ ] hyped for that laptop Dan recommended me. It better not suck [ __ ] I
+1280	told you I had the exact one. >> No. Did you fall for the double touch the two screen? >> What's wrong with the two screen? Why is it bad? >> Oh, it just looks like it's going to break. It's >> It's
+1290	It says it's >> It says it's um durable. So, >> yeah, I'm sure >> it would just be It would be so [ __ ] on one screen is agony. But
+1300	I I don't necessarily need a full second monitor, but if I could stream and have like OBS and chat on the bottom and like have that as like an all-in-one solution, it's actually like it would be a dream if it works as well as it purportedly
+1312	>> Yeah. I mean, I had the 14-inch version of the laptop and everything about it is sick. It has good battery life. It has nice screens, good GPU power for playing games, all that
+1322	type of [ __ ] Everything is perfect. The only thing that's obnoxious is like the typing position and the mouse or the the touchpad. So, you basically have to use an external mouse with
+1332	it. It's too [ __ ] to do it. >> The keyboard is pushed like all the way up to >> Yeah. So, it's kind of cancerous to use it on a plane. That's the only other part that kind of sucks. >> Planes. I still use mice.
+1343	I always bring a mouse with me. I use a wireless one, so [ __ ] it.
+1352	Can I have the laptop once you're done using it? No. [ __ ] no. I give my [ __ ] to
+1366	Dan and suggesting [ __ ] laptops. I'll have you [ __ ] know. I have I am >> I can only act on the information given to me. Okay. So, Molina bitched at me. That's
+1376	her goddamn fault. I asked her [ __ ] repeatedly, "Hey [ __ ] are you gonna play [ __ ] video games on this?" No, no, no, no, no, no,
+1387	no. Then I get it and it's like, "Why can't I play video games?" Cuz it doesn't have a [ __ ] GPU. You said you didn't want a [ __ ] GPU. You weren't going to play [ __ ] games. Okay. You said all you were going to do is
+1397	use a [ __ ] webcam and do that [ __ ] And I get [ __ ] blamed. I can only give answers. I'm not like a psychic. I can't like foresee that you will change your patterns. I
+1407	don't know if Steve is going to become a scientist. He's like, "Dian, why didn't you get me an RTX video card that's uh good for crunching proteins? Didn't you know that I was like, "Dude, I I can go
+1417	the information you're given to me."
+1421	>> Come on, Dad. >> Everything else I've said has been
+1427	>> What's your current uh laptop goto, Dan? Like, what's your >> MacBook? The the best laptop that there is, a MacBook Pro. >> The problem is >> Oh, I You know what? A year ago, I might have
+1437	said that, but now that I have one for work, I [ __ ] hate I hate Mac OS. I I actually hate it. >> I think it's actually like the best
+1448	>> Oh, the hardware is so good. I have um I have an M1 14in Pro, >> but the software is so [ __ ] I hate Mac OS.
+1458	>> Wait, why do you What's the complaint about Mac OS? My biggest complaint is on Windows, the Windows key shortcuts are always operating system based, right? Windows R is
+1468	like run, um, stuff like that. On Mac OS, it's just a free-for-all. Um, so like command C will be copy and then command H will just open some random
+1478	[ __ ] system menu. It's Yeah, it's just not good. And they just have to be different. So I hate it.
+1490	Sounds like a user problem. >> It [snorts] is. >> It is.
+1497	Okay. Okay.
+1503	>> Good one, Dan. >> Yeah, I know. You know, I wasn't going to do it, but you know, do it anyways. >> You know, that's that joke is as old as time. It just keeps on
+1513	giving.
+1521	What is the [laughter] What is the Hold on. >> You ever know Do you ever think about keys on your keyboard and you don't know what they do? >> I'm trying to think which ones I don't know.
+1531	I don't know what maybe some of the F keys are bound to um >> [ __ ] that. There's like a um >> What does the printer key do? >> I'm that takes a screen print screen will take a screenshot.
+1542	>> No, not that one. The one to the left of control. Right control. What does that one do? >> Oh, that was actually that's what inspired that question. That's what I was just going to ask. What the [ __ ] does that key do? It's like I just
+1552	tried it. Is it right click? I have no idea.
+1557	>> is it? It looks like Yeah, it's a right click button. >> But on what? Yeah, it is. It is right >> Yeah, I've never used that key in my >> They should change it to just be the
+1567	right click because it looks like a little printer thing. Um, okay. Home. I don't know. I know what page up. I know what page down does. Insert delete. Yes. Scroll lock.
+1579	Uh, what does scroll lock do? I mean, obviously it locks scroll, but what? I don't know what it does. I don't >> Never. I don't think I've ever like seen it used.
+1590	>> Pause break is kind of like a control C, I think, sometimes. Is that right? Or >> I think on older systems it was. No >> So, I don't know what home and
+1600	end would
+1606	Home and end is good for navigating around a U. >> Yeah. Yeah. All the way to the top. All the way to the bottom. >> Wait, it doesn't even work though. Like if you click in chat and you press home, I think you would expect it
+1616	to go all the way top. It doesn't even work. >> Um I've only ever used it in command line stuff. I've never used it in like a web browser.
+1629	>> They should update these things to be useful. Like you're in DGG chat, just press scroll lock and the chat stops [ __ ] scrolling. See, that would be an actual useful function for a [ __ ] button that is not useful
+1639	anymore. You know what? In fact, can't you modify I bet you could modify chat to actually listen for that and stop it. >> That's you could modify you could do like the build your own keyboard
+1649	thing and then just program like hotkeys into the firmware, too. >> Well, I don't I don't think there is a um because that would have to be more of a macro. Like if you wanted a chat to stop scrolling,
+1660	uh you would have to like basically go to the taskbar and move it up the context menu. Actually, not even just one. You have to move it up more than one line. >> So, but you could you could have
+1670	in the code of the DG codebase listen for scroll lock. And if you do that, you would just pause autocrolling. >> Yeah. Or you can just use Firefox. Uh there's a bug that just does that to begin with. So, that's
+1680	pretty cool. >> You know, I just gave you a huge big win idea and you're not implementing it. >> Yeah. That's because we're too busy implementing these [ __ ] streaming services, okay? They things have to
+1690	get better. We need better APIs.
+1697	>> You know what? I like I do like your idea though, Dan. I do like it. >> Yeah, it's a good one. >> I like it too, Dan. Thank you. >> And home and end. Listen for those also. We can make
+1707	DG can be the one >> [ __ ] Vim mode to it while we're at it. We can just everyone can just do their own little shortcuts and then no one will be able to enter or leave >> here. Here we go. Scroll
+1717	lock. Stop >> Oh, your stream stopped. Nice. Really good [ __ ] Steve. >> There we go. >> Oh, there it is. Just um No, it's >> No. Yeah,
+1727	>> I just tried to redo my Google Drive and I was trying to resc my entire [ __ ] folder cuz I think I made a new folder and it's trying to do everything. And now this computer's lagging and I don't know. It's cuz the network is lagged too much cuz it's on fiber and
+1737	now my synergy won't work. Cuz the network is overloaded. It's okay. Wait, can you guys even hear me? >> Yeah, I can hear you. >> Yeah. Okay.
+1748	You know, I'm just You know what? You didn't respond to any my messages this morning. I feel like I sent you a bunch
+1758	of good ones also. Well, two good Well, one good one and then one >> I I can't even That's fine. You're just you're preoccupied
+1768	with >> I am, Dan. >> I know you are. I know you are. Because in times of great stress, we become single core.
+1778	No hyperthreading >> Okay. I just got to My mouse is lagging, but if I'm slow, I can get down to the Google Drive. >> Oh, I hate it when that happen.
+1788	>> Yeah, I know. But then you get all the way over there and you just adjust a little bit too much and it [ __ ] goes past the icon. >> That [ __ ] >> No, we're getting there. Okay, get up. No, no, no, no, no. Oh, hold
+1799	on. Oh my god. It's like the hero reaching for the [ __ ] final button to stop the bomb. Pause. Sinking.
+1815	>> Please pause. Oh, yes. Yes. Okay. All >> Does it let it should let you throttle >> Yeah, it does drive. I just I didn't know it would try to
+1825	redownload. I don't even know where it's trying to redownload every [ __ ] file to.
+1832	>> Okay. What is happening? Okay. I think there's a selective sync, too. I think you can like rightclick a folder and it just be like online only
+1842	access.
+1861	>> I'm sorry. Now my stream needs to catch up. You're lagging. Ser, shut the [ __ ] up. It's coming. Okay. It should be catching up soon.
+1887	X slide, please. >> No, it should be catching up. It's probably just Yeah, [laughter] [ __ ] you, >> It's always a classic. >> Oh, I love PowerPoint meme.
+1903	I don't I don't know what's happening with anything. It's okay. I I do know.
+1921	Are we good, guys? Can you guys like refresh or should I like stop and restart my whole [ __ ] stream?
+1932	>> If you guys can hear everything that's going on, >> I want you to say firet truck in chat if it's caught up. >> Fire truck. >> Fire truck. >> Looks good now. Yeah, but I don't know. No. Why would you type it in chat, you [ __ ]
+1942	[ __ ] Now, I don't know if they're gonna be >> They don't know. They don't know. See, look. They don't know to retype it. They're stupid. They're like, "Why did Dan type firet truck?" >> See, they don't
+1952	know. Look how delayed they are. They're still like, "I don't get it." They're They're like omegaoling me. Like, why would he do that?
+1960	>> See, there we go.
+1976	Oh my god, it's so delayed.
+1981	Okay, I'm just restarting the stream. Okay. All right. Stop rumble stream. Start rumble stream. Okay. Stop YouTube stream.
+1992	>> It is [ __ ] lagging. Why is it getting >> Well, no, it was delayed because it was probably trying to buffer and catch up to when it was laying before. Yeah.
+2016	It's just it's just a day. All right, I'm deleting all my VODs. August, I hope you have most of these. Good luck. I'll leave like three in there.
+2039	Stephen, what are your thoughts? An Obama bonus meme. Yes, I wrote your name with PH. [ __ ] you.
+2096	>> Okay, if you can hear me right now, say police car. >> Police car. >> I already did that joke. He's not impressed anymore.
+2106	>> Wow, look at that. Instant police cars.
+2118	Upload. Okay.
+2125	>> Are you live on Rumble? >> Wait. [ __ ] Let me check. Are we back on Rumble, guys? Yeah, we are. We're good.
+2138	>> So, I want to tell you something. Go ahead and tell me. So, how many police cars do you think you got in uh in DGG
+2148	chat? >> Um, how many police cars? Wait, what did you just ask me? >> Yeah. How many people do How many people do you think said it? >> like,
+2158	right. Yeah, maybe like 150. >> Or at least you had five in Rumble chat. >> Well, I mean, it's just it's just some sort of approximation of how many I know.
+2168	We're going back to like that >> Oh, if the viewership is legit internet.
+2176	it's okay. A lot of people in Rumble are watching on their Roku TVs and they're or they're >> That's true, too. But there's also people in here typing that didn't even say police car. So, like there's a guy
+2186	below above him, Jalpion. There's this guy Charlie Smith. Like, these guys didn't even [ __ ] >> It's just averages. Yeah, it's just averages, right? Not everyone in DGG said it either. No [ __ ]
+2199	Yeah, sure. But so like if I have like 3,000 connections to DGG and 100 people set it and I've got >> 400 connections in Rumble
+2209	chat and five people said, I don't know what the ratio >> I don't know if it's that often. I'm not I don't even know if it's 100 or what it is, but yeah,
+2221	>> you had about 130 people say police car in DGG. >> So, I don't I don't even know if it's Damn. Dan's Dan is opening
+2231	his own streaming platform soon, guys.
+2245	Beast of the Saints tuition.
+2253	>> Thoughts on the Justin Royland situation? Yeah, apparently he was ex He got off on everything. Oh, literally. >> it's it's not it's not going to save >> Well, yeah. No [ __ ]
+2263	Well, okay. >> What did he actually Here's the problem. Okay, keep in mind I barely know much about this, so tell me if you know more. >> So, initially it seemed like everybody was really
+2273	mad because of him being inappropriate with minors. But when I saw the texts with him and minors, it seemed like he was being edgy and dumb. But I didn't see anything
+2283	sexual. But then it seemed like the reason why he got kicked off of Cartoon Network was because of a domestic violence thing that was a big deal. Um,
+2294	so, so I don't know what he got. What did he just get acquitted over? What charges were just dropped? Was it domestic violence stuff or was there even anything with minors that was like ever part of the court thing or
+2307	>> already said I don't know. I have no idea. Maybe chat knows >> the DV charges were dropped. Gotcha.
+2317	>> O, if he was a woman, he might be welcome back, but he might get the Nico treatment with all the other female streamers tweeting how brave and proud she was.
+2334	You want to know what the worst thing about apartments are? You know what the biggest red flag is? Guys, if you're going to move into an apartment building, you should check out the apartment 3 months in advance. Find something that's
+2344	out of order and come back once a month, every month, and see if it ever gets [ __ ] fixed. >> What's the problem? >> Just the elevators in this apartment are going down all the time. And when you
+2354	live on like the [ __ ] 30th floor, do you notice it's like stepping into an elevator and it's like three and then you start going five and then it starts going, it's like six. You're
+2364	like, "Oh >> kill me." >> I think, man, this is like this is some illegal [ __ ] but I'm going to go ahead and say it. There are keys
+2374	that you can buy for the elevator, and when you get in it, you can just turn the key, and it'll go directly to your floor. It's a fire mode. >> The fire mode. The fire keys. Yeah. Thanks, Dan. It'll just skip every elevator
+2384	or skip every floor except the one that you go to and you could just buy them on eBay. I don't know if it is illegal. I bet you'd have to check to see
+2394	if there's a >> There's a whole talk somebody did. >> Would that be illegal or would that be >> you know, you're you're
+2404	modifying in a person? Like, is it illegal? I mean, if they can make [ __ ] radar scanners illegal, how could it not? How could they not make something like this? >> They probably just [ __ ] you under the
+2414	fire code because like if you're [ __ ] around with an elevator and there's an actual fire, >> like you'd be impeding actual firefighter things. I don't know. That's I I would There's no way you
+2424	can just do this. And >> I'm not saying it's not against code, but it's like if I go to your house and I [ __ ] [ __ ] with the steps, like that's against code, but is it
+2434	illegal? Is that a criminal thing that you did? Or is it like, hey, you're not compliant with the the code or something? I'm not sure if it's go to jail illegal or just like, you know,
+2446	maybe they can sue you illegal. I would definitely buy the they can sue you thing. I also thought those keys put it into like a total manual mode where you have to drive it
+2456	up and down. You can't just hit like floors. Or maybe that was a different There's like a maintenance key you can get for some of them as well. That might be what I'm thinking of.
+2476	You know what else? I had a thought last night. Would it be legal if when you parked in a parking lot that's private, so not on the street and
+2486	not in a uh and not while you're driving, but would it be legal that whenever you parked, your license plate automatically got covered and nothing was shown? Like, you know, imagine
+2497	I can you in your in the front of your house. >> It would come down to um presence on public roads. >> That'd be my guess. >> No. So, I'm saying when you're driving, the license plate is shown. >> No. No. Yeah. But that's
+2507	what I'm saying. Like if you're parked on like the side of a street or something, I feel like you could get in trouble. But if you're parked like in your driveway, I don't know if you are if you're legally required to display tags there. >> Yeah. Like
+2517	in your driveway or in a supermarket parking lot or in a private place, not on the street.
+2530	Yeah, I don't I don't think so. But hey, what do I know?
+2536	>> I don't think so. I don't think it's illegal. Only when you're straight. >> Yeah, on like farms and stuff, you don't even need license plates, right? >> Or a farm plate at most. But those are super easy to get.
+2550	>> How the [ __ ] did this save? I try so often to make my [ __ ] save. I don't know where I'm at on this save right now.
+2577	>> So, I think I'm going to go ahead and >> this issue. Yeah, I'm going to I'm going to say it. Yeah. >> Or do you want to say it? >> No, you >> No, Dan, say it. Steph,
+2587	not Stephan. Stephen is more pronounced than saying it. You've said it many times. >> True. I do quite often, especially when we're hanging out together. >> No, but I think it's more impactful
+2598	if you say it because it's more real. If I say it, it's like, okay, just something being said, but if you say it, it's like, you know, wow, he said it again.
+2608	>> Go ahead, Dan. What do you just What do you want? Just say it. What do you want to say? >> Should it? No, it should be you. >> getting hacked. >> Oh, did you see Linus text tips?
+2618	His [ __ ] YouTube channel got hacked. >> You mean Lionus? But yes, I did see >> RIP how much money they made. >> A couple that got hit. There was one that was live for um
+2628	like at least two or three hours, too. >> I think it was Short Circuit. One of their other channels.
+2636	>> You think they made a lot of money?
+2654	>> So, okay, fine. I'll say it. Uh, so I had a long talk with Steve last night at our dinner. Very romantic. Molina was there, but you know, that's expected. Um,
+2665	and I think what's going to happen, and we're working out the details, okay, but Steve has kind of become relentlessly
+2675	jealous of how successful uh, No Jumper has been, just like the the platform of having a podcast and like having multiple
+2685	shows and uh, all that stuff. So, Steve begged me and uh, we're going to we're going to do that type of thing. oursel. We're going to have kind of the no jumper
+2695	format for uh for what we're >> so we're working it out now for real, you know, >> for real for real. >> Look for look looking for a place for a studio
+2705	and we're going to you know maybe we'll start with one one show then we'll move on to a few others. Um but yeah, there we go. Um >> how exciting, Dan.
+2715	>> Yeah, so exciting. You know, we're working out a lot of the details on guests and uh topics and things like that. So, you know, it's all it's all, you know, totally going to happen.
+2726	Uh, everything else.
+2733	The doubters are going to get
+2738	for once. Or are they? >> Oh, they are.
+2760	Um, how's your life been, Cake? I don't know how public you are with anything. >> Um, things have been all right. I mean, >> yeah. Uh, I mean, I have a house now, so like that's pretty fun. That
+2770	takes up a ton of time, but uh, at least I'm not a a rentoid anymore. So, >> Wow. How's that? How's the homeowning experience been for you? Has it been >> Uh, it's actually I enjoy like the
+2780	um like working on stuff, so it's actually been a lot of fun. Um, just a lot of like really challenging, really stupid things that you would never think about that come up. >> Um,
+2791	but yeah, I mean, things have been going pretty good. It's an older house, but not like stupid stupid old. Uh, it's like not going to give an exact tier, but h yeah, just working on
+2801	that, building it out. you know, I've got this new job that's uh pretty interesting right now. But uh yeah, you know, just memeing it up, trying to
+2812	trying to make DG as a service happen eventually. >> Oh, yeah. We have two clients we're bringing online soon, right? >> Yeah. Um actually, we actually might
+2822	soon. Yeah. Um I have two cats now. I had one before, I have two now. That's cool. What's new? >> Uh, it's a tuxedo.
+2832	Uh, let me see if I can get a picture
+2846	here. I'll send it I'll send it to you. I'll post it in chat. We'll send it to
+2865	>> Yeah, I think he's about eight or nine months old now. So, he's still in that um like overly kitten stage. He doesn't stop licking,
+2876	too. He uh was abandoned by his mom, so he never really got like weaned off as a kitten. So, he just wants to to like lick like non-stop. Like I wake up almost every night to my hand being
+2886	licked or something. Kind of annoying, but kind of cute.
+2900	>> Uh so what's on the agenda today, Steve? Um, got two really long videos to watch and then hopefully I'm clearing out this beating this level in this [ __ ] game. Okay, it's a hard one.
+2910	It's a hard level, Dan. One of the hardest. Maybe the hardest level. I don't know how much you care.
+2930	Is this like one of the final levels or >> No, it's just this campaign, this game is just I don't think it was made very well. So, there just happens to be like some of the
+2940	levels are like just disproportionately challenging because of the not so greatest way this game was made. Wait, hold on.
+2958	d um [ __ ] I don't know what I can say. Hold on. Let me just clear these.
+2978	What um what's some stuff you've had to do so far in your house? Cake. >> Um well, when I first bought the house, it um I knew this going into it. I didn't do like the
+2988	omega [ __ ] FOMO [ __ ] where like waved everything. So, I had it inspected. Uh, one of the things the house had was a circuit breaker panel that, uh, apparently the company
+2999	like went out of business before it could get recalled, but they're just super notorious for starting house fires and have like a 60% uh, failure rate. So, I had I had
+3009	to have that replaced. Um, I had to have a water softener put in uh, because where I move the water is >> extremely hard. Yeah,
+3019	it uh it was like within a year it was already [ __ ] up like new plumbing >> Um I had to completely redo the laundry room. That
+3029	was um a lot of not I don't know. The house is very weird. It was like it should never have been a laundry room, but it is.
+3039	>> So making it work and putting proper plumbing in. Um the house had old radiators that I had to remove. That made it look not
+3050	100 years old. Uh, what else have I had to do? I had my heat go out once. That was that was neat. Um, >> got a real fixer upper,
+3060	huh? >> Yeah. Yeah, it's not um not anything like [ __ ] Uh, it's just like a bunch of annoying
+3070	things. >> Um, yeah. I'm trying to think. It's mostly just been improvement though. It's mostly just uh going through like remodeling a room at a time.
+3081	Um it's just very dated. Everything was taken care of, right? So like everything is in like good working order generally, but um it's just very old. I bought it from some
+3091	old people. So >> You say what kind of heat you had? It's a heat pump. It is a all electric house. Um and honestly, heat pump not as bad as I thought it
+3101	would be.
+3106	What does it understand a heat pump and like what does heat pump mean? I actually have no idea. >> It's just an air conditioner running in reverse. So instead of um the way that the
+3116	way that I understand it, it's that when you're using an air conditioner, you're using like the state of refrigerant to move the hot air in your house outside. That's why
+3126	like the the vent outside is going to be much hotter. Uh, heat pumps just run in reverse where it's taking the heat energy out of the air outside. So, even if it's like 40° out,
+3136	there's still heat energy in that in that air. It's taking that energy and then taking the heat and moving it inside the house. Gotcha.
+3150	>> All right. I got some uh stuff to do. I'll catch you guys later. >> Be careful, babe. Love you. Have fun, Dan. Yep. Wait.
+3164	What is this? >> He says he's not a moderate. He's Bernie Sanders in Joe Biden's face mask. How based would that be if that were true, >> No.
+3175	You know what Bernie Sanders would have done? He would have erased all student loan debt via executive order, not just the moderate amount that Joe Biden reduced. Bernie would try to
+3185	get us Medicare for all, universal healthcare. Biden hasn't lifted a finger. He would get us a public. >> That's the agenda for today. What are we doing? Just uh >> there are billions. >> Um I got to watch this. I
+3195	need to watch this train match debate. >> That sounds um that sounds like fun. I got to bounce to a meeting in 5 minutes. So um have fun. >> Yeah. Have fun.
+3205	Be careful, babe. Love you. Bye. You too. Bye.
+3226	Oh, Mitch. What are these Mitch? >> Very bad. Right. Was a private call and yes, I did [ __ ] talk a song. I said something about how back in the day he was trying to like
+3236	uh, you know, just network with people and [ __ ] and I kind of worded it. I don't know how I worded it, but I I worded it very bad, right? Worded it very bad. Um, yeah. But the thing is,
+3247	in my opinion, Hassan did do that. Like I didn't even know the dude and he hit me up a few times like for some I can't remember what but I thought he was cool. I thought >> Hassan hit you
+3257	up. Weren't you like literally like thirsty as [ __ ] in his DMs trying to get him to respond to you and he didn't say anything. >> Thought he was cool. And again I think I was wrong. I was being kind of a piece of [ __ ] and I
+3267	was definitely wrong. And I was also trying to just kind of cater to the agenda that Train was on about. >> Yes, we know Mitch. This is what people criticize you for is you will say whatever the [ __ ] you think whoever is in front
+3277	of you wants to hear. I don't think I don't know why he thinks he's like saving himself with this. Right. It's like I was just trying to be one of the boys be like, "Yeah, bro. Like you don't like Assan? I don't like Asan. Like I got your back." I was being a fake [ __ ]
+3287	100%. But then when his son came back and leaked my DMs with him, that wasn't even [ __ ] me talking to him. I swear the dude any of the [ __ ] was like, "Hey man,
+3297	my music manager was trying to network my music. I gave him access to my Twitter and I was like, "Yeah, man. like message people, see who can help with the EP, whatever. He spammed us on for some reason. It was a private call.
+3308	And wait, am I crazy? Weren't the messages like, "Yo, we should hang sometime when you're in [ __ ] Miami or not Miami, I'm sorry, when you're in LA." Hold on. Wait,
+3318	what?
+3322	Talking like I should show you my DMs with him [ __ ] you know, in 2019 or whatever the [ __ ] Like, dude was like literally like just begging to be a part of the scene, you know what I mean? And then it's just like,
+3332	>> oh man. And I fell for it. >> He just switched up.
+3339	>> And I fell for it. Wait, what? Was that my voice?
+3345	>> I don't even know what I was trying to >> Oh my god. Okay, that is wild.
+3357	soon. How long? 19. Yo, let's chill soon. for the Do you think that this is Mitch's manager? >> How long are you out there? Weak. Yo, you bald?
+3367	Yeah, I'm down for whatever. I leave Saturday. I'm definitely trying to chill soon. >> You think this is his manager? >> Yo, if you're bored and need content, peep my dumb music. [music]
+3378	Happy for you, bro. Grind your You grind way too hard. Aha, man. Maybe don't. No shot,
+3392	No shot, dude.
+3401	>> Oh god. Okay, I don't know how much of this I can I think we got >> with beyond >> handle watching because apparently this combo is like [ __ ] five hours long.
+3434	>> Are we finally canceling Mitch? Bro, we're just we're in the Mitch cycle,
+3440	Is there a you Yeah, actually, [ __ ] this. Is there a YouTube upload of this combo? I can't watch this on [ __ ]
+3448	>> Ethan Klein having a civil Wait, what is especially if you're unfamiliar with the products that you're sourcing. Alibaba, in a lot of instances, you're going to get the [ __ ] product
+3458	and you're going to mark it up and you don't even care because it's not even about it's just about making money. You have no consideration or interest in it. >> Do you get it? You're only doing it because
+3469	you want to make money. That's the difference. The problem is >> I don't know why you linking us. Thanks. I guess
+3479	>> I want to you want to show >> four and a half hours. Oh my god, >> brother. First of all, listen. I am sick. So, this is a disclaimer, okay? As aggressive as I normally look, it might
+3489	look just as aggressive. >> As long as you [ __ ] cut that Abraham Lincoln ass [ __ ] facial hair off, bro, you'll be fine. I think, >> brother, if you can shave a little bit off
+3499	that beard and and like let me glue it on. Hey, we can maybe find a common ground to do that. He's representing you cuz that's that that's a fact. I mean, if you're going to push with the other streamers that
+3511	Good luck. >> This works. No, it [ __ ] up again. >> You're back lit. You're back lit. That's >> What does that mean? I'm back lit. So, if there's light in the back, the the >> streamer, by the way.
+3521	Yes, bro. You need >> I still have I I still have a C920. You understand? My camera's like $99. >> Yeah, that's probably I mean I'm using that as well. I literally also have a
+3531	C920 on my OBS. Oh my god. >> Wait, watch like the first like 10 minutes when I turn it off. >> Oh my god. This you you actually look good, X. >> Okay, let's hear it.
+3541	So, XQC, you said >> that uh you know there's both sides of this. I don't even know what my side of this is. I don't even know what this is, but let's hear uh you
+3551	uh talk about what both sides of the the altercations are because there's apparently a lot of subweeting you said is going on. >> Yeah, to be fair, I Damn, this is actually kind
+3561	of working, isn't it? Cuz to be fair, I don't think we're going to find a common ground for the things XQC wants us to talk about. >> no, I don't want you talking about anything. I want you guys to talk about
+3571	whether you want to talk about one another. Let me push one or not. I know there are some things I spoke with both you guys on off stream about this. >> Yes. And I have a good school of it. And if you don't want talk about certain things, you don't have to. Okay. Just fine.
+3581	I think I have arguments. You have that impossible to the ideologies, right? But >> I don't think so. I I don't think it's like an ideological difference. Or maybe it is. I don't know. I actually don't know. So, let's I
+3591	want to I want to I want to hear from train about what the what the issue has been. >> So, let's start from the beginning like, right? Should we start from the beginning of uh >> I mean, see, like here's here's a good question
+3601	to see what we're to see what we can so so we can figure out what to choose to talk about, right? What is the goal for this call? If we can come up with a goal for this call, then we can decide what to talk about. >> I mean, I'm just I'm freestyling. I have uh
+3612	you know, I I I don't I don't have like any opinion on this. As you see, my goal is you guys stop tweeting each other and sub clipping them. >> I don't even I don't even subweet to be
+3622	honest. You guys go >> like what when when have I sub like when I talk about train, I I talk about train in like very specific uh very specific ways. I think a lot of people say I'm subweeting other people, but like I don't know. I legitimately don't know. So, if you have an example,
+3632	this is not a debate. if you have an example that would be helpful for me to understand what you mean and then maybe I can >> Okay. Um a thing is like >> whatever um you know
+3643	one issue that I've seen in the past right is um train will bring up you right and then I'll bring up pokey or whatever and then you'll watch a clip and it'll be like oh >> wait hold on
+3653	my internet is lagging really bad right now. I don't know why.
+3658	Oh what's going on? What are we doing? [sighs and gasps] What are we doing? Google Drive.
+3670	Google Drive on why you doing this?

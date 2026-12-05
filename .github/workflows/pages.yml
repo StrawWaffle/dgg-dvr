@@ -43,6 +43,8 @@ jobs:
         env:
           PUBLIC_YT_KEY: ${{ vars.YT_API_KEY }}
           THUMBS_CACHE: .cache/thumbs.json
+          # The transcript search's index (scripts/said.mjs) peaks near 1.7 GB with every stream in.
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

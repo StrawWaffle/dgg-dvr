@@ -1,0 +1,923 @@
+175	Okay, I can't, guys. I stayed up till [ __ ] 5:00 a.m. trying to [ __ ] fix this [ __ ] and I'm I'm my mind is just [ __ ] blown to
+187	Where's my YouTube chat? Oh my god.
+192	Okay, we're literally my stream is done. I'm retired and and I'm not coming out of retirement until we figure out how to fix this [ __ ] problem.
+222	My I cannot upload where are we? I cannot upload any files to my Google Drive on my Google account. Why?
+232	How?
+244	Show me an error. >> Oh my god, that's so cute. Do we have a cute flare that you think that Google Drive would give any meaningful [ __ ] error ever? Is there a way to find
+254	meaningful errors?
+270	Click drag. What it does is it'll say uploading one item. It's saying starting upload. It'll freeze here. Suggesting that I use something different
+280	is getting you huge bands. Where you [ __ ] [ __ ] I have a whole automated process. I have two terabytes of storage that I pay monthly for. It's a lot of data that I move in and out of
+290	this. I have to have it go to a folder that automatically syncs with somebody. I can't just upload every day to another [ __ ] drive. Okay? It's not a space issue. No, it's not that [ __ ] stupid. If I was full on my Google Drive, obviously. Okay.
+303	[sighs] Sorry.
+308	Dev Console under response tab. Where is Chrome dev console under response tab? Why would it be where I don't even know where that is. Chrome dev console. Right
+318	click and inspect. Go to network tab. See what's happening with the request. Okay. Hold on. Let me let me fully explain. Okay. Oh, upload failed. Okay. Let me fully explain the weirdness
+328	that's happening. Okay. Listen to what I'm saying. Okay, hold on. Listen to what I'm saying. Okay, hold on. Listen to what I'm saying. Okay, hold on. Listen to what I'm saying. Okay, hold on. Listen to what I'm saying. Okay, hold on.
+339	I cannot upload to my Google account to my Google Drive with my Google account. Okay, I cannot upload on this
+349	computer. I cannot upload on this computer. I cannot upload on my phone when connected to Wi-Fi. And I cannot upload on my phone when
+360	using 5G. So it's not my computers. It's not my internet account unless the internet happens. No, hold on. If I log into another Google
+372	it's not a daily. Hold on. Let's just assume for one micro minute that it's not something as [ __ ] [ __ ] as I uploaded 750 gigabytes every single day for the past five
+382	days and I didn't notice. Okay. So let's let's move past the the [ __ ] problems. Okay. It's not full. Okay. Can someone else upload to your drive? Yes.
+392	And I can upload to other drives with with other Google accounts. Um, I wonder if I can upload to another person's Google Drive
+402	with my account. Hey, can someone share me a Google Drive or something and see if I can upload to your Google Drive
+413	with my account? I don't know if that'll help us at all, but that'd be
+418	Have you tried other file types? It's not I can I've got three. I've got a small video. I've got an FV, an MP4, and an image account uh or an image file. I cannot upload
+429	any of these. Failed. Failed. Failed. None of these work. But if I log into another Google account and then go to another Google Drive, I can upload all of them.
+443	Have you tried different browsers? Why would a different browser matter if I can upload to other Google drives on the same browser? It's the problem with the client or the web interface both. And it's on
+453	my Does Google Drive have like a user properties to change permissions? I thought about that, but I don't know where to even see that. Like I can see I
+463	can manage access, but I am the owner on I'm the owner of the drive. I don't know if you can get more permissions than that. Like when I look at myself, I'm the owner.
+478	Okay. Can't close Vim links me another Google Drive.
+486	Drop files here.
+492	I can't I can't upload I can't upload any files with my Google account. Why? What could it mean? Okay. But now if
+502	I log into my another Google account, let's try this Google
+536	why the [ __ ] is this not working?
+548	Why won't it let me view this under my under my Google account? My other other a [ __ ] Hold on. Is that debate today? I have no idea. If they reach out to
+558	me, it is
+562	time to start searching through here.
+567	What am I searching for?
+589	Can you give me a tail? Can you see if your account is banned? Um, oh [ __ ] Good call. Good call. Good call. I'll check that. Hold on. Hold on.
+603	One second. Let me just make sure I can Yes. Okay. So, Vim gave me a folder and if I log into another Google account, I can upload on that.
+616	But if I go back to my Google account,
+628	when I'm logged into my Google account, I cannot upload any files to any other drive,
+639	including my own, from any device on any internet
+646	Okay, hold on. View the status of an account. What is this? Sign into your Google Admin Console.
+656	Click add account. What is this [ __ ]
+675	Okay. admin.google.com.
+689	Sign in with an admin. Oh, no. This is for Google. This is for workspace stuff.
+697	Wait, did somebody link me?
+716	This is what I don't know if you're even going to have videos for the past like five days.
+723	Is the Google Drive desktop app out of the question? No. I use that app, but it's not working. Nothing is working. Hold on.
+798	Sorry, hold on. I'm reading this page. Can you create a new Google Doc drive from within the Oh, hold on. Let me try.
+818	How do you create a new Oh, new Google Doc. Create and share.
+829	Test test test.
+835	Yes, that did work.
+840	But I don't um I'm not technically uploading that file. I think Google is like creating this locally on their server. Well, as local as you can be on a cluster [ __ ] [ __ ]
+850	It's not me uploading a file. But yeah, that worked. But
+859	to check the response to the network tab in Chrome tools like that one chatter said a lot of websites. Okay, I don't know where the network tab is. How do I what do I push? What hotkey? If you click view,
+869	what does it say? Oh, hold on. What is this?
+917	It's not the network. If other accounts are working, just you just have to reconnect your account. How do I What do I mean by reconnect my account? What does that mean?
+928	Press F12 in the top bar. Okay. F12.
+935	The upload fails for small files, too. Um, I didn't try small files. I'm just trying to upload a ton of files that are one terabyte in length. Um, I didn't really think to try smaller files. I just tried one terabyte
+946	files that failed over and over again, and I didn't even think to try a different format or a different file type. So, um, I'll I'll try that. Okay, I'll try that.
+976	Okay. While I'm on the network tab, try and upload a file. Okay. Try to upload three files. Network tab.
+987	Seems like all three failed. I have literally the network tab is empty. Is something supposed to show up Oh, wait. Message
+997	was typed into the filter. What's supposed to show up on my network tab that is helping me?
+1009	Need HTTP status code. Status. I see a whole bunch of 200s. Is that it? Any XHR request equals
+1019	bad. Oh, I see lots of XHR requests.
+1036	Red equals bad. Well, no, it's red. It's all blue, but it's blue under a tab called waterfall. Filter by XHR. Okay.
+1053	It's not I'm not I don't know what I'm supposed to look for. I see [ __ ] but
+1063	you're looking for 300 to 599. Well, none of that is all just status is 200.
+1071	Try attaching a file on email and sending it to yourself.
+1089	I didn't do any emails or anything last
+1094	to Stephen Bonnell.
+1108	one, two, three as attachments. Send to Steven. All three of these seem to work just fine. Attaching an email worked.
+1123	[sighs and gasps] Did you try upload with the network tab open? It won't really show. Yes, I did it with the network tab open. I mean like I'm seeing things where the time response is like
+1134	1 minute 47 seconds 20. I'm guessing these are probably my errors or something, right?
+1150	view the response messages for each
+1156	I don't know what me what what what message I see the names status type initiator size time.
+1169	hold on.
+1178	what the [ __ ] is this? Oh, cool. Just cleared everything.
+1188	Okay. F5.
+1194	Boom. Okay. Network.
+1209	Uploading three items. They're not going to upload. Okay. Hold on. Getting
+1216	a screenshot for the cake.
+1247	If you filter by status, are they all 200s? Yes, there's one 204.
+1256	I don't think that's irrelevant. Preload some [ __ ] I don't think that means
+1276	>> filter by batch or V2 internal. So you can see these responses. Yeah, that's what the ones that are taking longer all are. Yeah.
+1296	This seems like what it is.
+1302	A shared drive can contain a maximum of 400,000 items. No, it's not. Other people other people can upload to my
+1324	Did you get a quota increase? I'm not uploading 750 gigabytes a day. Stop. Have you disconnected and reconnected your account to the drive? How do I do that? It's my Google
+1334	Drive. How do I connect How do I disconnect and reconnect my account to it? What does that mean? Explain to me. Walk me through that.
+1345	Can you upload to your drive from a cellular network? No.
+1354	Click on the Google Drive icon in your system tray. Click the No, no, no, no, no. That's for the app. I I'm having trouble even with the web part.
+1436	>> Okay. What's YouTube chat got for me? Destiny, can you restate the issue?
+1443	Disconnect and reconnect account. Scroll down. I don't know. Okay. Hold on.
+1449	Disconnect and reconnect Google account and the app. No, no, no. This is just for the app. I don't have problems with just the app. I have problems with my account. Okay, hold on. Okay.
+1489	The app is the problem with your Do you think so? Okay. You know what, [ __ ] it, dude. [ __ ] it.
+1499	Maybe. Maybe it is. Maybe it is. [ __ ] it. I'll try it.
+1520	Who said it? Oh, you're so beautiful.
+1525	[sighs] Who said it? Who said it?
+1568	What does the app is the problem with your account mean? I literally can't parse that. Somehow my Google Drive app being connected to my
+1578	Google Drive was serving as an account and sitewide blocker for my Google account being able to upload
+1588	any file across any device across any connection. I don't know why or how, but
+1598	that was it. Oh,
+1606	Sign in.
+1631	Delete. Delete. Let's see now. Upload these three files. And it is working. Why? How? Thank you.
+1641	Why don't we get real error messages on anything?
+1659	This is what happens when you cross
+1701	I need to um
+1706	dude, I was up until [ __ ] like 5:00 a.m. trying to I didn't do any emails. I didn't do anything. I have a gym today. My life is in shambles.
+1718	[ __ ] me.
+1731	Donations are coming through the desktop, not through the stream. I don't care. TTS sounds are muted. Oh, because I have my computer volume
+1750	Now is the perfect time to talk to Britney. Good one. >> Oh my god. Oh, you guys are beautiful
+1762	>> All right, [ __ ] I'm sorry. >> Apologize for that. >> What do you mean? I'm not your [ __ ] favorite React streamer. Okay, go watch Train Rex if you want him to watch if you want to watch uninterrupted cooking streams. Okay. [laughter] Jesus Christ.
+1774	My bad, bro. We're [ __ ] doing transformative content here. All right. >> This would have been a good clip. >> I still need to pee. I'm holding my wee in playing. Wow. Omega
+1784	low. Oh, that's why you guys are in here. Do more IRL to be 15K. Andrew, >> I guess.
+1794	Do you have the last part of your rebel recorded locally? I don't even know what I deleted or what I didn't delete or I have no [ __ ] idea what's still on my computer. I was going through so many files doing [ __ ] last night. Had
+1804	you contacted support? Yeah, I was with support for two hours, but they were running through like all the basic [ __ ] that um
+1819	it wasn't helping me.
+1831	arm up, put his finger on the trigger, and start. >> Oh, you see this?
+1872	Sorry, my Google Drive just tried to resync like every [ __ ] I don't even know what's happening. Let me just ch Hold on.
+1885	What is happening?
+1889	Google Drive preferences
+1896	mirror files.
+1928	Is there a way to set um there must be a way to set
+1936	data limits, right? Oh, up download rate. Okay. kilobytes per second. How many kilobytes is a gigabyte?
+1949	I want to set it to 400 gigabytes a second to limit it at that.
+1959	Oh god. 4,000 would be megabytes. 4 million would be gigabytes.
+1971	one. It says 100 million kilobytes a second. 100.
+1980	100 million kilobytes to kilobytes to gigabytes. Okay, that's our cap then. Whatever.
+1992	Okay. Save. Restart.
+2008	How much bandwidth do you have? You could limit it to 4,000 gigabytes a second. No, I wanted to limit it to I don't even know what I wanted to limit it to. Um,
+2018	gigabytes a second because internet speed is measured in bits. Why do we have bits and bytes? I don't actually even know if I can sustain this. I don't know. [ __ ] it. Let's see what happens.
+2028	resume syncing. Let's see if my stream dies again. Good luck.
+2048	Okay, it's trying to redownload.
+2073	Bro, this the Google Drive app is like so [ __ ]
+2082	[ __ ] weird. Okay, it's
+2090	okay. It's doing its thing.
+2102	Okay. Boom. Boom. Boom.
+2117	>> Okay. Google Drive.
+2129	What the [ __ ] Oh, I'm lo.
+2136	Oh my. Okay. Computers
+2148	Okay. I'm going to delete these and it's going to delete my local copy and then [ __ ] is going to be [ __ ] That's what's going to happen. So, let's not do that. Okay. Let's open
+2167	Boom. Boom. Boom.
+2175	Oh no. Hold on. File settings. Stream LV. [ __ ] that. Hold on. I'm Oh, wait. Stop recording.
+2189	Output. Recording. Oh, I can't change it all. I'm restarting my stream. Be right >> Measure of the other. >> Good job. I totally just cooked some dude's donut.
+2209	It's unreal that you don't have a home server set up to store all your VODs forever for a few grand. Bro, do you know how much [ __ ] data that would be? Why would I do that? What would even be the purpose of
+2219	that?
+2225	the 20th of March.
+2233	How do you score the difference between prostitution going to a different country to search sex? Um >> going to a different country to search sex. I don't
+2243	necessarily think going to another country for sex is wrong. I think going to another country for relationships is is weirder. You're about to arrest Trump. Okay. What is this >> up when
+2253	he won some award this year? >> Disagree with vehemently. Like people be like, "Oh, he's like," >> okay, we have this and then we have
+2267	>> career to learning." So >> this Okay. Thinks that like Okay, these two boom boom. This is yesterday's [ __ ] Replace existing
+2278	items. Okay. Holy
+2291	Boom. Boom. Now we look at this. Okay. Uploading items.
+2299	Control shift escape. Performance. What are we looking at? Oh no. Processes network. Okay.
+2311	Uploading. Two hours left. Man, you're really taking your time. Okay, I don't care. It's working at least. Okay,
+2321	I guess the browser upload is just slower than the application upload.
+2341	John, can you hear that? John. >> Oh, you got your ass whipped today, >> No, I didn't. You're [ __ ] >> Oh, yeah, you did. I had you on your >> You're such a little I had you
+2351	on your back. You suck, bro. >> You're such a little so weak. I'm glad [laughter] to know that. >> You're tiny. I'm like, this dude sucks. >> Everybody Everybody say you're so strong.
+2361	You're weak. Okay. >> You little fat. You're a John. >> Oh my god. You're so weak. >> First off, you hit like a If you even hit me. >> Yeah. Yeah. Yeah. I hit like a
+2371	I hit like a but I didn't hit you. You didn't >> You did CUZ I DIDN'T EVEN FEEL IT. >> Oh man. >> I felt Mely's punch more than yours. You little [ __ ] punk. >> Oh yeah. You're so mad. I can hear it in your voice.
+2382	>> Okay, John. I can't wait to beat [ __ ] out of you. >> Yeah. Like just like you.
+2391	Okay, this is working.
+2397	My stuff is working. We're good. Okay, I'm probably just gonna stream for like four hours today and [ __ ] [ __ ] off. Burning insulting Destiny for having weak arms. Is this where the There's like a there's a white woman
+2407	cope where they're like, "Oh, I could totally take you in a fight." And it's like, "Yeah, okay, dude. I don't care." Uh, I'll say this on the We'll say this on the Britney
+2417	stuff and then everything. I don't want to really want to do like a back and forth on this. Um, I think that somebody actually emailed me something really interesting a while ago.
+2430	Um, let me see if I can find it that I've kind of been thinking about
+2451	Oh, also apparently emails are fake. I just make these up to agree with me, I guess, too. So, yeah. I don't know.
+2482	Um, this is uh this is this is interesting. Hold on. Oh, I gotta relo. I gotta relo. I got to add an account.
+2492	[groaning] Oh, Destiny GG2.
+2528	the success of the charitable model. When you interact with people, you're incredibly charitable. This is a valuable This has been a valuable growth strategy for you as it allows new people to interact with you in interesting ways despite the
+2538	real possibility that they're awful people. It sustains the model you laid out a few streams ago. cast of interesting and disagreeable orbiters go leads into a controversial event/take comes out leads into research
+2549	leads into debate leads into drama over fallout leads into repeat without your charitability and your willingness to defend the people who come on your stream the retention rate for orbiters would be very low and that they would be more easily discouraged by your
+2559	community's negative feedback you make excuses for people who wrong you and you seem willing to take back this email was from like I think a week ago so this isn't related to the Britney stuff actually but you make excuses for people who
+2569	wrong you seem willing to take back people pretty quickly even if they wrong you in serious ways such Zirka for the Zirka anodrama. The current fire situation is a perfect illustration of where this can spiral out of control. I argue that this charitability
+2579	willingness to forgive works so effectively because you have huge overlaps with the people you interact with. Even when a mystery girl or a zirka snakes you, you could preserve your reputation because such a huge portion of their audience is already familiar with you. Even the
+2589	forgiveness/ uncertainty of contentious orbiters stimulates debates within the community which further boosts growth. Um oh this is in regards to the far person. uh the failure
+2599	failures of the charitability model with far these conditions don't apply. She's not another orbiter. She's another planet. This means that when she snakes you or shows the proclivity to snake you, your charitable approach fails. Her giant audience
+2609	is not familiar with you in the same way that prior snakes audiences were. So false or misleading narratives spread very quickly and you lack effective right of reply. This is part and parcel of creating new relationships and growing on new platforms.
+2620	So I know it is kind of impossible to avoid this situation. However, I think there are a few things you should be doing that could help. Partial solutions. I know you view a lot of discussions through a probabilistic model, but you need to apply this more stringently.
+2631	When you interact with new people, you should be assigning some probability to their snakiness and act accordingly. Let's say that after the first hour of conversation, we give her a 20% chance of snaking you. When you make decisions about future conversations, you should
+2641	ask yourself, "What can I do to minimize snakiness? What can I do to mitigate the negative impacts of a snake?" I think with this model, you should demand more of the people you interact with. With Far, given her newness, you should always be insisting
+2651	that you get your own recording of any conversation. You can leverage her massive channel to get this with a lot of people. I would imagine this especially applies to someone like Far because if she snakes you, this could cause huge reputational damage.
+2661	If you demanded this of her, she might never clip you up so snakely. This should be a huge concern when dealing with highly controversial topics like rape. And then punishment of large snakes. Even when you do find someone to be a snake, you are so
+2671	charitable that they feel almost no repercussion for snaking you. Again, this is not awful when the snake is highly incentivized to come back to you and move on like Zirka. But the incentives are far weaker. I think you should be making TikToks herself on
+2681	camera giving your side of the story. You should be telling people to email her asking her to take her video down/clarify. And you should be telling DJs to counteract the pro rape clips with clips of all your anti- rape takes over the years. If
+2691	you don't care enough to enforce your boundaries in the moment, you'll regret it later when they destroy your reputation with tens of thousands of people with their dishonesty. It's kind of doomering, but you can't always blah blah blah. Um I don't think that
+2701	[clears throat] for whatever I know people disagree. I don't care. I don't think Far was like trying to snake me or anything. Um but but I think there's like um something that I take from this that I'm trying to think about yesterday is I'm trying
+2711	to figure out like what like what is happening um in terms of Hold on.
+2731	Um, obviously I have to try to figure out what what's happening in terms of um people doing their thing. So um Oh, I wrote notes to my phone while I was walking.
+2742	The um I like being I like being very charitable to people. Uh because obviously it carries with it a couple of huge pros. Um one is that I
+2752	get to talk to more people more not more people. I get to talk to more different types of people um than any other streamer does, I think, because
+2762	I think I'm the only streamer my size who's willing to talk to so many different people. I think that generally um I think generally once you hit my size, you basically only hang out with people of a similar size. You
+2772	never talk to smaller content creators ever because there's no clout, there's too much risk, there's just too much potential downside. Um, so I like that aspect of being ultra charitable
+2782	and of being really open because then you get new interesting people. Um, however, I think what I need to do more stringently is I need to be way way way
+2792	more careful in terms of how I evaluate the character of a person and being um personally charitable.
+2802	uh there has to be a difference between my personal level of like friendly charitability I extend to somebody versus like my public facing attitudes towards somebody. Um so I think that I'm just going to try
+2812	to I'm going to mentally keep this in mind that I will publicly update my audience on where I think I stand with certain people that more accurately reflects the probability of what's happening rather
+2822	than like the ultra charitable personal model I tend to extend to people if that makes sense. So like in my mind right now like Sneo is at like a 60% like snake [ __ ] level because the com is going to be publicly
+2832	right. So I think that if I keep people's opinions like relatively guided in that trajectory or that direction then like if something happens in the future where like he you know massively shits me
+2842	or does something then I'm like yeah okay of course because we saw that kind of happening. Um, if I apply this retrospectively with Britney, the um that I shouldn't call it snake level, but
+2852	like the the flip level, I don't know what to call it, but the um volatility level I think would have increased dramatically from almost nothing to like 60 70 80%
+2863	after the rape conversation. Um, and then also when I when the public is on notice like that, when things like this do happen, it's like more understandable. Um, yeah, that's what
+2873	um that's that. So, I think I'm going to try to do that type of thing like more and more often. Uh, I'll try to update based on events that are happening and then have like a public kind
+2883	of like a rolling public perception of where I stand with people so that it's not like such a huge like what the [ __ ] just happened thing. Do you think the rape conversation can't be resolved?
+2893	Um, I think I'm doing a lot of mind readading here. Um, the problem is I don't trust Britney to understand her own feelings and I don't know if she would be honest with herself or with me if I asked her.
+2903	So, I know Erdale that will get triggered shares, but I don't there's no personal I don't think there's any value in talking to Britney about it. But, if I had to guess, um, I think that something that
+2913	I think there's two big things that happened. I think there were two huge things that were happening with Britney. Um, this is my guess. Um,
+2931	Oh my god, did this really unsign me in? Um, two big things that were happening with Britney is one is I think that Britney
+2941	is somebody who thinks that like when they have an opinion, if their friends don't agree with them, then that friend is being like disrespectful. Um, she really values
+2951	when people listen to her advice and take it. It's very very very important to her that she has that dynamic I think with people she talks to. Um when I went back and I listened to like
+2961	her like sucking off Sneo and oh he's so open-minded blah blah blah blah blah. I actually think that the only reason she thinks that is because Sneo is more likely to listen to her personal advice
+2972	than I am. And by the way, I don't even think Sneo is listening to her personal advice. He probably just like agrees with her when she talks. But I think that's I think that's one big part of it. Um, for me, uh,
+2982	and I have this problem with other people. Now, with Britney, it got a little bit more exacerbated, but, um, if I have an opinion about something, especially a strong opinion, usually it's that
+2992	way for a reason. It is incredibly rare that your one personal experience is going to move the needle for that on me. Unless you've got a an astounding personal experience that I've never considered before. So, for instance, when I talked about like I think generally
+3002	when you go back home with people, you usually want to have sex. When Anna um the Ukrainian girl came up and she's like oh you know like sometimes we go home to like hang out and watch movies and stuff uh because like going out to theaters is really expensive. I never actually considered
+3012	that for like an Eastern European exp like even in America like even if you're like working class like you can usually afford to like go out to the movies. You might sneak in some like uh M&M's or something. You don't buy that but you can afford that. But I never thought like oh yeah maybe the
+3022	affordability of things in other countries dramatically changes that dynamic. I never consider that. And that's so that's another like radically reshape you know that would be like an example of um somebody told me some new piece of information. I'm like oh I
+3032	never considered a sister. Um but yeah, but for Yeah. So I think that's I think that's one I think that's one really big thing is that um she
+3042	and this isn't just her, but a lot of people really want you to take their personal experience as like gospel and when you don't take that um it's very hurtful. Uh I listened
+3052	to that entire stream that Britney did. It was like three or four hours and that was a reoccurring theme a lot. Uh, and I think she brought that up against me several times, like, "Oh, Destiny is not open to new experiences." When she says,
+3062	"Destiny is not open-minded or open to new experiences," what she's really saying is, "Destiny is not listening to me. Destiny is not taking what I'm saying as true. Destiny is closed off to my
+3073	experience. I want him to Yeah. And then there's a whole other psychology that goes into that of like, well, if I don't agree with you and you think I'm reasonably smart, then there's a cognitive dissonance because whatever idea
+3083	you're selling me probably validates a lot of her own trauma or problems, too. So when I am not taking her personal experience as gospel, I'm also invalidating a lot of like emotions that she has. So there's like a whole thing for that.
+3093	So that's that's one thing. Number one. Um that's one thing. Number one. And then the second part is I and I run I run into this a few times. This is just
+3103	going to sound really arrogant and I'm sorry. I don't mean to sound arrogant, but I will sound arrogant because [ __ ] it. I don't give a [ __ ] I don't care if you [ __ ] think I'm arrogant. I do know a bit about a lot of the things I talk about just because I have read things I do.
+3113	Even when I'm posing questions on stream like I've read a few things and I have like an inkling of like the direction and unfortunately a few things is more than 99% of people. Okay. So when I was proposing those like rape
+3123	and trauma questions like oh I wonder if you have a predisposition of their projection. I knew of course I know to some extent this is kind of true right? I've taken a basic psychology class. I've we've watched a lot of psych videos. I've read quite a few
+3133	[ __ ] psych studies across different things. Um and I'm familiar with like the larger bodies of like general trends and [ __ ] right? We did a lot of like trauma dissociative amnesia
+3143	research. We were looking about the satanic panel, right? Just for Okay, I'm not like an expert, but I know a few things. I think Britney sees herself as like an expertised person when it comes to
+3153	relationships and trauma. That's like her one area of expertise. And in her mind, I'm like a nerdy guy that plays video games on the internet and I talk politics. So when these two
+3163	worlds collide, again, area of expertise and personal experience, she should be like the master of that domain. like, "Oh, well, if I'm going to talk to about anything related to trauma or whatever for Stephen, I'm going to know,
+3173	of course, way more than him." She didn't, and she doesn't. She doesn't know that much about where the research is on trauma or anything, she's probably never done any research there. I'm not even fully sure if she read that book, The
+3183	Body Remembers. I don't even know if she's read that book. Um, because I got a lot of people emailing me excerpts from that book where it's like, hold on, this is actually a really good book that does a lot of research, but people misquote it in a lot of different ways. Like, oh.
+3194	But, so I I think that that was another issue, too, to where she had an area of expertise. she felt like I don't have that area and then when I contradict her there and then when she talks to an expert and it's like oh [ __ ] she was
+3204	completely wrong completely. Um and then I'm not even sure if she can tell like when she was talking to that psychologist like it maybe I should have pointed this out more. I think I was listening
+3214	like it's very clear that she's like angling for certain answers and he's trying to be very careful to give her like not like the most brutal answer ever. Like even when she asks that last question
+3224	of the psychologist where she or the therapist psychologist where she's like, "Hey, like so would you say it's more of a mental thing or would you say it's more of a physical thing?" Like she's that's like that's not a real question.
+3234	She's looking for validation there, right? Please validate me and tell me that it's not a mental thing because it can't be the case that it's a mental thing because if it is then that means that I'm weak and I [ __ ] up. That's
+3244	like her thought process. And even when he answered that, he's like, "Oh well, it's definitely both." But then he reiterates the but like there are definitely like mental factors that like play into it,
+3254	right? That that last question really big thing. So I think that these now both of these things were blown [ __ ] wide open in the rape discourse, but they also came
+3265	up in that um in that sex worker talk too, but I didn't consider her proclivity for being that upset in either of these areas. So I didn't think that it was that big of a deal, too. She brought that up a couple times with me
+3275	and with ABBA um to where um oh Destiny and ABBA are closed off because of the sex worker thing. Uh they didn't trust me or believe my experiences, which is funny. I
+3285	didn't go back and check the VOD. Somebody go I'm pretty sure I told her in that conversation because I think we had a disagreement over like can you healthfully engage in like girlfriend experience stuff or DMing sex workers. I'm pretty sure I
+3295	said in that conversation um after she said it like oh maybe some people can engage with it in a healthy manner and I just didn't know. But the um but the um
+3307	but but but that wasn't enough, I guess, because I I needed to take what she said as gospel. But yeah. Okay. I I'm I'm pretty sure
+3317	this is what happened. Um none of that is a problem per se. This is all these are all like features of different That's
+3327	fine. But when I started to especially after the rape conversation when I saw the reaction to that I need to privately I'm
+3337	just the problem is privately I'm it's very hard to like hurt my feelings. It really is privately but publicly there's a lot of like weird credibility issues and there's a lot of weird
+3347	um audience confusion if I'm willing to be so charitable to somebody in a public manner that um doesn't coincide with the likelihood of them like flipping horribly. Right? like privately
+3357	if you [ __ ] me over a little bit and we don't talk it's like whatever. But publicly if it happens there's it's it just takes on like a different life. So yeah. So I'm going to be more honest with my assessment publicly
+3368	of people in terms of like where what I think is going to happen or where I think they're at rather than like the endlessly charredable model. I'll still like talk to new people and let them on and [ __ ] but I'm just going to be a little bit more honest. Um
+3379	yeah, I'll be a little bit more honest about where everything is, I guess.
+3384	Okay. I I'm pretty Yeah, I think that's
+3390	>> This comment explains some of this as well. Which one? There were there were a couple comments on my subreddit that I don't know if you tried to link to something. [snorts] Do you think you're too charitable? Like, are you okay
+3401	with the level of [ __ ] you're getting for that charitability? Um, I would I'd be more okay if as long as I'm like more public about what's happening, I think. Oh, this comment. Yeah, actually this comment I agreed with
+3411	a lot. Um, I I reread a lot of my sub at like 5 or 6 a.m. last night.
+3422	it's unfortunately not surprising when she had that argument with Mr. Girl before she spiraled for a few. Okay. Um, I don't want to spend too much time cuz I don't want this isn't like a whole like [ __ ] on Britney um
+3432	stream. I don't want to I'm just trying to I just have to assess like what's going on.
+3443	That's a what was this even in response to? Oh, it does say Britney. Okay. It's a [ __ ] wild statement from Britney. I was a fan of her and a lot of her this community liked her as
+3453	well. That seriously is a total left field nuke. She always came off as someone who was very good at listening regardless of your opinion of her worldview system. I can't imagine someone who actually listened to Destiny's statements can make these statements though at the um at the very least with this
+3464	level of confidence and vitrial. It's unfortunately not surprising when she had that. Oh, another example. I just remember this because I watched through her VOD from start to finish. So the it's funny because she's like she's very very very
+3474	critical of my relationships and then of me giving any relationship advice, but somebody asks her at the end of her stream about her relationship and then she mentions that like she met somebody and is marrying them and moving countries
+3484	like 3 months and she's like oh I recommend like everybody try this and I'm like what the [ __ ] But it it makes sense if I reframe it through like she considers herself expertised in the field of like relationships
+3494	and relationship advice and she considers like her ability to give advice in these matters to be like this is my domain. I give advice and people ought to follow what it should. Um that's that
+3504	um it it makes more sense when I reframe it through that basically. But
+3515	[clears throat] no [ __ ] shot she said that l uh well okay maybe am I
+3522	um somebody somebody can like I think it's in the last like 10 minutes before her stream ends. You can go and find the clip if you want. Um, so it doesn't seem like I'm um
+3532	it doesn't seem like I'm making that up. If you want, I'm pretty sure it's about it's like 8 to nine minutes to towards the end, I think. >> He slept with Anna without telling Molina everything.
+3542	>> No, but it's not this. It's like 8 to nine minutes from the end. I don't want to go dig through a [ __ ] video cuz I want to spend like hours like watching her [ __ ] today. >> God, I like how she has like just disconnected. She has
+3552	like she's so off on like so many random parts of my life, too. express my feelings and I don't need to do that with the internet. I would prefer to do that with just I understand that that
+3562	happens. I think Steven is a good person. I think Steven struggles with joy in his life, but I think we all do. So, I think that's pretty common. Um uh the only things I know about Sne are the few private conversations we had when we're from his content. So, obviously I'm only speaking from
+3573	those things. I could be wrong. So, if you guys think I'm wrong, great. It just doesn't matter, right? What matters is that um is that we're trying. If your job is to be open and hear people, um I'm happy to be
+3583	heard. Are you all worried that assigning your friends a probability or trivializing complex relationship at least with more important friends like Kyle and Dan because this contribute to making relationship more disposable? No, I just have to be honest about like where things can break down
+3593	like with Dan like the only thing could break down is like my life gets too crazy and then Dan um and then Dan and I split because of that. Like that would be an issue with Kyla. Um things
+3603	could get too crazy if I have a disagreement with her over some opinion that she's expertised in. Um especially if she feels like I'm too uneducated to have that take or I'm not giving her a fair shot. So like is like we disagree over like dissociative
+3614	amnesia um a little bit I think I don't think she would but like that like if that relationship broke down it would probably be along those lines would be my guess. Um it's just being a little
+3624	I'll just be more open about like where I think yeah instead of just like oh like I think this person is cool and I'll um I'll like vouch for this person or whatever. Right. >> I just think all people can hear people and I think that's what's so difficult about communication
+3634	right um we live in different realities. We have different >> Kelly you're just a wild card. Okay. Who >> Our bodies and our words. We have different relationships with our joys, right? If you're happy and you're joyful, great. Show that with your life. If
+3644	you're upset, admit that with your chest, right? So, um, is there anything else you'all want to talk about while I'm here? I'm trying to think. I have Okay, so I have a podcast coming up actually with Stephen and Sneak in it. So, that's pretty cool. And one of my >> oh god, I recorded something
+3654	with [ __ ] I recorded something with her like a week ago >> and I'm going to make a video about middles that's really good. So, props to both of them for making time to be on it. So, I appreciate it. Um, I like that a lot. I'm happy to talk to Destiny in private. I would love for Stephen to get to know me more as a person. We
+3664	haven't had a lot of opportunities to get to know each other as people. I'd like to be something more than a crystal girl. this this comment I'd like to be something more than a crystal girl is interesting because again I've defended her so much publicly but I
+3674	think in her mind the only type of validation she's looking for is like he needs to um she she needs to um
+3686	uh agree with I'm sorry she has to give advice and I have to agree with it basically that's the that's like the frame of reference for like understanding her basically >> but at the same time that's not necessary I
+3696	understand we don't have a lot of time in our lives And there's a lot of people we have to prioritize over each other. So that's okay as well. Um, so yeah, we can talk about it in private when he has a moment. I think that would be the most reasonable because I'm not trying to win a debate. I'm trying to be vulnerable and express my feelings and I don't need to do that with the internet. I would prefer to do that with just my
+3706	friend listening. Um, not the internet listening. Um, okay. So I have so I watch TV this morning so I can [ __ ] talk about it. So I could be like just normal movie bros. You don't like the way it's filmed. Don't watch European films. Like literally if you don't like the way it's filmed, don't watch European films, right? Um, are children. I love them little bros. I
+3716	want to get them in movies and tell them that they're working out. I have this video coming up about this actually. Um, that's really great. Uh, uh, well it will come up. You'll see it. But yeah, it's actually about >> [ __ ] I'm not going to be able to find that clip. I
+3726	don't want to rewatch this whole [ __ ] thing again for like the third [ __ ] time.
+3744	was I Oh, I think we're good.
+3755	Oh, it's here. >> [ __ ] on my relationship. It is quite an anomaly. It's a great relationship, but it is I did a courting version of dating
+3765	um which is really really uh specific to a bubble and it worked out really well for me, but it's definitely unorthodox. I really recommend it though. Um, Jessica says, "You
+3775	don't want to argue with someone who's >> I feel like that's a wild statement to make given like the totality of everything else she said in the video, but [laughter]
+3785	I don't know.
+3790	Um, oh, sorry. Yeah, I'll read these two comments and then we're moving on from this. Okay. [clears throat] It's unfortunately not surprising when she had that argument with Mr. before she spiraled
+3800	for a few days until she could find an argument that he had no moral compass. And so she didn't need to worry about his opinion of her and then felt better. In this case, she had a disagreement with Destiny and brought on a psychologist who talked about trauma properly,
+3810	who basically agreed with Destiny and he accidentally rubbed it in when reacting live by talking about how he felt. She was unable to accurately summarize his points to others. This is a big challenge to her sense of self, her understanding of herself
+3821	relative to him as someone who understands trauma better for having gone through it. If he can come out with better takes than her, at least from the perspective of the psychologist without any firsthand knowledge, then this can challenge their relationship to one another
+3831	because he isn't simply unable to see outside of his bubble and understand the experiences of people with trauma, but is actually able to accurately guess underlying patterns of those experiences better than someone who experiences them. This
+3841	is fundamentally a different challenge to the challenge of having a different worldview. It's the general problem of wanting to say, "Well, from your perspective, this is how the world works, but from my perspective, it works like this." When research allows you
+3851	to demonstrate a degree of authority over others and show that it only appears to work a certain way, but actually there's a deeper understanding that people have to decide whether they can accept, they can't simply treat it as another point of view.
+3861	I noticed that Britney does this thing a lot where she's like, well, for my bubble, for my bubble, I think for my bubble, sometimes it's a way to say anything without saying anything, right? That it's like, oh well, if you say for my bubble, I'm basically have cart blanch
+3871	to make whatever statement I want because I can say, well, for my bubble, it makes sense. And then like that's it. You're not actually like um you're not making like meaningful statements, right?
+3882	It also means that he believes um he's able to understand her perspective and model it, but she isn't able to do the same for him. So rather than her transcending bubbles, her perspective could be considered as a more limited version of the one he's reaching for.
+3893	The previous pattern is any useful point of reference, she will [ __ ] talk him for a bit, do a bit of research, and eventually sign p find some personal win relative to him that allows her to stabilize her sense of self relative to him.
+3903	And if that win is compatible with a friendly relationship, move back into contact. But it isn't clear that can This guy says, "So, you're saying Destiny popped a hole in her level five bubble? Potentially,
+3913	specifically, there's a problem of whether they simply have a two-way miscommunication or if there's something he understands better than her." Now, he isn't claiming that at the moment. He's trying to stay in an exploritative an explorative mode,
+3923	even if he has a bias in a certain direction where she has a much firmer position that she isn't able to get much purchase with. But the issue is that they're having a disagreement where there are material facts at hand. And even if he's trying
+3933	not to win verse her, her attempts to buttress and reinforce her perspective on the nature of trauma are so far supporting points she challenged in the past. So even if he's not trying to win, it's still
+3943	possible her to lose. Loose, he said, dumb [ __ ] It's also worth saying that I think she does actually have the emotional maturity to not necessarily repeat a previous pattern. And saying she'd rather have a conversation in private
+3953	may indicate a disinterest in a competitive dynamic developing between them on this issue as public content creators. This could for example be the thing they don't talk about together on stream because they know they disagree and
+3963	it could be damaging their friendship etc. A certain amount of this also depends on how much Destiny goes into betrayal revenge mode and how much he tries to move on or something with the cool head later. Boom. Okay. Interesting. But okay.
+3973	All right. I moved on from this. I'm figured
+3980	[clears throat] Do you see how that not making meaningful statements can be offensive towards them? She might be Well, yeah. I'm being more offensive now because now I figure that bridge is kind of nuked. So yeah, now my statements are going to be way more
+3990	raw rather than like in a friendly manner. I might say that I think that when you say you're making a statement from a particular bubble, what is happening is >> doesn't want to spend time
+4000	on this spends an hour anyway. Genius. What's happening is is you're avoiding like the ability to make more general statements or it makes it harder to criticize you for saying something
+4010	that might be incorrect because you're able to like niche it down so much that you are um that you essentially escape responsibility for the statements. I think that would be like the thing I'd say. Yeah, Destiny, I don't think
+4020	she even dislikes you though. Um she might not, but like I don't think that I should um publicly vouch or associate with her be friends with people that criticize me. That's going to be the Mr. Girl part for this part of
+4030	the article. But for people that are willing to throw me under the bus and trash me so [ __ ] hard, especially um in comparison with somebody like Sinko, that's just like that's too much. That's just insane.
+4040	Um and I know that's insane. So I think that's okay. >> Taking selfies with it. Oh, that's kind of cool. Wait, I got to get the selfie right. So he's going to turn that around again, fingers on
+4050	the trigger, and and take a selfie. Now he's going to turn and point it at his buddy's head when Thankfully, the range safety officer sees it, steps in, and grabs a hold of that. And thankfully,
+4060	at the gun. Recognize make sure that the gun is safe and then take these guys off the range. Kick them out. They were never allowed back. We get to think about some lessons as firearm carriers in this one.
+4071	>> All right, let's hear it in the comments today. What's the craziest and most egregious safety violation that you have seen at the shooting range? Let me know and we will maybe even read some of the greatest ones
+4081	on our Instagram. First, >> not to trick you, but what is the main fundamental difference between her and Lavloon? Um, Lav's problem compared to Britney, I think they're significantly different.
+4091	Lav's issue is I Britney in general, in general, I a switch flip for me, but in general, Britney is okay to say like these are the statements that I'm making and like
+4102	if you don't agree, that's okay. Lav was way more like enforcing her point of view onto the rest of the world. Lab wanted to fight with everybody and if you didn't agree with her, she would
+4112	like massively dis um disparage you for doing so. Like that last Britney combo about me is like every single laugh convo. Like that's that was the issue. She just way more aggressively leans
+4122	into everything she says or does.
+4138	What is this? Do I even want to know what this is? >> Sneo just got arms. Oh my god. Let me tell you, as a woman who checks out people's arms cuz I love arms. I love them. Sne just started training
+4148	arms cuz I just started definition. Steven has no arm muscles, which I pref. >> Why? Like she makes so many comments like this throughout the video. Britney, you probably can't even bench the bar.
+4159	She's like 52. [laughter] Like
+4165	Sneo's not even that big. He's just lean. And I'm not even [ __ ] on Sneo.
+4175	>> I actually don't even know if Sneo can bench play. He probably could. I would imagine. He hasn't posted videos. I don't know if he's ever posted videos of doing a real workout ever, but it's just like there are so many comments like that. God, what is wrong with you?
+4185	I don't know. Okay. Anyway, we're move we moved on. Okay. Stop. We've moved on from this. Okay, we've moved on. I'm actually so confused.
+4196	Where is this coming from? I say as I read another comment. This is nuts. What is the actual origin of this? I the rape combo was a really really really rough combo. I think that was like the a big big big big one. Yeah,
+4206	Vos is on his transhumanist arc.
+4213	Imagine if you compared her and Lab's breast or something. Yeah, I know it. Yeah. [laughter] Hang. Yeah, I'm not even going to make the joke. It It actually feels really >> Absolutely. For the right to keep and bear
+4224	arms, that all people have the right to self-defense. And I'm a Second Amendment absolutist. I think everybody should have the right to keep firearms and to use them. That being said, we are then responsible
+4234	for safe firearms handling practices. And we must follow safe firearms handling procedures at all time. Always keep the firearm pointed in the direction of least consequence. always keep our finger off
+4244	finger on the trigger instead by pointing that is not that is when >> bro don't aim the gun at your head. Okay, we got it. What is this
+4259	a more interesting state of mind to go so hard on every aspect of you, your body, your relationships, your morality, whatever else. I think that for a lot of people, this is something I'm never going to get used to this and I've said this a million
+4269	times, but like people I can't tell if it's rare or if I'm getting gaslit or what the um like I very much work off of I feel like this
+4279	used to be normal on the internet, but maybe not. I very much work off of like an idea of like levels of interactions with people and you you traverse these levels in a
+4289	in an orderly fashion. Like, hey, like you suck at League of Legends. Okay. Well, you suck at Starcraft, you know, blah blah blah blah blah. Like, okay, well,
+4299	you know, like, [ __ ] you. You're a [ __ ] broky [ __ ] Okay, now you've gotten a little bit personal. You were just making fun of their games before. Now you're like personal. I'm broke, bro. Like, I've seen your disgusting [ __ ]
+4309	house. Like, [ __ ] you, blah blah. Okay. Well, uh, you know, like f and then you go a level deeper like, well, you're a fat [ __ ] piece of [ __ ] Like, oh, okay, well, [ __ ] you. You know, like you're like, these are kind of like the
+4319	levels you just like, oh, well, your girlfriend is an ugly [ __ ] piece of [ __ ] and she's a [ __ ] Like, oh, well, [ __ ] you. Like, you know, your girlfriend is your left and right hand. [ __ ] you, you piece of [ __ ] right? you like you go through these like levels of of
+4329	like kind of back and forth, but it feels like for a lot of people it's just like it's just it's just like there's just like one level like like if
+4339	somebody says something to you then anybody can say anything back and like it's all it's all the same [ __ ] like that's it and nobody has like any recognition of this. So like when you flip a
+4349	switch on somebody like everything becomes basically open. You're like oh well that person said that I did this. Well, boom, boom, boom, boom, boom, boom, boom, boom, boom, boom, boom. And it's like, oh, okay. Well, I I guess that's
+4359	Yeah. So, I think that people I think that a lot of people do that to where when they flip a switch on somebody like everything becomes like fair game. >> I guess
+4371	>> he's not even using the math program, What am I meant to do?
+4382	There's nothing guys.
+4390	Another try, I guess. Lan world game mode. Speedrren mode. Set own game mode to time to peep some toilets. The nearest
+4400	bastion. Selected suggestion. Selected suggestion one out of one. Locate. The nearest fortress is at -544 - 624
+4411	81 blocks away. Options. Another try, I >> Wait, what did I even Hold on. I'm sorry. I missed this. I got Damn, >> there's nothing
+4428	>> Another try, I guess. Land world game mode. Speedrren mode. Set own game mode to time to peep some toilets. >> He's literally
+4439	selected suggestion. Selected suggestion one out of one. Locate the nearest
+4449	81 blocks away. Options another try. I guess [laughter]
+4457	that thing. Wait.
+4464	I guess
+4476	>> Bro, this [ __ ] clip. I didn't even know this got posted. Uh, studies redacted about empty brain toxicity. Oh, hold on. Um, this walk back is
+4486	so [ __ ] funny. That was like two seconds. >> Millions that you're making off Twitch, right? Is that a Is that something you're doing as a socialist? Right. Does that carry over to your Twitch?
+4497	So, sure. I believe you for your podcast. >> To who? To what? >> To editors. To moderators.
+4504	>> So, you're paying moderators or ahead of >> No. Not editors and not moderator.
+4513	>> I should have watched past the clip to see what I just said. But that clip is very very very funny.
+4522	million. That was the last squad. >> Okay, we'll see it.
+4537	Why did Assign give Train a multi-our debate but won't debate you? Um, probably more clout to be gained with Train and he knows he would get [ __ ] destroyed by me. So, very little upside,
+4547	very big downside.
+4555	Is that a Is that something you're doing as a socialist? Right. Does that carry over to your Twitch? So, sure. I believe you for your podcast. >> To who? To what? >> To editors to moderators?
+4568	>> So, you're paying moderators or ahead of >> No. Not editors and not moderators. I do have a compensation mechanism for my moderators. Okay. >> It is not one that I often publicize
+4578	specifically because I don't want moderators to come on on board exclusively because they want to, you know, use this as a job opportunity. [laughter] What
+4589	the [ __ ] [gasps] He's such a slimy [ __ ] bro. You make 10 million a year on Twitch. Do a co-op. Why not do anything? If you're like the
+4599	imagine how embarrassed you must be if you're a socialist and all your leading socialist figures you've got Ian [ __ ] Ian Vosch whatever the [ __ ] his name is who's too lazy to leave his house because
+4609	you're supposed to play video games and then you got Hassan making 10 million a year who doesn't want to like start any type of socialist project at all. Holy [ __ ] What's up?
+4628	Okay, she deafened. >> Oh, I can hear you now. Can you hear me? >> Yeah. What's up? >> What? What happened last time? Why couldn't I hear you?
+4638	>> Uh, I don't know. >> Okay. Um, so I have a question. So, hello chat. By the way, what is before I
+4648	ask my question, what was the um status in reference to the moderation in Rumble
+4657	>> Uh I don't think there is any yet. >> Yeah, that's why I stopped streaming on >> Um yeah, we'll see. I mean, I'm talking
+4667	to the people obviously there's I mean, if nothing gets done, then [laughter] maybe I escape from my contract. We've been asking them, we have been asking them this for like close to
+4677	a year now. We're like, "Hey, can you guys do something? Can you like implement a uh a moderation chat similar to YouTube or Twitch?" And they're like, "Wow, we're, you know, we're we're
+4687	updating our app right now." And I'm like, "Dude, I'm out of here, man." Like, >> I got it. Don't worry. I'm talking to the the big guy tonight, okay? I'll bully the [ __ ] out of him. We'll make it
+4698	>> Thank you. Thank you. So I would like to ask a question. So like if you and I have a conversation publicly >> where you say something
+4708	that rubbed me the wrong way or hurt my feelings, isn't it my responsibility to come to you privately or
+4718	publicly to discuss that because you're not aware of what's in my head? >> I would say generally yeah. I think it's just going to depend.
+4728	>> You mean generally? Yeah. >> Well, I cuz I don't want to I don't want to make like a one because it's going to depend like on the thing. I think it's going to depend a lot on the thing. >> Like what?
+4742	I'm trying to [ __ ] I'm trying to think of examples. Like if we were having a conversation like let's say we were having a conversation about um [ __ ]
+4753	let's say we're having a conversation on like how to do your [ __ ] hair and somebody was talking about hair diet things and you're like in chat or whatever and in the course of that conversation I was like oh like she's a like a a
+4763	black nappyheaded haired [ __ ] [ __ ] like I don't think she would know anything about her. [ __ ] her. Like let's say I something I say something that [ __ ] stupid. Is it your responsibility to come to me and tell me like, "Hey, that was like pretty shitty."
+4773	Or should I like have the wherewithal to like, "Wait, why the [ __ ] would I say?" Right? Whereas like a good >> Yeah. Sure. Go ahead. >> Hold on. Hold on. Let's [laughter] talk about the hair thing. >> Because I did get a
+4783	clip of you saying that dreadlocks was nasty and disgusting and you hate them. >> And I'm like, I But I have dreadlocks. People don't know that. They think that I have brains. >> Oh, well,
+4794	you know what? If I saw your deadlocks, I would say they're nasty [laughter] and disgusting and I hate them. Okay. But listen, it didn't bother me because I have because a lot of people don't know
+4804	that this is my real hair. I am constantly accused of having braids in my hair and because a lot of pe and people don't know black hair, so I don't get angry or
+4814	upset. So I was >> well, I don't need to approach Stephen about that because he doesn't know that my hair is also in dreadlocks. He just doesn't know black
+4824	hair. So I'm not offended by it. However, if you did know that my hair was in dreadlocks, I would come to you privately and say, "Yo, you think my hair is nasty and
+4834	disgusting? Do you tell?" And because only because you probably don't know about how we keep our hair, how we wash our hair, how we take care of our hair. You're probably thinking about Rostafarian
+4845	locks. That's what you're probably >> Well, the depending on the video you watch, my issue is generally just that like when I've been around them in real life, and maybe this doesn't apply to everybody's, but when I've been around, they usually smell really bad. That's usually
+4855	my issue. But yeah, >> I totally get it. Yeah. Yeah. Yeah. And I'm not offended by that because it's just based upon your personal experience and it's a it's based upon just educating
+4866	someone about different types of hair. So I I would just come to you absolutely with that example you just gave me. I would come to you and say, "Hey,
+4876	I know you said this, so let me educate you on that and then take it from there." So >> yeah, sure. Yeah, I think it is up to the person
+4887	who is offended to come to you publicly or privately to tell you, "Hey, that hurt my feelings." Or, "Hey, you misunderstood what was said
+4897	or uh or maybe we need to talk about this." >> Do you Yeah, I guess. What if um what if somebody's just making like egregious comments about you? What if I was just like
+4907	completely like just trashing you publicly? then I would think you're a shitty person because if we have you and I have and of course I've been it's up to it's
+4918	been me I just want to say this has not been you're doing this is me keeping a lot of our uh interactions on behind the scenes you know but due to the fact
+4928	that you know I consider you a friend and I'm like hey and I I've actually confided in you in some things and we have talked about some things you have given me some good advice on some things so it would hurt my feelings if
+4938	you was to say something like that uh publicly cuz I would have uh came after you. As a matter of fact, uh I actually did do that with
+4948	you when you said some when I know you didn't consider me like we weren't friends anyway, but I still was interested in being your friend. When you talked to me,
+4958	you talked [ __ ] about me uh to I'm sorry, what uh Triex? >> Oh, this was like four years ago, I remember. Yeah. >> Yeah. Yeah. Yeah. I was
+4969	very angry with you, but you didn't know why I was angry with you because even though we had that big blowout on the on on the debate, I still wanted to
+4979	be your friend and I knew you was going to let me in. It was just that I was going to have to show you like, hey, I don't like when you said that and this that and the other and and I did feel bad for
+4989	calling you a a [ __ ] made [ __ ] [laughter] though I didn't do that anymore, right? So, yeah. Yeah. I mean, so so we like we we learned each other and we
+4999	moved on from that. So it's about communicating. If you was after, after after how close we've gotten and you would have said that about me, absolutely I got mad. Absolutely.
+5009	I would have got uh like really pissed off, but I still would have approached you and said, "Hey, did you hear something or did did I say something or did you
+5019	what's going on?" I I Yeah, it would have pissed me off. Absolutely. But I still would have came to you and be like, "What the [ __ ] going on?" >> Sure. Yeah. Sure.
+5030	>> So, last thing. [clears throat] So if uh misunderstands a conversation that you guys had publicly, >> then they
+5040	should not make assumptions and not take the side of a blatant grifter without actually just to me that was a little immature to just go
+5050	ahead and make up fabricated stories about how Sneo is a very he exposed everything about his life and
+5060	Destiny don't do that so much. She does a shell LIKE [ __ ] WHAT? [laughter] >> Sure am. >> I'm like, dude. But anyway, no, the thing about it is is that
+5072	people who are your friends, you say a lot of things. Okay. >> Sometimes you're not aware of them. Sometimes you are aware of them, but you say a lot of things. And it is up to those of us
+5082	who want to be your friend. >> Do you hear what I just said? >> Who want to be your friend? It's up to us to check in with you, not
+5092	voice that publicly on a stream. >> All right. >> Yeah, I agree. I think that's why I said the um the funniest thing is do do you know that playing with fire guy,
+5102	the Alex dude? >> He's um I probably disagree or we just we activate very very different spaces, but he's the only content creator I've ever encountered online
+5113	who when he disagrees with my statements um or just cuz we talks we talk a fair amount. um every time he comes on stream to talk to me, it's never like why did you say that like this is
+5123	this or why did you say this or why? It's always like hey um I've got a quote of you saying this thing can you explain what you meant or did you mean that and then we can go from there like he's always like trying to figure out like what do I
+5133	actually think the technique? Yeah. >> Yeah. And it's so funny cuz like almost nobody does that. And it's just funny that like this random like PUA guy is like the only is one of the only people I know that actually does that. I
+5143	think it's just their emotional their emotional maturity. >> That's all that is. >> Yeah. Probably to some extent. Yeah. >> Because I think um
+5153	a lot of people you are a you are addicting, but I think people need to treat you like a drug and just use you sparingly. [laughter] >> Okay. Gotcha,
+5164	buddy. and be careful with you cuz if they overdose on you then you got [ __ ] drama streams and you you got all kinds of crazy [ __ ] and
+5174	you call me princess moments and all that other stuff. So there's that. But um yeah, that's all that is. People have to be aware that if cuz one thing you do do
+5184	is that when you you do you are a very generous person with your time and it can get a a little addicting to people who don't got nothing going on
+5194	with them >> and they have to be aware of that >> maybe. Yeah. >> And and one last thing um the advice you gave me I can and you're right you
+5204	give good advice but you don't [ __ ] follow it because what did you tell me? always have a low expectation of everybody that come in. You're like, [laughter] >> "Nigga, you ain't doing that."
+5216	>> Listen, I make mistakes so you don't have to. Okay. >> Yeah. Okay. All right. All right. Uh, I'm going to go. Hello, DG chat. Hello, YouTube chat. Um,
+5227	and you all have a good day. >> Yeah. Have fun. Be careful. >> Okay. Bye. >> I was just a clicking around the thing and I just a clicked my [ __ ] tower and blew myself up. H,
+5237	dude. Okay, where is this game still getting updated? These missions need to be removed. These are just not very fun. They're not good. They're not set up well. There's no interesting aspect to them.
+5248	For a lot of them, it's just like a It's just like a point check. And if you have enough people, you just have to sit and tower around your tower. I think like half of these have been like this
+5258	where you just like mouse around your [ __ ] and then you wait for all the enemies to die.
+5270	There is a com. >> Michael Jordan is the player we've been waiting for. >> A rookie. >> Yes. Who's never set foot on an NBA court? That's the literal definition of rookie. Yeah.
+5281	>> People don't know what the hell a Nike >> What's a Converse? >> NBA Allstar shoe. >> We can't get Michael Jordan. Magic Johnson doesn't have his
+5291	own shoe.
+5296	>> Air rated R. Exclusively in theaters April 5th.
+5331	compensation mechanism if you know but I I I don't like talking about it specifically because like I said I want moderators to be a part of the community and not necessarily
+5342	uh working and not
+5347	>> Bro, this is like the [ __ ] number one scammer [ __ ] Like, bro, I just want artists that love my [ __ ] I don't want to like pay an artist to do work cuz it's going to be like a weird I just want like somebody that's like part of my community,
+5358	dog. And you're like, you're drawing art cuz you love it, man. You love the community, dude.
+5365	>> Michael Jordan. >> Do you get commercials EVERY TIME YOU [ __ ] PAUSE ON THIS DOG [ __ ] [ __ ] PLATFORM? HELLO.
+5377	Thank you everybody. Make sure to thank RTB, our good community moderator. >> Michael Jordan. Magic Johnson doesn't have his own shoe.
+5390	>> Air rated R. Exclus April 5th.
+5396	>> Oh my god. I think you get commercials every time you pause. Holy [ __ ]
+5426	doing it as labor, which is most of the reason why I try to as best as I can maintain all of the other avenues of moderation on my own, whether it be running ads, uh, which by the way, I should
+5436	be running at least a, uh, middle of the hour ad break and let's stop. Let's stop. Everyone, both of you are on your far as far as hold on. I should be running most of the reason why I try to as best as I can maintain
+5446	all of the other avenues of moderation on my own, whether it be running ads, uh, which by the way, >> oh, now the next issue we should solve. Okay, hold on. If Chad is such an expert on everything, now let's solve our
+5456	next issue. Why does NDI's data rate drop from 160 to 5 megabits per second sometimes? That's what's causing this lag to happen right now. That's
+5466	happening. NDI is not transferring data fast enough between my between my two computers. Why?
+5476	Who wants to troubleshoot this on an obscure app that barely anybody uses in an even more obscure application of the app?
+5486	Do you run OBS as admin? Downgrade OBS and NDI plugin. Stop mindlessly updating [ __ ] Well, why would I not update? Everybody got the
+5501	Oh, look. So, now the network is back
+5527	Are the computers connected through a switch? Is the network connection between them binding at 100 megabits per second? No, no, look. It's working on 160 right now. I The only thing that changed was I updated OBS and I updated everything else. OBS and my NDI
+5537	plugin. That's the only thing that changed. Mission failed. Wait, what the [ __ ] happened?
+5550	>> NDI has different settings you can change. Wait, different settings where
+5560	>> you moved your guys away from the tower. Oh, [ __ ] great.
+5569	>> Did you do update the application? Yeah, I updated OBS and I updated the NDI plugins on both computers. NDI has an experimental mode. Yeah. >> in the
+5579	config you like network configurations for NDI.
+5586	Hold on. I don't know what you're talking about. Tools. NDI output All I see are I don't see many settings at all here.
+5607	in OBS. Help log files. View current log and check if there's something about the NDI plugin. Okay. Help log files. View current log.
+5618	Fuentes wants to rebuild the bridge. What is this? >> Let's [ __ ] go. And that's why we love him. That's why we love this guy. >> Look at that. Look at that. See >> what
+5628	he has to stop relent. If he can go like if Fuentes can go like one to two months without relentlessly [ __ ] on me and treating me with like the
+5638	tiniest amount of charitability that I extended to him for so long, then I'll consider it. Okay, it could be this way again. Look at
+5649	Look at that. He cracks a smile. Come on. Come on. You got raised beast. Let's [ __ ] go. That's why we love him. That's why That's why
+5659	we love >> you. Remember cuz look at how sweet and handsome I am. Oh, Twitter video player being awesome. >> Well, you know they're hotter.
+5670	>> Beast. Let's [ __ ] go. And that's why we love them. >> Look at that. That's >> Wait, is this a Is this video looped? Okay, hold on.
+5682	NDI device.
+5686	Let's see. for what are we at? 2:20 p.m. View current log. Do I scroll to the top to view current?
+5704	>> No, there's nothing. I don't think I'll clear the log and see what happens. But wait, forums media DS.
+5714	What is this?
+5723	Instead of using OBS to capture and transmit the NDI video source, could you use NDI's dedicated screen capture tool to transmit it? Um, I don't know if that would that sounds like a complicated
+5734	set of [ __ ] I don't think
+5739	>> you normal log files directly to see there's something from yesterday there. Trigger NDI settings in OBS. How do I see my Cuz under NDI settings, I've got tools, NDI,
+5749	output settings. I have like three things I can click on here. Hold on. I want to see if I can unhide OBS for you. Hide OBS from screen capture. Apply. Okay.
+5759	So, tools, NDI. This is all I have.
+5768	Like, I don't even know what tally
+5779	Am I missing more settings somewhere? You can use the new webcam in the NDI
+5813	I don't know. I tried changing one setting on my computer over here. We'll see if that helps. I don't know if it will, but I I'm not surprised why women don't support me. Women are irrational and sensitive. It's
+5823	just like my whole life I was always like bullying women. Women Women have always been like simultaneously [music] charmed but also
+5835	uh like, "Oh, stop it. Oh, oh, you're so annoying." You know, you know what I mean? That kind of thing. And so women simultaneously are intrigued by that, but they're also they
+5845	also have to pretend like they're not cuz women it's sort of like how women a lot of [music] women want to be raped. And when I say raped, I mean like
+5855	>> that sounds bad. When I say >> Okay, we're good. President Sunday defending you. The bar is in hell, but still. DJ sex defending pedophilia. What I'm saying are people being nitpicky about the distinction
+5865	between Oh, wait. Hold on. Am I Am I crazy? Hold on. This is another comment. I'm sorry. [ __ ] Bring this back up and I'm asking if I missed it.
+5876	Britney said in her in that YouTube video yesterday that a lot of DGG um that a lot of DGG was calling her like trans. Did I miss
+5886	these comments or did this actually happen and I didn't moderate it.
+5902	>> Okay. [ __ ] If somebody wants to go through a video, maybe somebody did. Maybe it was a downvoted comment and I missed it. But
+5914	I think she managed to insult people lo before. Not exactly DG. Somebody can try to find in the video, but I'm pretty sure I think it was in the first hour or two, but I'm pretty sure that it was a
+5929	Wait, what is this network speed dropping when recording streaming? Yeah, I'm not sure why, but my post being removed for Reddit. Hi What is happening now is an incoming ADI signal on the encoding PC is
+5939	stuttering and freezing every couple seconds. That's not me. This only happens when I'm recording. I have task man. No, this is definitely not me.
+5953	She was talking about when people when she said people in public mistake is trans. Nope. Nope. No, no, no, no. There was another I'm almost positive there's another comment in her video um about her claiming
+5963	that people were calling said she looked trans on committee. I'm almost positive >> it's not stream stuttering I don't think. Well,
+5997	>> are we just like posting random [ __ ]
+6041	This might be it.
+6045	>> Wait, this is the optimized driver that isn't included in the OBS plugin, but it is in the tools. Can I just download this driver or
+6068	What's up? What's up? >> Oh, what up, Dan?
+6074	>> Yeah. What's up? >> Nothing much. What's up? >> Nothing. Not much. You know, staying >> Very nice. >> Wait, [clears throat]
+6084	let me turn my AC down or up. Hold on.
+6092	>> What's up, chat?
+6096	>> You guys been chill kitty cats today or
+6106	>> I got a new a uh new dehumidifier today. kind of a big deal. It's just going over there in the corner. It's thinking. Well, it's not thinking. It's
+6117	working, but you know what I mean.
+6121	>> Um, so Steve,
+6130	>> Are you not there?
+6143	>> You want to get a Red Bull? Okay. Well, Get a humidifier and let them fight. Humidifier is just I opened the door. I read
+6154	um where was I reading it? Uh
+6159	I think hacker news y combinator. But
+6166	um gets built up pretty easily in enclosed spaces, you know, from you exhaling and whatever [ __ ] else. I don't know. a certain amount parts per million
+6176	and it can affect your cognitive ability, meaning the more CO2 that you have in your room, the less efficient you can be. So,
+6186	I read that a while back and I've started to keep my door open, you know, cuz I live in Miami, so it's nice to have the door open anyways. I don't mind the humidity and
+6196	I actually feel better having the door open all the time. I think that's like a positive thing. But it does get a little bit muggy. [snorts] So that's kind of what the dehumidifier is for. So
+6207	yeah, that helps out.
+6210	Um but yeah, you back now, Steve. >> Yeah. What's up? What are we talking about? CO2 not go. >> We're talking about dehumidifiers, dude. >> Come on. Why? What's happening,
+6220	dude? >> Talking about dehumidifiers. >> Yeah, you need to dehumidify your [ __ ] mic. Okay. It sounds like your room is too humid and now you've shorted out your entire [ __ ] microphone. So, >> it's
+6230	the same microphone I've used the past two days. >> I promise you something has happened. >> It's my AirPods, guys.
+6242	>> This speaker on my >> Darius, go away. >> I got like a quick question. >> I feel like every time I come in here, Darius is shortly after
+6252	me. >> Dude, I just want to talk to Dan. Dude, I [ __ ] miss my friend.
+6259	>> Wow, guys.
+6263	>> What? Darius.
+6268	All right, Dan, real quick. [clears throat] How would you Okay. Should I get a secondary job? How do you think I could get people to do work for me for free? I need to do I need like an editor
+6278	and like a bunch of [ __ ] And I know it's like it's going to go well, but like I need the time to be able to create content. But the problem is now that I'm thinking is like I literally all the people that I'm find that
+6288	are going to do free stuff for me. It's been like 4 days and I'm like what's going on? And they're like not doing absolutely anything. So I'm like if I pay someone that'll put the responsibility on them
+6298	actually making the content, but then like I'll pay them later once I start making content. >> I stopped caring. I disconnected. Yeah. listen, uh, Taber, congratulations
+6308	on >> Thank you. >> That's uh that's pretty good. That's good [ __ ] man. >> Yeah, good job, Taber. Congratulations. >> Listen, if
+6319	you become a big deal, can we set up like a Taber to Dan pipeline of like signed jerseys and I'll break you off a piece of that, you know? But there's enough like
+6329	there's enough plausible deniability that I'm able to like go and sell the jerseys and you're like, I don't know how he's getting them. That's weird. I'm I only sign for fans and you know, we'll get rich.
+6339	>> Um, no. One, I'll never be that big. Two, I already get a cut of jersey sales of mine. Last year, I made $32 on jersey sales,
+6350	guys. >> I see. >> We're in the double digits.
+6361	Um, what else? What else? Oh, no. Um, I have God, I don't know if I've given this news or not. So,
+6371	a few months ago, I started leaving my door open as I mentioned and that's made me feel but that might I don't know if that works for everyone. Just fresh air is good. But as a byproduct
+6381	of that, I have some huge news. Okay, this is big W. You can call me Wan for this one. Okay, my neighbor's outside cat has become my
+6391	best friend. Okay. All day I'm at my computer. He's hanging out with me over here. His name's Tiger. You know, we're friends. I give him snacks. Huge orange
+6402	cat. I'm talking this thing is massive. He's like probably 20 lbs. This is a huge chungus. So, I always kind of wanted I I wanted to have like an office cat, but
+6412	my cats are in the main house. So, now I have like the best of all worlds. I have like an office cat and my two cats in the house. So, I'm I'm up big. you know, this has
+6422	been a great like reflecting period over the last uh you know, few months here. It's been it's been good for me. Um yeah. So, so I got that going on. Um
+6433	man, I don't know if anything else. I did some electrical work today. >> Are you um Wait, is are your cats like >> My cats are chill, but they're they're not outside cats, though. >> Yeah. Well,
+6443	cuz Oh, yeah. Your cats are never outside. The only thing scary about cats is they it feels like when they fight they're so [ __ ] violent. Have you ever seen like I don't even know if you see cats fight like with with our cats at
+6453	our house it would be like you'd be in a room and then in the other room you'd hear like and then you'd like run over and there'd be like fur everywhere and they'd be gone. It'd be over in like 2 seconds. I would always be like really paranoid of like some cat like killing another
+6463	cat instantly. But I guess dogs do it too. So So I don't So yeah, the two cats they don't one's an outside cat that's not mine and the other two are strictly inside. Um,
+6473	and what I've done in the past when I want to introduce um, uh, new cats into the into my
+6483	family is so this worked when I had two floors, but I would have one cat on one floor and one cat on the other floor and then a solid door between them so they can both come up to the door on
+6493	opposite sides and like smell each other. You do that for like a week and then like you put a screen there so they can see each other and like eventually they're just familiar with each other and then you can just like
+6503	let them go and then they're they're good to go basically. Um >> so that that's how I think um the best way to handle that would be. But I haven't had to do that
+6513	in a long time. >> Um and I'm not planning on Yeah. Um
+6522	what else? [clears throat] Obviously, uh, you're thinking about a new car. That's exciting. >> I don't know. No, I'm [ __ ] I got talked out of it. [ __ ] me. >> Who talked you out and why? >> I just don't feel like I'm going to be
+6532	able to have any fun driving here. Driving in Nebraska was a lot of fun. LA was okay if I'd road trip north and stuff, but like it might be just dog [ __ ] I'm not going to have fun driving here. I'm not going to I'm not
+6542	I can't even race down these streets here. What? >> No, you can't. You can't for sure. >> Yeah. And And also like the one fun drive that I could do semi-regularly, which Have you ever driven to Key West?
+6552	No, but my wife has. >> It's a decent length drive, but the speed limit is like it's like 45 to 55 the whole way there and there are a lot of cops, so you can't even like really have fun on that drive. So, yeah,
+6562	[ __ ] >> I think um [clears throat] you know, maybe you don't have this type of gene. I know some people have it a lot more than others, but
+6573	buying a vehicle to kind of show status and be like, "Oh, that's cool." Or, "He has a lot of taste. Wow, he got that, you know, that's a vintage car. Not even a lot of people know about that model. That's uh you know they they only made that
+6583	for a year. Like that's I think that's cool, right? But I don't know if you care about that. Like do you It seems not because you're getting the ultimate like redneck car, a [ __ ] Corvette.
+6593	You're not like, "Oh, let me get a Ferrari 458 Laspiel or something like that." Um >> yeah. No, I don't think I care much about like the showing status. Otherwise, I just buy like some $300,000. I could probably get a cheap
+6603	like [ __ ] Ferrari or some [ __ ] I don't know. And just park it somewhere. So, so why not why not like literally if you care about going fast and good handling, you must know that you could like go buy some car
+6613	that's been built by someone for less, but it won't look cool. So, you do care a little bit about the looks, right? >> I care about like how I like how I I think it looks.
+6624	>> Okay. So, why not like if you care that much, you could certainly get like a Miata with like a [ __ ] insane engine. >> Like a Miata for [ __ ] Miami Beach might be
+6634	really fun cuz you do do a lot of zipping. Well, it's pretty dangerous with your traffic down here and [ __ ] Um, but I thought about >> I thought if I bought a Miata, I would just buy one in Texas so that when I travel back and forth to Texas or apartment there,
+6644	I could just have like a car there. But I don't know. I don't >> I mean, you know, you can put like I mean, back in the day people put 5's in um in Miatas,
+6654	but I'm sure now there's way better engines you can put into it. >> Well, I don't know if I I I feel like dropping an engine that huge in a Miata kind of like destroys the >> No, that's what you did. That's what you did like literally 20 years ago.
+6664	Now you can put like some [ __ ] turbo twin turbo fourbanger in it and it it would probably be better in every way cuz that was a huge but like people do that. People do engine swaps into a Miata
+6674	and make them way [ __ ] more fun. But it they're they're pretty quick, aren't they? Already like they're a really light car. They have like 200 >> It's a light car, but it's it's agile. I don't think you would say quick. Like
+6685	the funness of the Miata comes from like cornering and stuff, not from like driving in a straight line. >> Uh so they have 180 horsepower. So, let me put this into perspective.
+6695	I again, this might be a byproduct of growing up in this generation, but the Mustang Fox body, which was a car that was coming out when
+6705	I was starting to drive, or not coming out, but it was around. That's like what people had. I thought that was a really fast car, and that was like 220 horsepower and certainly a lot heavier than this. So, this should be as
+6715	fast as that. And that was a lot of that was >> I don't know what you mean when you say fast. If you look up like the quarter mile times or the 06 times on a Miata, it's not a fast car. Like my R my RS is probably going to be faster
+6725	than a Miata. Like blow it away. That'd be my guess in terms of speed. >> Um yeah. So why I mean this could be an option. Like you could get like one of these smaller cars like a Miata or an S2000.
+6736	You might love an S2000. You ever looked at that? >> Yeah, I've seen them. Do they make those >> No. No. No. Not for a [ __ ] minute. But that was a that's a super cool um like small
+6747	I think those are manual only. Really cool car to [ __ ] around with. Um what are other small cars? Like an R8 might work. That's a two-seater.
+6758	[sighs and gasps] I don't know. I would say a GTR, but probably not. I mean, they're really fast and um but I mean there's a lot of heft to it. That's a heavy [ __ ] car. So
+6769	[clears throat] I don't know. Um, but if you don't want to do it, you don't want to do it. So, >> I don't know. We'll see. Maybe in the future I'll change my mind. >> You're still loving the
+6779	completely uninsured uh Ford Focus, huh? >> Uh, I mean, it gets the job done.
+6788	>> It's a four-seater. It's fast. It's rare. Like, I I don't know. Hits a lot of good boxes for me. >> Wouldn't Sorry, maybe I'm I'm watching your stream as you do this. Wouldn't the ideal placement of all these dudes
+6798	to be like they can't surround you? Like can you put them all like in the trees or >> Like so they can only come from one
+6811	>> it's just uh a lot of these types of missions are just like checks to see how far you are in the game cuz you unlock more troops or whatever basically. >> Um [sighs] did you ever get your new Gwagon
+6821	or whatever the [ __ ] No, I I'm still thinking about what I want to do. The problem is they changed it in 2019 and it's now
+6832	like it has a completely It's a completely new car. It looks the same for the most part, but it's completely new interior, completely like completely new everything. I think the only thing that's are carried over from the previous model
+6842	is like the [ __ ] door handles and a few other things. That's it. Everything else is is and they're not dropping in price. It's just and I'm not going to drop 150 grand on
+6852	a car that has like 40,000 miles on it. It's crazy. >> Um, so I don't know. There's that. >> are you keeping your Tesla or
+6862	>> um I mean, my wife drives it, so you know, we'll just get a bumper sticker that says, "I bought this before Musk bought Twitter [laughter] or something like that." >> Jesus Christ. >> I don't know. We'll see.
+6873	Um, yeah. I don't know. As I mentioned, I did some electrical work today. I have been very handy lately, but you know, getting a little bit bored. Need something to do, hence me back being back
+6883	on here. You know, >> what kind of electrical work are you >> So, I have some low voltage landscape lighting and I wanted to move the um source of
+6893	where it came from from the front of my house to the side of my house. So, I had to disconnect it and then uh tap into another uh circuit breaker. So, I did, you know, I did that. Um
+6903	>> Yeah. You know, I'm kind of a I'm pretty handy. You know the ladies like that >> a lot. Yeah. Oh man, my wife when she sees me with my shirt off all sweaty out there in
+6913	the dirt ripping up electrical lines, I can tell something comes over. >> Can't can't fake that, you know.
+6925	>> Uh what else? Been dieting a little bit. I'm going to start more seriously working out. I've lost about 15 pounds so far. Um, I'm going to lose another 10 and
+6935	then I think I'll be good. I I'm going to try to be around 170 175.
+6944	>> that you know that's the that's the immediate [ __ ] What else? Uh,
+6957	um, Rumble's. Are we on Rumble right now? I hope not. Are we? >> No, I should be today, but I'm eating dinner tonight and I'm leaving soon to go gym,
+6967	so I'm too lazy to open that >> That that platform has uh got it's it's got a lot of shortcomings in many different
+6977	areas, I would say, right now. Um, but I don't I don't want to say too much, but uh there's there's a lot of there's a lot of stuff there.
+6987	>> I don't know. We talk to the I have dinner for the CEO guy tonight. The real one this time, [laughter] not the the other thing. >> Oh, you're talk [ __ ] >> I'm probably
+6997	asking questions and [ __ ] Yeah. Say how it feels about things.
+7004	>> you're talking to him tonight, huh?
+7021	fine. You know, I'm just been um idling a bit and um >> I don't know. >> Why'd you never get into Escape from
+7031	Escape from Tarov, uh a lot of my group plays it, so it wipes much uh much less frequently than Russ does. Russ can wipe every week or every
+7041	month. I play typically I play monthly servers but Rust um Tarov I think wipes like every I don't know I want to say every six months that could be wrong. Um >> it's too insane is what I
+7051	would say. That's like um I feel like I would be very upset playing that game consistently. There's a tremendous amount of cheaters. Um that's something that I see
+7061	a lot watching kind of my team play. It's a so many people cheating. There's a video actually that someone did about it where it's like the the wiggle that ruined
+7072	Tarov and all these you could watch it if you care but you don't. But anyway, the whole point it's a very very complicated game. Like the mag checks are are just the beginning. There's a lot of [ __ ] to it. Um but
+7082	I think I I don't think I could compete in that game. That's like a lot that's like some the only people that play that game are like I don't know. There's really old men that play that game so maybe I
+7092	would do okay. [snorts] Um, it's a type of game where you [ __ ] sit and you're like, I'm going to wait here for 20 minutes and then someone's going to come around that corner and like that's what you do. You literally
+7102	you'll sit there for 20 minutes and you know there's a lot of tasks to do. It's just not my style. My style wants something I can just chill on. I don't know. Um but yeah, I know Canoe
+7112	plays that game and a few other people do, but uh >> if I played that game, I would be extract camping on um the [ __ ] is the
+7122	name of it? Um factory with impact grenades. That's how you make people the most mad. Um so, you know, [ __ ] like that. Anyways,
+7133	um
+7143	not to bring up any uh other stuff, but let me bring up some other stuff. So, you've completely moved on from Britney at this point. You're done with that whole thing? >> Yeah. I think I'm going to be more
+7153	honestly I'm going to be more publicly honest about where I'm standing with people rather than like personally I'm really charitable, but I'm not going to extend that same charitability public anymore. Going forward, anybody. I'm just going to be more honest
+7163	about like where where I think people are standing with me. Yeah. >> What does that mean? And how would that have solved this situation though? >> Um, generally on a personal level,
+7173	like I don't generally hold grudges against people for long periods of time or anything like that. I'm pretty forgiving. Um, but I think >> I don't think that's necessarily Go ahead on.
+7184	>> Yeah. But I but but I also extend that same charity publicly, too. But I I I don't think I should. I think that when people are kind of getting a little [ __ ] publicly, I probably need to be a little bit more open about it so that when
+7194	something gets really [ __ ] it's kind of more expected. Because basically what happened was Britney went from like, "Oh, this is like a really close friend that I don't think would ever do anything or maybe not a really close friend, but this like a pretty friendly person that I don't think weird to like,
+7204	holy [ __ ] like what happened?" Um, after that rape conversation, I should have been a little bit more like this was like more accurate, like publicly my assessment of
+7214	like what Britney said here is like pretty unacceptable. It's pretty stupid that she said this. I can't believe that she thinks this thing about me. Like she has no basis for this. Blah blah blah. Like I should have harped on that a lot more. And then when like the next dream happens with her
+7224	like throwing me under the bus, it's a little bit more like people are kind of more understanding like oh yeah of course this is happening like the relationship is already deteriorating etc etc etc. Rather than me sing for somebody not sing but rather me like like relentlessly
+7234	defending somebody until like the day they turn and then it's like oh well [ __ ] me and I look like an [ __ ] or an idiot or something. I don't know. >> so with Britney like the that obviously I think things like dramatically
+7244	changed after that trauma rape conversation but I don't want to like harp on that cuz I feel like an [ __ ] or whatever. But I should have I should have harped on I should have just been way more open about like Yeah. >> Well, what happened? What What could you have said earlier that would have like
+7255	I don't want to say saved the relationship, but like was this really on you? So, you had a bad >> No, no, no, no, no. It's not about saving the relationship. It's about adjusting the public's expectations of where what the relationship
+7265	is and where the relationship is heading. >> So, you feel like there's no way that this wasn't coming to a close right now. The only difference could have been how prepared your audience would have been for this. Correct. Instead being ripping
+7275	up the band-aid, you could have been slowly peeling it off over the last few >> Yeah. or like there might have been ways to save it, but it's incompatible with my character like who I am, right? Like it would have had to have been I would need to go to her like public. I
+7285	need to go to her privately. I would need to start taking advice about my private life from her and treat her as an authority on the subject. Um and and I would need to like kind of like reference that authority publicly,
+7295	I think, for her to feel good or confident. Um but obviously I'm never going to do that. So
+7302	>> I feel like >> Sorry, my bad. I was going to say, so what you should do is you should treat everyone the way you treat me. >> Good one. True. Actually, yes. >> I mean, that is actually true,
+7313	but I want to complain. Why am I not on the list? Why? >> I don't know, Kelly. Cuz I No, wait. Cuz you just are [ __ ] out there. Okay. And you're a bonger. So, >> how am I more
+7323	of a wild card than like all the other people that have mental illnesses and things weird? >> Cuz you do the goofy voices, which is already a huge red flag. And I'm pretty sure you said you're mentally ill, which is other huge red flag. So,
+7333	>> I'm not mentally ill. neurode divergent. >> The same thing, okay? It's all the same [ __ ] to me now. Okay. [laughter] >> That's like ADHD and autism. >> I'm sorry.
+7343	I I haven't been here for a little bit. Orbiters, just chill chill out for a little bit. Okay. Uh Kelly, just come back. Come back a little bit later. All right. >> Oh, but I have D and D in 10
+7353	minutes. That wasn't >> Okay. Oh, we'll see you after. Have fun. >> But I just wanted an actual response and then I'll go away. >> All right. What's the response, Steve? >> Yeah. Why am I a wild card explanation?
+7363	Uh, I don't know cuz you I you don't you just recently like came back into orbit and I don't know how long you're going to be here for. I have no idea. I just don't know. You're wild card. >> It's been like a year >> since
+7373	you've been like frequently joining the Discord and stuff. >> Yeah, since I came back. >> I don't know about that. >> Pain. It It has been a year, hasn't it? >> Well, maybe. Good
+7383	luck. Have fun doing. >> bro. I hate you. Okay, bye That's a solid like 40 right there. If I'm going to kind of judge it, maybe 45.
+7394	I don't know. >> Yeah, I don't actually think I don't think she would. I feel like she would have hated >> opportunity. And listen, if anything, we've learned
+7404	that uh you know, just things happen quick. >> If you're not looking around, you might not see it. Oh, no. That's not that funny. Never mind. Anyways, listen. Um
+7414	God, I'm so [ __ ] derailed now. God, this is like What were we talking about? Um, I don't know. You tell me. Something could have changed the Britney thing, I
+7425	>> Oh, yeah. Um,
+7433	yeah. So, I I guess if that's the case, well, I feel like Molina and um, everyone else was in here was like, "Oh, no. You can let's talk through it and give it a second chance." In my mind, I was like, "This is
+7444	maybe I just I must know you better than they know." cuz I already knew there's no chance this is like oh let's talk through it and like let me get to the bottom of what you're thinking that was already the end but I feel like I was fighting against Molina
+7454	other people like oh no like we need to like listen deeper and have a better understanding and now we can know why and you know save this relationship was like I'm pretty sure this [ __ ] is dunzo >> I mean even if I
+7464	disagree there's usually like valuable pieces of information you can extract from different people's perspectives right even if I disagree with them so it's always worth hearing people out I think >> no I I agree with that I think that it's
+7474	um you know was just um I don't know. I think it was the writing was on the wall. I mean, there's some stuff I think is just a little bit I don't want to say too [ __ ] up, but it just it was weird.
+7496	strange just interesting guy. You're always getting yourself into some high jinks shenanigans. Have you noticed that? That's how I maintain my youth, you >> You
+7506	know, we complain about how time speeds up and it goes faster. I'm going to be honest, the last two years have been real slow, but I think it's because so many [ __ ] crazy things have been going on. So, >> yeah, everyone's trying to kill you another like every week
+7516	a different one. >> True. Have I even been banned from Twitch for a full year? >> Uh, it's got to be coming up on it now, right? If it hasn't been soon. >> Yeah. Like, it's just crazy. Like, so much has happened in the past year. It feels
+7526	like
+7533	That's mental. Um,
+7544	>> Oh, I got a I got a one guy. There's, you know, I've been gone so long that emote wasn't even here when I was here. Dan, it's his wife having an intimate conversation with orbiters. You guys think you're like 100%
+7555	in Destiny's life. I am 100% in Destiny's life. Okay. I know exactly what he's thinking before he thinks it. I'm connected.
+7565	Inters.
+7571	>> What does that interlink [ __ ] even mean? Why does he say that? >> It's supposed to be a test to see if he's like I guess not or if he's like broken,
+7581	I guess. like you know if he's not following his like baseline procedures and like oh [ __ ] he's like this software is corrupted or some [ __ ] cuz he's like a [ __ ] robot or whatever right >> or whatever you call them
+7600	you know is it weird to you I saw that um a lot of super Republican people hate everything everywhere all at once and I don't understand why. Is it just because a bunch of liberals like it?
+7611	Um, there's like a gay person, I think. I don't know. I truly I don't I've given up on trying to understand like conservative media takes. >> It's very strange. Like
+7623	everything is so politicized. It's >> Yeah. Literally [ __ ] like a can't even like a movie anymore without being like a lip cuck. That's it.
+7634	>> Oh, maybe it's the butt plug. Yeah, that that's what would probably do in like Ben Shapiro and people like that, right? maybe. Who knows?
+7648	>> Um, so how's Colins been lately? >> How have Colins's been? >> Um, pretty boring.
+7660	But, you know,
+7664	I think I'm going to um I think for future stuff, I think something I should try to do is when we go over like a thing for the day, I should try to make the call-ins all revolve around a um whatever the news topic is. I think
+7674	that would work better. I think we've done that a couple times. >> I wish I wish I could talk to you before you had this meeting today. >> Uh is there time? >> What time are you ending streaming going there right
+7684	away? No, I'll probably end stream and then go later. >> Or why? What's up? >> Well, I'll tell I'll tell you then. This is not a for stream conversation, >> Otherwise,
+7694	I'd just talk about it now. >> Makes sense. >> Yeah, true. >> I'll probably be done in like an hour or >> You're streaming in an hour or done
+7704	streaming an hour. Got it. Yeah.
+7710	what else? What else?
+7726	feel like there's something interesting to talk about and I'm just not I'm not smelling it.
+7735	I need some coffee in me. But how do you not drink coffee? That's another I drink >> Red Bull. Isn't it like the same [ __ ] for you? Um, yeah, I guess so.
+7747	Talk about banks.
+7751	>> Vonel, I want you to look at me right now and I want you to say that I am who's like a gig g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g gigachad [ __ ] stock trader. Like who?
+7761	Um Jordan Belelffort. That's me. No, wait. He didn't trade make good stuff. Doesn't matter. Gordon Gecko, right? Is that one? Listen, I am a
+7772	[ __ ] genius. I made two plays last week. You won't believe I am just upset I didn't do more money. I never do stocks. First of all, don't do stocks. You know what I did
+7782	early in the week? First, Republic Bank, which happens to be a bank based in San Francisco, big bank, serves a lot of clientele. I'm familiar with it. I saw that
+7792	huge huge earnings loss or not not earnings loss, but their stock went way the [ __ ] down because Silicon Valley Bank imploded. And people like, "Oh, this bank is next because it's, you know, based in San Francisco." I said, "I
+7802	don't think so." I [ __ ] made a big options play. These options were going for pennies on the dollar. Papa Bear put $2,000 down. I'm going to simplify it a little bit here because it was
+7812	like two or three trades. 2 grand down. Okay. I turned that into nearly $30,000. 2K to 30K just like that. First little foray
+7822	into options. >> Oh my god. >> Of course, now I'm I'm I'm genius. >> Post on Wall Street. That's it, dude. >> I I have I have some of the screenshots, man. I have them. Uh, hold on. Let me just
+7833	Where where where is uh who do I send this to? It should be in here. Where? Where? Where? Uh, no, that's not the right one. [ __ ]
+7844	I have a really good screenshot somewhere, man. Man, I got those.
+7853	yeah. So, now I'm pretty sure I'm going to lose all my money. Um because you know I'm I'm getting the urge to like keep doing it. You know that's the
+7866	>> I had one that showed the graph of going from like nothing to like something. Uh let's see from Dan.
+7882	That's not the one Rage Pope. That's the [ __ ] boy one.
+7892	Here we go. Oh my god. Look. Where are you? Where are you? You're here. Look at that. Just Just [ __ ] look at that. Do you see
+7902	that? >> Did you already did you sell your contracts and everything or >> Oh, I'm out. I'm out. >> You're out. Cash the [ __ ] out. Damn, >> Cashed out. You see?
+7912	Look at that line. That's That's also how erect I was when I cashed out. Same thing. Just [ __ ] straight like an arrow. 90 degrees up. Well, I guess it wouldn't be 90. Don't pay attention to
+7922	that part, but regardless like that. >> Did you um I'm trying to think. Um
+7933	Oh, for option stuff, is that just considered ordinary income? >> Uh yeah. Well, short-term capital gains. >> So it's treated it's treated however short uh normal income
+7943	is. >> So it's not necessarily at 39.6 unless you're any income you make would already be at 39.6. >> Show us the graph how erect you are. Um okay I
+7953	can do that. Robin Hood
+7958	copy copy image imager.com. Hold on. Control V.
+7977	Make sure there's no shenanigans. No, this is pretty anonymous.
+7982	There you go. Look at that.
+7996	I did lose $2,000 in my third trade, but that was only because Rage Prope says it was a sure thing. I said, "I don't really know if I want to go in again." And he said, "No, you have to do a $2,00060
+8007	call that expires tomorrow." And I said, "I don't know. That's pretty short time. I don't think it's likely to hit $60. That's a 300% increase in 24 hours." And he said, "No, trust me, bro."
+8017	So, I did it, but then they expired and I couldn't sell them for anything. I didn't know this, but did you know that options can only be sold in increments of 5 cents? So, I was buying a lot of options at that point that cost
+8027	literally 5 cents. And uh the problem is that if they're not worth 5 cents, it's not like you can sell them for four or for three, they're just [ __ ] they're the next OP thing down is zero like in the [ __ ]
+8037	[ __ ] So, yeah. Not good. Well, anyways. Yeah. Rage Pope really [ __ ] me on that last one, but that's fine. We're up good. That's why, you know, we were thinking
+8047	about, you know, maybe we could do a car. Have you seen the new Ford Bronco? >> Bronco? Oh, is that a truck? >> It's a SUV. >> Oh, I'm not like
+8057	a >> You're not a big SUV guy >> or a truck guy. No. [snorts] >> Or a truck guy. No. Okay. >> I'm a compact kind of guy. >> you know. >> Well, you are a compact guy cuz
+8067	you know, [laughter] small package and all >> Oh, yeah.
+8074	Um, so
+8080	>> what else? I don't know. You know, I got I feel like I'm I'm giving you too much about me. You're not giving me enough about about you. What do you have to say about your life? How do you liking Miami Beach now? You've been
+8090	here for a minute. Is it a big improvement over Miami? Um >> uh yeah, I like I'm going out to which is a good place. >> Any favorite restaurants? >> Um I
+8100	mean, Drunken Dragon is obviously really good. I really like um I mean the Prime 112, [ __ ] Pink, um >> fried chicken, right? >> Uh it's all sorts of
+8111	stuff. They It's like a diner. They have a lot of different stuff, but a lot of it is like really good. Um, >> have you been to Joe's Stone Crabs? >> I don't like any seafood, so >> Well, they have they have other stuff that's not seafood there. >> Probably not
+8121	going to go to a place called Joe's Stone Crabs or Not One Stone Crabs. >> Well, it's a very famous place down here. Um, like, you know, they're famous for stuff besides stone crabs. Um, the other thing
+8131	there's a place that I really like there. So, there's a good barbecue place called Hometown Barbecue. It's in Miami, but you can get it Door Dashed here. Very, very good. It's like Texas style barbecue with everything like that.
+8141	So, I've had a little bit of barbecue lately. Um, like barbecue. It's
+8148	what else? Uh, you want to see my kitty or the cat? >> Uh, post pictures of it in chat. Sure. >> Oh, okay. That's too much work.
+8158	>> Okay. Me turning on all that webcam [ __ ] is too much work. >> No, I just want to show you. I don't give a [ __ ] about chat. >> Yeah, but I got to re I got to tap >> No, no, it forget it. Jesus. I'm sorry. You know, for
+8168	the guy that made like a half million dollars a [ __ ] week doing this. I'm my bad >> that like I asked you to do a semblance of [ __ ] work when you're like not there like clicking and killing zombies and [ __ ]
+8178	>> I'm not. [sighs] Thank you for >> Yeah, chat hates you now though if you're not even going to show them the cat. True. >> I will take high resolution HDR videos of the cat for
+8188	chat later. I was just flexing. I would never do that to chat. Never. I had to make you believe that I Okay. Trump Trump is getting arrested
+8199	supposedly. This is being spammed in chat a lot. Not like imminently, but they want to talk about it. >> No, like I think within like the next couple days. It's like pretty insane. Yeah, it looks like that's >> I think so.
+8209	Here's the thing. Scary, right? Yes. No doubt. But also um so scary because now that this has happened, there's a
+8219	precedent for this happening. And that means that we might expect that in the future Republican administrations might try to arrest the Democratic uh former person just to get themselves
+8229	some political points for whatever nonsense. And I feel like when you're in that position, there's always going to be certain things that you're doing that the next uh administration be like, you know,
+8239	hey, listen, you authorized >> Well, it's not it's not like he's No, no, no, no. Hold on. He's not being charged or indicted with a crime relating to like he was the president and he did this thing.
+8250	Yeah, but that's how it is now because the Democrats are leading it. But for the next one, it might not be like that if Republicans are doing it. If they're just looking, especially with someone like Dantis who is more
+8260	interested in the noise and the bluster of bringing an indictment and much less interested in the results of that type of thing. I think that there could be something
+8270	in the future where you would expect to see like um you know, hey, we're we're indicting you know, XYZ because of Benghazi. we think that it was actually a treacherous thing that
+8280	happened there and it's like okay well that's not really going to pass the bar um when you know it goes to court but I guess it's enough to bring it there. I feel we're in that position. So that's the
+8290	one thing that's scary. It's scary because we're now setting a precedent that it's okay to try and arrest former presidents but I think it has to happen. And the reason I think it
+8301	has to happen is one, regardless if we do this or not, future administrations, the Republican party or any other party are going to do this to Democrats regardless. It doesn't matter if we bring it or if we
+8311	not bring it. Okay? So even if if the like the view of the Democrat or or New York attorneys or whoever is like, listen, we we shouldn't do this. This is a bad thing. It doesn't matter
+8321	because the Republicans are going to do it anyways next time they're in [ __ ] power. Okay? So it you doing it or not doing it has no bearing on that. The second part is I think it's important to do it because
+8331	maybe maybe probably not, but maybe it will show the next [ __ ] Trump or the next whoever that if you go and get [ __ ] crazy about this, there is consequences.
+8341	Okay, if you literally try to pull some like Nixon [ __ ] Watergate, whatever, you actually might get arrested and have all of your assets seized and go to jail. Like there's actually consequences.
+8352	And I think that's important to do versus like, well, yeah, Trump broke all the laws. He did everything and you know we did nothing. Like that's not really a [ __ ] rally and cry. Why not go hard? >> I just I think this is relevant
+8362	that like Trump broke a very specific law that didn't have anything to do with him like being president. I don't know if people are going to start arresting former presidents for things they did while being president. >> Uh no,
+8372	sure. I agree. Um I don't I don't think any of that has ever mattered when it comes to Republicans and blustering and [ __ ] like that. >> Well, I think it kind of matters. Arresting former presidents is pretty uncharted territory.
+8382	>> Yeah. And now it won't be. >> Well, maybe. Yeah. I don't know. I don't know. Who knows? >> Nixon should have gone to jail. Apparently, it was really unpopular to pardon him at the time, but
+8392	yeah. >> Yeah. I'm not sure. >> Yeah. And again, it's like political favors and stuff. I don't know. I just I feel like it's important to hopefully let people know like if
+8403	you get this [ __ ] crazy, you're going to go to jail or at least get, you know, in case of Trump, he's not going to jail, but he'll be like under home confinement. And, you know, actually,
+8413	I don't even know if he'll get that. he'll probably just get like suspended sentence and a felony so he can't run for president or something. Um but I think it's important to at least be like, "Hey, this is a felon."
+8423	Um so yeah. >> Yeah, I guess we'll see what happens. It'll be pretty wild though. I don't know what the protest and everything will look like. >> Destiny asked Dan why Trump
+8433	is being arrested for the Stormmy Daniel [ __ ] But that I already said that that that's for now. That's because there he did break the law. That was like a campaign finance thing, right? Like basically doing the hush money uh and not reporting
+8443	it. now is de facto a criminal act. But >> I'm saying I don't think that matters. Like just the act that we've now impeached Trump twice. Just the act that now we're
+8453	arresting or or or you know taking Trump to court or whatever you want to call it means that Republicans can very easily in the future be like hey you know the Democrats did it. We're just giving them a taste of their
+8463	own medicine and their base is going to [ __ ] love it and we're going to be like it's not the same. It's not the same we did it when when when he did a campaign finance. you're doing it just because like he gave an extra
+8473	finance package to Greece and that's different and no one's going to give a [ __ ] and it's still going to [ __ ] happen and that's what that that is going to be the case now. Um but I I think
+8483	it's worth doing because that was going to be the case anyways. Um, so yeah.
+8490	>> I don't know. It'll be interesting to see what those changes going forward, but I mean, who knows? Yeah, we have to see how the arrest will go down first even. Like what are the what are the Republicans in Congress? How are they going to respond to it and everything
+8500	>> because they're already being like pretty unhinged with a couple of them calling for like probes and [ __ ] into the New York's like district attorney or whatever, like trying to get investigations done to see if they're being biased or whatever. And we we
+8510	haven't even seen like a [ __ ] actual charge come out yet. So, it's like kind of unhinged. Yeah. The whole thing is like I mean but that's I feel like that's the world that we're in right now. This
+8520	is politics, right? Like politics back like when we were kids was different and it was just because most people were so not connected like the connection of the internet and all the
+8530	you know radio stations and cable stations being owned by the same conglomerate just makes things happen like this. This is just this is how things will be until we're dead. In fact,
+8540	no. This is as good as it's going to get. It's only going to get more and more insane as we move forward in time and things get more and more connected and everything. It's just going to get more insane, more politicized,
+8550	more like, you know, you know that that book is for liberals. My kid only reads Where the Red Fern Grows, you know? I just It's going to be [ __ ] nuts. Absolutely nuts.
+8562	Yeah. I I don't know. It's Yeah, I can't really make any predictions because it's all like completely uncharted territory. Like I Everything is just so [ __ ] crazy. Um, like there like
+8572	there's a world where like depending on how crazy it is, there's a world where like Trump is running as an independent with the Secret Service protecting him in prison against like Ronda Santis who wins the Republican nominee. Like that's like a
+8582	potential future. Like that is it's a possibility. It's a slim one, but there's a possibility that's like part of the future. You know, >> if I was betting odds type of guy, like if we're putting money on it, I would say that there's
+8592	I would probably give you 50 to1 odds that Trump won't be in any form of jail ever. the most he would get is gonna be home confinement. I don't think it's literally possible to have a president
+8603	in jail. That can't happen, can it? Like where where is he gonna go? Go to Riker, you know, like be on cell block B or something like I I just I don't think they're [ __ ] like they're literally no
+8613	one is equipped for that. I think the only jail that could be equipped for that would be like some [ __ ] supermax of the Rockies or some [ __ ] like where the only place you can guarantee safety. Um so that means he's going to have home
+8623	confinement. Um as or maybe they'll build a prison for him. >> Like, didn't they do that for the people during um uh the Nurburg trials where all the people there like had their
+8633	own >> I have no idea. Do they? >> I think they did. Yeah, they built a it was like a they modified a castle or something like that and uh that was where all the um that
+8643	was where all the people that were getting tried were um held. So, yeah,
+8653	it is going to be [ __ ] wild though. I'll tell you that, man. is I here's a one thing I'm I'm a little bit hopeful. I think Trump's first off Trump is [ __ ] for not being on Twitter right now.
+8664	What a [ __ ] [ __ ] Like he could have so much more influence >> and he's it's literally just like um because he thinks >> his life is on the [ __ ] line and you're blowing it up. What for Truth
+8674	Social? Dude, get your [ __ ] prior. You're about to lose every penny you have to your [ __ ] name and you're like holding on for what? >> He's just salty as [ __ ] He's salty that he ever got banned and he wants to like build
+8684	his own little platform where he can be like the little king. >> Dude, there he's actually [ __ ] like I don't think he gets it. Like I feel to a certain extent his life is on the line. His I
+8694	mean I don't know if he cares about his legacy. Probably not. But all of his [ __ ] is on the [ __ ] line. His money right cuz if there's financial penalties they can come after him. All of [ __ ] the [ __ ]
+8704	And he has this bullhorn available to him that is a thousand times more powerful than the >> and Elon would be like [ __ ] sing under every single [ __ ] Trump on the [ __ ] home
+8714	home page of Twitter every day getting promoted out the [ __ ] [ __ ] by Trump as by by Elon as well. Like all that would happen guaranteed and he's still not doing it
+8724	and he's just that just goes to show you how [ __ ] stupid Trump is. >> Yeah, cuz he was never like a political [ __ ] mastermind or G uh like genius like everybody kind of thinks he is. He's just like he
+8734	kind of stumbled through it and got kind of lucky, but like at the end of the day, he's still like very much a child. Um, and he's not very like politically savvy. He's not very um strategically oriented around these things. He
+8744	just kind of does what feels good. And for a little bit, his intuitions carried him, but like yeah, in places like these, it's like, why are you not posting on Twitter? Holy [ __ ] >> Or not or Facebook. It's like, dude, >> I I think he's on Facebook, isn't he?
+8755	>> No, he's unbanned from Facebook, but not posting there. >> Are you sure he doesn't post on >> Hold on. Let me Let me just double because I know he recently
+8765	got unbanned. Let's take a look see.
+8772	There's one post that says I'm back from March 17th and that's it. >> Oh, damn. Yeah, then he's just super [ __ ] [ __ ]
+8782	>> Does FA Does Facebook matter? I I feel I don't want to have this argument with you anymore. Um I I feel >> I understand what your I understand your emotions. It feels [ __ ]
+8792	dead and as empty as [ __ ] It totally does. I agree with you. But clearly it's not. There's [ __ ] two billion plus users and they still make a [ __ ] ton of money and like >> No, but I see that he he only has
+8802	34 million followers on Facebook. >> Yeah, but does he even use it anymore? >> No, but like shouldn't those still be there from whatever he had before? >> I don't know if they got wiped or not. I have no idea.
+8812	How many does like Obama have on Facebook? Uh, >> hold on.
+8823	Um 55 million. well there are quite a few of them now. >> I suppose
+8843	So, the thing I was going to say is I feel like uh I wonder if Trump's base just doesn't care about him anymore. >> There's still some people that do, but I think after
+8854	the last midterms, he got hurt a lot with his candidates losing and Dantis probably got a lot more >> Do you think Dantis is more dangerous for than Trump?
+8864	>> I mean, he can be more like politically effective. So, if you disagree this political message, then yeah, that would probably come off as dangerous. >> So, what what's the difference? I guess the difference is that Trump would try to push
+8874	some insane [ __ ] Um, but maybe Dantis wouldn't go that far. Or would he? >> I don't know. >> Is is Dantis literally Trump more
+8886	>> Uh, I mean, he adopted a lot of his mannerisms and stuff. Um, like he does like the hand [ __ ] and everything, but like I don't know how far he would go given unrestricted ability to go as far as he wants.
+8896	M, but a president of United States has been arrested before. Grant was arrested for speeding, didn't even complain and pay the fine. Was he arrested for speeding or pulled over for speeding and giving a given a citation
+8906	because those two things are quite different? I think it is weird that the Santis is so crazy when we're in a pretty purple state. I mean, I guess you
+8916	could say it's red, but it's certainly not like red red like [ __ ] Montana or Alabama. Like, we're in a pretty I would say it's purple. [ __ ] it. Like there, you know, Florida's supposed to be like the swing state, and to have like such a
+8926	[ __ ] diehard like Republican is I don't know. Just kind of crazy. You assume that he would like try to cater a little bit to like half the state, but I guess not.
+8940	No, people are uh people are crazy. But I think with a lot of the Hispanics going more right too, um he probably feels less pressure to
+8950	to do that to cater, right? Especially if Hispanics start to become a little bit more conservative. That's going to be like a huge boon to Republican popularity. So you have even less of a an incentive to ever cater
+8961	or or be more independent, right?
+8971	>> Yeah. Um >> Oh, yeah. >> I was just thinking, so what else? What else you want to discuss? What are you dying for my insight on? There's got to be just
+8981	so many things. Go ahead, pick one. I know you've got it written down right there, waiting for this day, this moment. Well, my notepad is uh pretty empty right now, unfortunately. So, >> what? So, Molina
+8991	accidentally threw it in the trash like the multiple notepads you had with questions. So, can you remember any of the Oh, new laptop that you're getting. Is that where it's at? >> Yeah, I think I've got an M16. What do you think? >> You
+9001	know, I'm glad that you have turn turned to me turned to me for this level of insight because I am known as something of a laptop man.
+9011	Uh actually, you know, people come to me for technical advice frequently. They say, "Dan, I think I know the best thing, but you're the
+9021	best. So, what do you what do you what do you think?" So, what are the requirements for Little Steve on the old >> I just want something that can stream nice is pretty
+9032	decent processor. Um, looks decent. >> Stream nice. Okay, why don't we go real requirements? So, anything can stream and play games that has a decent GPU. So that's not that's
+9042	not >> nice screen. I think I want a little I think the last G15 I had it be cool to have a little bit of a larger screen I >> Okay. So you want a 15 or 16 in screen. >> I had a G15 last time, so I think a
+9052	16. >> No, you had a G No, you had a G14. >> Are you sure? >> Yes. You had the RO RG Zephris G14. >> It was a 14-inch laptop.
+9062	Um, so you want either a 15 or a 16inch laptop. How important is thinness and how important is uh battery life to you? Battery life is probably king.
+9072	Having it be kind of thin is would be kind of cool, but not like the biggest deal, I think. >> Are we pennywise and pound foolish? Or are we ready to You know what? [ __ ] it. Let's yolo a little bit. Let's get something
+9082	a little sexy. What's it going to be? >> I'm probably a little cucked. >> A little cucked. Why? You're making more money now than you've ever made in your entire life. Why cucked? Why? >> I don't know. Just what? Like
+9093	probably less than like $3,000. Okay. Cuz why? cuz why do I I don't I don't know if I'm on a laptop enough to have like a [ __ ] $5,000 [ __ ] laptop. >> Okay, let's
+9103	see. Let's see. >> Unless you can like really Well, and also too like the big advantage of having like those more expensive systems is what? Like big beefy GPUs and [ __ ] Like I don't play like those types of games on the go, right?
+9114	>> Um so you if you want a nice screen, I think that there's a certain segment of laptops right now that have OLED HDR screens like miniLEDD
+9124	screens. that is what your your number one thing is going to be to go and try and get. So screen is important screen quality. So let's see which laptops have mini LED screens.
+9135	>> Yeah, sure. >> Well, I'm I'm doing that as I um >> Yeah, that's why I said Yeah, sure. I imagined you were. Okay. So, Zephris
+9146	Flow X16 and Aero 16 both have it in the MacBook Pro, but you obviously aren't doing that. Let's see. Let's
+9159	get Google and click into both these. Click, click, click, click, click.
+9166	Uh, and then something called the MSI Creator. No, that's only 60 in 60. What do you think of those laptops that have two screens? Is that way too [ __ ] meme for you?
+9176	>> Two screen. I I have like an extra if I need it. But >> well, they have they have them that are um here, I'll just show you a picture of
+9186	What do you think of that mean?
+9197	let's see. What is Oh, what the [ __ ] is that? Like a secondary meme screen or what is that? Yeah, it is a secondary and it folds flat. So, it's a normal
+9207	laptop, but you have that secondary uh it's a QHD screen, too. Touch screen >> So, you could like put you could put OBS down there and like your you know, Twitch chats and then use the main
+9218	thing. Especially if you're >> actually used it before. Is it does it >> 100%. Yeah. >> so like the thing about like >> what is the what's the resolution of that bottom
+9228	screen? Uh, it's like 1280 like cuz it's or no sorry no it's 2560 by
+9238	800 I think. >> Okay. This actually looks kind of cool. >> Yeah. So it's called the Asus Rag Zephris Duo 16.
+9248	>> Hold on. Let me show for chat. >> So that I'll caution you on one thing. If you ever intend to use this laptop without a mouse, it's pretty [ __ ] cancerous
+9258	because that touchpad is in an awkward spot. It's not a very big touchpad. That's the one thing that's kind of pretty [ __ ] um it's pretty obnoxious.
+9270	>> But if you are willing to always use a mouse with it, which I think you always do because you're traveling with it.
+9278	But dude, imagine you're just doing your [ __ ] You got your chat and OBS down there in the [ __ ] bottom window. And it and by the way, it works exactly like normally. It's not like some weird ASUS
+9288	software to do it. It's like the computer sees two monitors, so you can just drag windows back and forth and [ __ ] like that. >> How much? [sighs] Oh god. >> Let's see. Let's see. The question is, what options do you want?
+9298	But, you know, let me let me take a little look and see what we can get because we can go with something that's, you know, not too not too beefy. Um cuz you don't need like a [ __ ]
+9309	3090. Uh where would this be? This would be on Newegg, right?
+9323	Okay. So,
+9327	what processor? A 3060 is 2500 bucks. >> that's not too bad. So, here here's one with a that.
+9337	Let me make sure this is mini LED.
+9344	I want to make sure this isn't the last model or something because it could be.
+9356	>> Okay, that one might not that one might not have mini LED actually. I don't know why people are saying mini LED is trash. You guys, I'm sorry. I'm getting one guide. I'm glad
+9366	you add that. That emote is for me. That is I'm going to get a shirt and I'm going to have the one guy emote right there where the Lacass logo would be cuz that that is me. I
+9377	get one
+9385	where's the cheapest mini LED one?
+9390	My god, there's so many [ __ ] variants of this.
+9399	>> Okay, this one has mini LED. What is this? This is 3070 Ti. 100% that could do all the [ __ ] you need. There you go. >> How much does that cost?
+9410	[sighs] Damn. If that integrated second monitor reduced my need to actually use a real second monitor, that would actually be super super helpful. >> Yeah. Watch your Yeah. Uh, let me get you a review to watch real quick cuz
+9420	I think uh Dave Dave 2D did one. >> Oh, Dave 2D. >> You don't know Dave 2D? He's only >> the best
+9431	laptop reviewer.
+9447	let's see where the [ __ ]
+9459	Who the [ __ ] is Jared's Tech? >> You don't know Jared's Tech? >> I don't know who Jared's Tech is. I There's [ __ ] review videos.
+9469	I mean, I don't know. This is 23 minutes. Here you go. Go ahead. Have fun. >> All right. I'll probably watch it later. >> Wait, is that No, this is this isn't the right one. I
+9479	didn't even send you the right [ __ ] video. Never mind. >> Oh, M16. That's the one I was going to >> No, that isn't the one you're going to get. Not anymore. Now we get the second
+9494	Oh, yeah. That is here. This is It's 2 years old. So, this isn't the model that you're going to get. You have miniLEDD. This one doesn't have mini LED. You have a better GPU and CPU,
+9504	you know, etc., >> yada yada. >> But there you go. Okay. >> Okay. Okay. I don't like that you're very dismissive.
+9514	You need to get your [ __ ] together. Okay. That works for other people. This Okay. Yeah. All right. Well, thanks for stopping by. >> Listen, I'm just I'm tired. Okay. I got like five hours of sleep. I got a lot of [ __ ] today cuz
+9524	I'm trying to troubleshoot. Dude, I had a stupid issue with my [ __ ] Google Drive not working and I was up for like 3 hours trying to [ __ ] troubleshoot it. >> I bet it was the NDIS. That happens all the time. You should have just asked me.
+9534	I could have solved that for you right >> Yeah. You know, you just uh it's probably some of the updates you did without um >> Oh, yeah. True. Yeah. >> Uhhuh. Absolutely.
+9545	>> Just come to me next time and I'll sort that out for you right away. >> Sure. I'll DM you for tech support. No >> I love doing tech support. That's like uh you know, that's my thing.
+9558	Um, yeah. >> What is your uh how's your house stuff coming along? Do you have any big projects you're working on? You said you mentioned doing electrical work. Did you finish all that? >> Yeah, I finished that this morning. Um, I'm I'm doing the
+9568	second story on my guest house, but it's still like, you know, engineering and [ __ ] like that. I hope this it should be Oh, I don't even want to say this. I hope that it will be done in
+9578	2023. That would be poggers. Um, I think that that's going to be the case. Um, but construction is a little bit frisky. Uh, Miami Beach is a very liberal city. There's a
+9588	lot of hoops slackers to >> No, not slackers. What? No, there it's a lot of hoops to jump through. Like you can't [ __ ] >> Yeah, you can't take a [ __ ] here unless you get the
+9598	sign off from like 13 people, you know? It's like I don't live in a HOA, but goddamn Nimbies are [ __ ] all up in your [ __ ] Um, >> so yeah, there's that. Did you see the other night? [ __ ] was
+9608	crazy here for spring break. Did you get that [ __ ] What with the 50 million [ __ ] cops >> there there was cops everywhere. There was a bunch of people that got [ __ ] shot. We had curfew for two
+9618	nights where you couldn't go out at all past past midnight if you're below 17th Street. It was [ __ ] nuts, bro. >> I know. I was on stream the other day trying to find like police scanners cuz I heard like there are so many cops
+9628	and [ __ ] like driving around and everything. Like I heard the sirens going off for a while. I was wondering what the [ __ ] >> dude. There was a [ __ ] crazy shooting that happened. Like some people were just walking by and another dude walked by and [ __ ]
+9639	flat flat flat and [ __ ] shot the dude and he's [ __ ] dead, man. That was it. It was all on camera, too. Someone's probably got the clip to it. You know what I mean? I think it was on Crazy [ __ ] Videos. Not safe for work. Don't
+9649	go there on Reddit. Um, but uh yeah, that was that was some crazy [ __ ] You know what I've gotten into a lot, man? Love me some police videos. Some police videos on YouTube,
+9659	man. That's like ah man. I saw I saw a really good one yesterday. This guy got [ __ ] really really shot up. Like no, no joke. Um,
+9670	he got shot up a lot. So, I mean the these cops are a little bit crazy sometime, you know. Let me see if I can find the video for you. Hold on. Where? Oh, where is that going?
+9680	Be recently.
+9686	here it is. You probably can't watch this on stream, can you? >> If it's got like [ __ ] probably not. >> Well, it's not murder. This is a justified defense of a police officer. It's on YouTube.
+9697	So, what do you think? >> I don't know. >> Well, there it's in chat. >> If it's on YouTube, we're good to go. >> It's on Well, we've already established that's not the
+9707	case. Where is the Brazilian waxing instructional video? What? You can't watch that? What the [ __ ] bro?
+9716	>> Wait, can I not? How do you know I can't watch that? >> Cuz you pussied out last time I tried to get you to do it. >> Listen, just chill. >> On my door. Uh-huh. >> Where do you live? >> Road. Hey, you
+9726	guys stay here with me. >> Okay. Are they saying anything? >> Screaming, "Open up. Open up." >> It's a male. >> I'm skipping ahead to the
+9736	>> Oh my gosh. >> Yeah. To the action. [ __ ] it. >> And I know who it is. I have a restraining order against him. Um, I need to call my husband to come get my >> Who is it, ma'am?
+9746	>> I'm pretty sure it's like
+9751	>> Okay. So, you didn't think it was him from the beginning? >> No, it doesn't look like you met.
+9768	>> Yeah. Who are you? >> This dude got [ __ ] up. >> Who are you? >> I said, "Do not shine in my eyes." >> Yeah. I don't know who you are. I can't
+9778	see your hands. >> I don't need I don't need to show you my hands. Are you are you >> I can't hear you. Are you here?
+9788	>> Okay. I'm here. >> Okay. Well, who are you? >> I'm Mike. >> Who's what? What do you have relation? >> I am here to get my room. >> Okay. Well, come out here. >> She doesn't
+9799	want you here. >> She told me to come. >> No, she's telling she's calling us. >> No, she told me to come here. >> Okay. Well, get out of here. >> Get out of here.
+9814	Holy [ __ ] >> Put your hands up. I can't see hands. >> Yeah, you are. >> Wait, I don't know if I can [ __ ] I'm pussying out, Dan.
+9824	I'm sorry. Hold >> Come on, you coward. >> There's no blood. >> It's on YouTube. Yes, I am.
+9833	>> Have a seat. >> I'll go the other way then. >> No, you won't. >> You call your staff. Sit the [ __ ] down. >> Get your hands out of your pocket now. Get your HANDS OUT OF YOUR POCKET NOW.
+9844	>> Get your HANDS OUT OF YOUR POCKET.
+9849	>> Get on the ground. Get on the ground right now.
+9855	>> Oh [ __ ]
+9864	>> Don't reach for that guy.
+9870	What? Do you think it's just Do you think it's just like suicide by cop or what do you think? Why? >> I don't know. I don't I I think he was drunk. But dude, that guy got [ __ ] like I I don't know. How many
+9880	times can you shoot someone? You're like, "Okay." Like obviously he couldn't reload and do another mag and then reload and do another mag and reload. Like eventually people like, "Dude, why are you still shooting this guy?" I almost feel like that was too much.
+9890	That was insane. Well, the issue is that like once you like if you're shooting somebody, it's because you want them to stop whatever they're doing, right? Like,
+9903	>> So, if you shoot them twice, they're probably not going to stop. So, you kind of have to keep going. And so, it's probably like 10 or 15 shots reasonably, right?
+9914	>> I think that's just kind of that's just what you have to do, right? >> people people are saying they always do a full mag. >> They're probably Yeah, I'm probably or close to it. Yeah, it's probably going to be like 10 or 15 shots cuz like you're not
+9924	going to shoot if you're if you're at the point where you're shooting somebody, you're not going to shoot them twice, right, man. That was [ __ ] wild.
+9938	Um, so what plans you have coming out over the next few months? Do the uh data drop on me. >> Lots of traveling. Um, >> where? Why? >> Where are you going?
+9948	Um, just um I don't know, dude. >> You don't know? >> I'm going to Wales for a thing. >> Going to Tennessee, I'm going to Austin.
+9958	I'm going to uh Maryland, Pennsylvania. It's just like debates and [ __ ] >> All debates and [ __ ] Random [ __ ] [ __ ] conferences and stuff. >> At the end of this month, I'm going up to
+9969	Maryland and Pennsylvania for the Change My Mind event for a Tim Pull show. Um, the month after that, I think I'm going to Wales and I'm going to Austin and [ __ ] for a panel um with some of the Twitter files guys are going to be there
+9979	and um stuff uh yeah, debate stuff there. Yeah, I think I'm doing a Milo Yiannopoulos. I think it's going to be in Tennessee when I go out there. Um
+9989	yeah. >> Mhm. Mhm.
+9995	>> It's a lot of travel. You ever think on maybe cutting back a little bit on some of this stuff except for the [ __ ] that you put out? Because like does the other stuff really move the needle that much? >> I Well, I I said that this year I
+10005	was going to travel less. I'm only going to do like important events and everything I'm scheduled for is pretty important. Like I think I would I think me going to debate like Milo Milianopoulos is probably good, right? >> Does he matter anymore?
+10018	myopoulos not as much, but he's still like people everybody knows who he is, so why wouldn't I? It's like I mean it's like debating like the ebombs world founder like okay I guess or like
+10028	founder of MySpace or something like um
+10041	I think it's worth it. >> Yeah. Well, >> um I think Jacqu that guy is going to be in Wales. Mhm. >> Um, so that should be >> Are you just like, are you
+10051	scheduled to talk with him or are you just like crashing in on him? >> It's a panel. Yeah, of course I'm scheduled for these things. >> That would be funnier if you like, you know, just like, yo, it's me, Destiny.
+10062	>> Yeah, I'm just traveling to the United Kingdom to [ __ ] try to crash a panel. >> like like a stalker. Yeah, let's do it. >> Why not? True.
+10072	>> Oh, Max's article is coming out sometime soon, maybe. >> Oh, yeah. supposedly in the next weekish, but that he's probably the Britney stuff is probably like a whole new [ __ ] chapter he's
+10082	gonna add now. So, who knows how much that delayed everything by >> Yeah. Well,
+10090	I don't know what to say, man. It's going to be wild. >> Yeah. So much fun, you know.
+10103	Yeah. I don't know what else.
+10110	I don't know what else. >> Oh, 1/4. I'm sorry, guys. >> I had a my wrong scene set up. Not that I care. Um
+10123	>> yeah, your streaming schedule is pretty pretty [ __ ] nuts. I'm >> pretty busy, but we'll have fun
+10135	>> Are you a iPhone gigad yet or are you still uh doing the the green bubble >> Maybe next generation. I am starting to run out of girls that are judging me for
+10146	>> Yeah, it will. You know what? You know what you are. It's fine cuz I I I relate. Okay. We are the men. They just you just want to walk in like let's say you're you're trying to buy
+10156	something um from like a garage sale or something and it's like it's it's listed for $10. you just be like, "Let me give you $7 for it." And you just want that to be the end. But you don't understand.
+10166	You can't do that. You can't say, "I want to give you $7 for that." You need to play the game, okay? You have to say, "I'll give you five." And they say, "No, I want eight." You say, "What about 650?" And they say, "Okay,
+10176	listen, seven's the best I can do. Things like this in life just are." And you need to accept that to get your foot in the door. They're going to
+10186	be like, "Who's this poor guy on his [ __ ] Metro PCS?" uh you know, [ __ ] burner phone trying to [ __ ] hit me up, okay? And it's going to [ __ ] you before you even get [ __ ] if that
+10196	makes sense. You got to understand that you got to play the game of life, okay? You got to you got to strut your stuff like a like a peacock, you know, in your new Ferrari
+10207	That's got to be you. >> True. Thanks. >> Yeah. Make sure when you get your car, you take a lot of photos in front of it. Um Yeah. >> I'll definitely keep that
+10217	in mind. Okay. I I feel like you are actually not going to keep that in mind and you might be placating me when you say that right now and that's actually very hurtful when you do that. >> No, I'll keep it in mind. >> You
+10228	really you're going to keep that in your mind. Like >> maybe I'll get an iPhone. Yeah. >> Well, I mean, but you were already going to get an iPhone. But when you say you're going to keep it in mind, does that mean you're going to think back to like, you know, Dan did say that
+10238	I got to play the game. Is that going to be in your mind?
+10243	no it's not. You were lying to me just now. You are a liar actually. Yeah, I am. And I never take accountability for it either. What can I say? You know, I'm >> Well, that is that that part is true.
+10253	For sure. >> For sure. >> you know, and you throw your friends on under the bus, you know. We're just We are the trail of victims, actually. You know, I don't >> I don't speak out
+10263	because I want to keep my place in the hierarchy. But I I >> But I feel it.
+10272	>> don't worry. You'll be getting your DG bucks later today for the important role you've played. Don't worry. >> I feel like the most important role. So, I don't want some Monopoly money, okay? Like, this has got to
+10282	be like I'm trying to get I really want that new G Wagon, okay? That they're $150,000. I know I said $100,000 yesterday, but I didn't I didn't check on the pricing, and it's it's just a little bit more
+10292	than I >> so just just keep that in mind. I feel like I've kept all the other orbiters in line for a while. And um >> you know, >> you should be like the
+10302	you should like if I'm the slave driver in that one unhinged [ __ ] picture that um Mr. Girl Zombie drew for him. You should have been like the lead guard dog or something, you know. >> Well,
+10313	that see that's the thing. I thought the lead guard dog is the one all the way at the front, but I'm like in the [ __ ] position like all the way sniffing the other dog's [ __ ] It's [ __ ] up. >> Yeah, it was pretty [ __ ] up. I
+10323	agree. Do you think do you think that it's possible that they didn't understand? >> No. Well, that too, but that the hierarchy of the dogs was not understood and like the
+10333	closer to you was supposed to be better, but it's not the case. The gigachad dogs are the one that are all the way at the front and then the [ __ ] basic [ __ ] dogs are the ones that are in the back, you know? Cuz the gigachad ones, they're like, "Yeah,
+10343	we're going this way. My name's my name's Rufus. I'm the [ __ ] best dog. I know exactly where we're going." You know, Stephen trusts me the most. But you know that's it. Anyways, >> I think that's
+10353	what happened. That was a big big mistake >> on the uh >> on the whole thing there. >> Oh
+10363	god. >> I'm going to go Jim and I'll >> ending stream. >> Yeah. Call me call me when you're or you know if you ending stream we can talk for a minute here. >> Yeah. Sure then. I'll be back tomorrow my normal time guys. Love
+10373	you. Be careful. Stay safe. Reino guys. My dude. Bye. Bye.
