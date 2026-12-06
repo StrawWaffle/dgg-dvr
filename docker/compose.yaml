@@ -1,5 +1,6 @@
 # DGG DVR updater on the home server, as its own stack beside dgg-archive.
-# Put GITHUB_TOKEN (and optionally EVENT_TOKEN) in a .env file next to this one.
+# Put GITHUB_TOKEN (and optionally EVENT_TOKEN) in a .env file next to this one. For the Stremio
+# addon's live Kick, also COMPOSE_PROFILES=kick-live and CLOUDFLARE_TUNNEL_TOKEN (see dvr-tunnel).
 services:
   dvr:
     build: .
@@ -27,12 +28,14 @@ services:
     #   - "8792:8080"
   # Puts only http://dvr:8081 (the Kick live redirect) on the internet, as the public hostname set
   # on this tunnel in Cloudflare (Zero Trust > Networks > Tunnels). Outbound only: no port opened.
+  # Off unless .env has COMPOSE_PROFILES=kick-live and CLOUDFLARE_TUNNEL_TOKEN.
   dvr-tunnel:
+    profiles: [kick-live]
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?the dgg-dvr tunnel's token from Cloudflare}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     networks:
       - dgg-archive
     depends_on:
