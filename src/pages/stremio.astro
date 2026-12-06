@@ -1,15 +1,13 @@
 ---
-// stremio.html: the two Stremio / Nuvio addons and how to add them. DGG Streams is static files the
-// build writes (scripts/stremio.mjs); DGG Live is answered by the home server (scripts/live_addon.py).
+// stremio.html: the Stremio / Nuvio addon and how to add it. The home server answers it
+// (scripts/live_addon.py): DGG Live itself, the archive's rows from the static files the build writes
+// (scripts/stremio.mjs).
 // A plain page of its own like kick.html; the site's colours and fonts.
 import "../styles/fonts.css";
 import "../styles/style.css";
-const addons = [
-  { id: "live", name: "DGG Live", manifest: "https://kick-live.strawwaffle.dev/live/manifest.json",
-    what: "What chat is watching right now: Destiny while he's live, then every stream chat has up, most watched first." },
-  { id: "streams", name: "DGG Streams", manifest: "https://strawwaffle.dev/dgg-dvr/stremio/manifest.json",
-    what: "Destiny's past streams: every OmniBased upload with its chapters, and Kick's recordings." },
-].map((a) => ({ ...a, app: a.manifest.replace(/^https:/, "stremio:"), web: `https://web.stremio.com/#/addons?addon=${encodeURIComponent(a.manifest)}` }));
+const manifest = "https://kick-live.strawwaffle.dev/manifest.json";
+const app = manifest.replace(/^https:/, "stremio:");
+const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifest)}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -28,34 +26,29 @@ const addons = [
 </header>
 <main>
   <h1>Destiny's streams in Stremio and Nuvio</h1>
-  <p class="lead">Two addons for <a href="https://www.stremio.com/" rel="noopener">Stremio</a> and
-    <a href="https://github.com/tapframe/NuvioStreaming" rel="noopener">Nuvio</a>, to watch on a TV, a phone or a computer without a browser. Add one or both.</p>
-  {addons.map((a) => (
-    <section class="addon">
-      <h2>{a.name}</h2>
-      <p>{a.what}</p>
-      <p>
-        <a class="go" href={a.app}>ADD TO STREMIO</a>
-        <a class="go alt" href={a.web} rel="noopener">STREMIO WEB</a>
-      </p>
-      <p class="addr"><code id={`addr-${a.id}`}>{a.manifest}</code> <button type="button" class="copy" data-for={`addr-${a.id}`}>COPY</button></p>
-    </section>
-  ))}
-  <p class="fine">Any app that takes Stremio addons can use those addresses.</p>
+  <p class="lead">An addon for <a href="https://www.stremio.com/" rel="noopener">Stremio</a> and
+    <a href="https://github.com/tapframe/NuvioStreaming" rel="noopener">Nuvio</a>, to watch on a TV, a phone or a computer without a browser:
+    what chat is watching right now, and every past stream.</p>
+  <p>
+    <a class="go" href={app}>ADD TO STREMIO</a>
+    <a class="go alt" href={web} rel="noopener">STREMIO WEB</a>
+  </p>
+  <p class="addr"><code id="addr">{manifest}</code> <button type="button" class="copy" data-for="addr">COPY</button></p>
+  <p class="fine">Any app that takes Stremio addons can use that address.</p>
 
-  <h2>Adding them</h2>
+  <h2>Adding it</h2>
   <ul>
-    <li><b>Stremio</b> (Windows, Mac, Linux, Android, Android TV): press ADD TO STREMIO with Stremio installed, or paste an address into the search box on Stremio's Addons page.</li>
+    <li><b>Stremio</b> (Windows, Mac, Linux, Android, Android TV): press ADD TO STREMIO with Stremio installed, or paste the address into the search box on Stremio's Addons page.</li>
     <li><b>Stremio Web</b>: STREMIO WEB opens it with the addon ready to install.</li>
-    <li><b>Nuvio</b> (Android, iPhone): paste an address into the addon list in Nuvio's settings.</li>
+    <li><b>Nuvio</b> (Android, iPhone): paste the address into the addon list in Nuvio's settings.</li>
   </ul>
 
   <h2>DGG Live</h2>
   <ul>
-    <li>Destiny first while he's live, on YouTube and on Kick. Then whatever chat has up on destiny.gg (YouTube, Kick, Twitch, Rumble, AngelThump), most watched first, with how many in chat are watching. It follows chat as it changes.</li>
-    <li>Pictures are the streams' current ones from Kick and Twitch, or the video's from YouTube.</li>
+    <li>Destiny first while he's live, on YouTube and on Kick. Then whatever chat has up on destiny.gg (YouTube, Kick, Twitch, Rumble, AngelThump, Linkers), most watched first, with how many in chat are watching. It follows chat as it changes.</li>
+    <li>Pictures are the streams' current ones from Kick, Twitch and AngelThump, or the video's from YouTube. Linkers has none, so it gets its name.</li>
     <li>Kick streams have three sources. <b>Live on Kick</b> follows the stream as it happens. <b>Kick with rewind</b> runs about 25 seconds behind, and in players that can seek in a live stream (Nuvio, Stremio Web) goes back to the start; Stremio on a computer plays it from the live edge. <b>Kick from the start</b> plays the recording so far and stops where it caught up: Kick marks it as finished while it is still growing.</li>
-    <li>What the apps can't play (Facebook, Vimeo, clips) opens destiny.gg's bigscreen instead, which every stream also offers, with chat.</li>
+    <li>What the apps can't play (Facebook, Vimeo, clips) opens destiny.gg's bigscreen instead, which every stream also offers, with chat. Linkers plays in the apps but not in Stremio Web, since Linkers lets only its own site read its streams.</li>
   </ul>
 
   <h2>DGG Streams</h2>
@@ -68,7 +61,7 @@ const addons = [
   <h2>Good to know</h2>
   <ul>
     <li>No chat in the apps: they only show the video. For chat, take the bigscreen or "With destiny.gg chat" source.</li>
-    <li>DGG Streams changes when the site does: a new upload shows up within about 10 minutes of the site having it.</li>
+    <li>DGG Live follows chat within a minute. DGG Streams changes when the site does: a new upload shows up within about 15 minutes of the site having it.</li>
     <li>No search inside the apps yet.</li>
   </ul>
 </main>
@@ -116,6 +109,5 @@ const addons = [
   }
   .copy:hover { border-color: var(--vfd); }
   .fine { color: var(--muted); font-size: 12px; }
-  .addon p { margin: 6px 0; }
   .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
 </style>

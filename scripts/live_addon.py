@@ -40,7 +40,12 @@ TWITCH_QUERY = (
     "videoPlaybackAccessToken(id: $vodID, params: {platform: \"web\", playerBackend: \"mediaplayer\", playerType: $playerType}) "
     "@include(if: $isVod) { value signature __typename } }")
 AT_PLAYER_ID = "SwnpX0RnA99YdRj0SPqs"  # AngelThump's web player's public id
-PLATFORMS = {"youtube": "YouTube", "kick": "Kick", "twitch": "Twitch", "rumble": "Rumble", "angelthump": "AngelThump"}
+PLATFORMS = {"youtube": "YouTube", "kick": "Kick", "twitch": "Twitch", "rumble": "Rumble", "angelthump": "AngelThump",
+             "linkers": "Linkers", "facebook": "Facebook", "vimeo": "Vimeo"}
+# A picture for embeds whose platform has none (Linkers), or an unknown one: the platform's name, dot-matrix.
+POSTERS = "https://strawwaffle.dev/dgg-dvr/icons/live"
+PAGES = "https://strawwaffle.dev/dgg-dvr/stremio"  # the archive's static files (scripts/stremio.mjs)
+ARCHIVE_S = float(os.environ.get("ARCHIVE_PROXY_S", "300"))
 ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 LOGO = "https://strawwaffle.dev/dgg-dvr/icons/stremio-logo.png"
 PREFIX = "dgglive"
@@ -140,7 +145,19 @@ def angelthump(channel):
     return {"m3u8": media, "jpg": live.get("thumbnail_url")} if media else None
 
 
-LOOKUPS = {"twitch": twitch, "rumble": rumble, "angelthump": angelthump}
+def linkers(channel):
+    """Linkers Streaming as its page does it (Glorp's LinkersStream): one public HLS playlist per broadcast."""
+    body = json.loads(http(f"https://linkers.ooo/streaming/api/v1/bootstrap?channel={urllib.parse.quote(channel)}",
+                           headers={"User-Agent": APP_UA, "Accept": "application/json"}))
+    c = body.get("channel") or {}
+    if str(c.get("slug") or "").lower() != channel.lower():  # asked for one it lacks, it answers with its featured one
+        return None
+    pb = c.get("playback") or {}
+    url = pb.get("url") if pb.get("protocol") == "hls" and str(pb.get("url") or "").startswith("https://") else None
+    return {"m3u8": url, "jpg": None} if url and c.get("state") in ("live", "reconnecting") else None
+
+
+LOOKUPS = {"twitch": twitch, "rumble": rumble, "angelthump": angelthump, "linkers": linkers}
 
 
 def lookup(platform, id_):
@@ -183,8 +200,10 @@ def items(base):
             poster = f"https://i.ytimg.com/vi/{urllib.parse.quote(i)}/hqdefault.jpg"
         elif p in ("kick", "twitch", "rumble"):
             poster = f"{base}/{p}/{i}.jpg"
+        elif p == "angelthump":
+            poster = f"https://thumbnail.angelthump.com/thumbnails/{urllib.parse.quote(i.lower())}.jpeg"
         else:
-            poster = None
+            poster = f"{POSTERS}/{p if p in PLATFORMS else 'live'}.png"
         where = PLATFORMS.get(p, p)
         out.append({"id": item_id(p, i), "type": "movie", "name": name, "poster": poster, "background": poster,
                     "posterShape": "landscape", "logo": LOGO,
@@ -226,19 +245,44 @@ def streams(base, platform, id_):
             out.append(s("Kick", FROM_START, url=src))
     elif platform in LOOKUPS:
         out.append(s(PLATFORMS[platform], f"Live on {PLATFORMS[platform]}", url=f"{base}/{platform}/{id_}.m3u8"))
+    if platform == "linkers":
+        out.append({"externalUrl": f"https://linkers.ooo/streaming/channels/{id_}", "name": "Linkers",
+                    "title": "On linkers.ooo", "description": "On linkers.ooo"})
     out.append(bigscreen(platform, id_))
     return out
 
 
+archive_cache = {}  # path -> (when, bytes)
+
+
 def manifest():
+    """One addon: DGG Live answered here, the archive's catalogs from the static files on Pages."""
+    try:
+        catalogs = json.loads(from_pages("manifest.json"))["catalogs"]
+    except Exception:
+        catalogs = []
     return {
-        "id": "dev.strawwaffle.dgg-live", "version": "0.1.0", "name": "DGG Live",
-        "description": "What destiny.gg's chat is watching right now: Destiny while he's live, then every stream chat has up, most watched first. Unofficial.",
+        "id": "dev.strawwaffle.dgg", "version": "1.0.0", "name": "DGG DVR",
+        "description": "Destiny's streams: what destiny.gg's chat is watching right now, every OmniBased upload with LWOD chapters, and Kick's recordings. Unofficial.",
         "logo": "https://strawwaffle.dev/dgg-dvr/icons/icon-192.png", "resources": ["catalog", "meta", "stream"],
-        "types": ["movie"], "idPrefixes": [PREFIX],
-        "catalogs": [{"type": "movie", "id": "dgglive", "name": "DGG Live"}],
+        "types": ["movie"], "idPrefixes": [PREFIX, "dggdvr"],
+        "catalogs": [{"type": "movie", "id": "dgglive", "name": "DGG Live"}] + catalogs,
         "behaviorHints": {"configurable": False},
     }
+
+
+def from_pages(path):
+    """One of the archive's static files from Pages, kept ARCHIVE_S (they change a few times a day)."""
+    hit = archive_cache.get(path)
+    if hit and time.time() - hit[0] < ARCHIVE_S:
+        return hit[1]
+    status["pages"] = status.get("pages", 0) + 1
+    body = http(f"{PAGES}/{path}")
+    archive_cache[path] = (time.time(), body)
+    if len(archive_cache) > 500:
+        for k, _ in sorted(archive_cache.items(), key=lambda kv: kv[1][0])[:100]:
+            archive_cache.pop(k, None)
+    return body
 
 
 def addon(path, base):
@@ -247,6 +291,12 @@ def addon(path, base):
         return 200, manifest()
     if path in ("catalog/movie/dgglive.json",) or path.startswith("catalog/movie/dgglive/"):
         return 200, {"metas": items(base)}
+    # The archive's catalogs and items: handed on from Pages as they are.
+    if re.fullmatch(r"(catalog/movie/dggdvr-[a-z]+(/[^/]+)?|(meta|stream)/movie/dggdvr\.[^/]+)\.json", path):
+        try:
+            return 200, from_pages(path)
+        except urllib.error.HTTPError as e:
+            return (404, {"error": "not found"}) if e.code == 404 else (502, {"error": "Pages didn't answer"})
     m = re.fullmatch(r"(meta|stream)/movie/([^/]+)\.json", path)
     if not m:
         return None

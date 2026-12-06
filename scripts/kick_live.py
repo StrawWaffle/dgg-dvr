@@ -145,8 +145,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def json(self, code, body):
-        data = json.dumps(body).encode()
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        zipped = len(data) > 1000 and "gzip" in self.headers.get("Accept-Encoding", "")
+        if zipped:
+            data = gzip.compress(data, 5)
         self.send_response(code)
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
@@ -160,15 +165,17 @@ class Handler(BaseHTTPRequestHandler):
         import live_addon
         host = self.headers.get("Host", "")
         base = ("http://" if host.startswith(("127.0.0.1", "localhost")) else "https://") + host
-        if path.startswith("/live/"):
+        # The addon: at the root (its address is <host>/manifest.json), and under /live/ as first published.
+        sub = path[len("/live/"):] if path.startswith("/live/") else path[1:]
+        if sub == "manifest.json" or sub.startswith(("catalog/", "meta/", "stream/")):
             try:
-                found = live_addon.addon(path[len("/live/"):], base)
+                found = live_addon.addon(sub, base)
             except Exception as e:
                 print(time.strftime("%Y-%m-%d %H:%M:%S"), "live addon:", path, repr(e)[:200], flush=True)
                 found = (502, {"error": "lookup failed"})
             self.json(*(found or (404, {"error": "not found"})))
             return True
-        m = re.match(r"^/(twitch|rumble|angelthump)/([A-Za-z0-9_-]{1,64})\.(m3u8|jpg)$", path)
+        m = re.match(r"^/(twitch|rumble|angelthump|linkers)/([A-Za-z0-9_-]{1,64})\.(m3u8|jpg)$", path)
         if not m:
             return False
         try:

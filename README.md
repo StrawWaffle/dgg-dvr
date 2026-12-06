@@ -139,23 +139,26 @@ VT323 and Share Tech Mono, a dot-matrix display (`src/ui/display.ts`, the radio 
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 
-## Stremio / Nuvio addons
+## Stremio / Nuvio addon
 
-Two addons, both explained and installable on `stremio.html` (`src/pages/stremio.astro`, linked from the credits):
+One addon, `https://kick-live.strawwaffle.dev/manifest.json` (also under `/live/`), answered by the home server
+(`scripts/live_addon.py`) on `KICK_LIVE_PORT` (8081), behind the stack's `dvr-tunnel`; `stremio.html`
+(`src/pages/stremio.astro`, linked from the credits) explains and installs it.
 
-- **DGG Streams**, `https://strawwaffle.dev/dgg-dvr/stremio/manifest.json`: static files the build writes
-  (`scripts/stremio.mjs`, served the same way by `astro dev`), so Pages hosts it. DGG Streams (every upload,
-  newest first, 100 a page, a year filter) and DGG on Kick (Destiny's Kick recordings). YouTube plays by
-  `ytId` (Stremio's own YouTube playback), Kick by its open HLS playlist; each stream also links to the DVR
-  page for chat. Titles lose the upload's date prefix (the date is `releaseInfo`), genres are a stream's three
-  biggest LWOD chapter kinds, and every item carries the dot-matrix logo `site/icons/stremio-logo.png`
-  (without one Stremio draws the title huge and cut off).
-- **DGG Live**, `https://kick-live.strawwaffle.dev/live/manifest.json`: answered by the home server
-  (`scripts/live_addon.py`) on `KICK_LIVE_PORT` (8081), behind the stack's `dvr-tunnel`. Destiny while he's live,
-  then what chat has up now (the archive's `/embeds`, asked at most every 30 s), most watched first. Twitch,
-  Rumble and AngelThump are looked up on play the way Glorp does it (`/twitch|rumble|angelthump/<id>.m3u8`,
-  302, kept 2 minutes; `.jpg` for their pictures), YouTube plays by id, Kick by `scripts/kick_live.py`. Only
-  what chat has up is answered. Platforms the apps can't play get destiny.gg's bigscreen link (every item has it).
+- **DGG Live**, answered there: Destiny while he's live, then what chat has up now (the archive's `/embeds`,
+  asked at most every 30 s), most watched first. Twitch, Rumble, AngelThump and Linkers are looked up on play the
+  way Glorp does it (`/twitch|rumble|angelthump|linkers/<id>.m3u8`, 302, kept 2 minutes; `.jpg` for pictures),
+  YouTube plays by id, Kick by `scripts/kick_live.py`. AngelThump's picture is its fixed thumbnail address;
+  platforms without one get a dot-matrix name card (`site/icons/live/<platform>.png`). Only what chat has up is
+  answered. Every item has destiny.gg's bigscreen link; Linkers also its own page (its playlists allow only
+  linkers.ooo, so Stremio Web can't play them).
+- **DGG Streams** and **DGG on Kick**, the archive: static files the build writes (`scripts/stremio.mjs`, served
+  the same way by `astro dev`) to `strawwaffle.dev/dgg-dvr/stremio/`, handed on as they are by the home server
+  (kept 5 minutes). Every upload, newest first, 100 a page, a year filter; Destiny's Kick recordings. YouTube
+  plays by `ytId`, Kick by its open HLS playlist; each stream also links to the DVR page for chat. Titles lose the
+  upload's date prefix (the date is `releaseInfo`), genres are a stream's three biggest LWOD chapter kinds, and
+  every item carries the dot-matrix logo `site/icons/stremio-logo.png` (without one Stremio draws the title huge
+  and cut off). Those files also work as an addon on their own (`stremio/manifest.json`), without live.
 
 Kick live (`scripts/kick_live.py`): Kick's growing recording says `#EXT-X-ENDLIST` (players stop where they caught
 up), and the live playlist needs a token that lasts about 10 minutes. So `GET /kick/<channel>.m3u8` redirects to
