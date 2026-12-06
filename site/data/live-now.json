@@ -13,8 +13,14 @@
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/6/5/40/TRUgVRPBlK6n/media/hls/master.m3u8",
    "start": 1796535614,
    "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
+  },
+  {
+   "channel": "prsek",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/6/8/30/gtgiro2FJYNk/media/hls/master.m3u8",
+   "start": 1796545827,
+   "title": "chiller mornin stream"
   }
  ],
- "checked": 1796537573,
+ "checked": 1796546735,
  "ended": 1796520825
 }
