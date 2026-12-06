@@ -11,7 +11,11 @@
   the same watches as destiny.gg going offline (whichever comes first). "stream.live"
   is noted only.
 - POST /run: one full update now.
-- GET /health: when it last ran, how it went, and what the watcher is following.
+- GET /health: when it last ran, how it went, what the watcher is following, and the Whisper worker.
+- With WHISPER_URL set (the speaches server): scripts/whisper_kick.py transcribes new Kick
+  recordings in a thread of its own, outside the update lock, so the quick checks never wait on
+  it; what it writes is published by update.py --transcripts (under the lock) at most every
+  WHISPER_PUBLISH_MIN minutes (30).
 
 If EVENT_TOKEN is set, POSTs must carry it as "Authorization: Bearer <token>".
 Listens on PORT (8080). Only one update runs at a time.
@@ -27,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
 import watch
+import whisper_kick
 
 ROOT = Path(__file__).resolve().parent.parent
 EVERY = float(os.environ.get("RUN_EVERY_HOURS", "6")) * 3600
@@ -106,7 +111,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?")[0] == "/health":
-            return self.reply(200, {**state, "vods": vod_count(), "watch": watcher.status})
+            return self.reply(200, {**state, "vods": vod_count(), "watch": watcher.status,
+                                    "whisper": {**whisper_kick.status, "url": whisper_kick.URL or None}})
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -131,7 +137,24 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(202, {"ok": True})
 
 
+# The Whisper worker's transcripts: published under the lock, at most every PUBLISH_EVERY.
+PUBLISH_EVERY = float(os.environ.get("WHISPER_PUBLISH_MIN", "30")) * 60
+pending = threading.Event()
+
+
+def publisher():
+    while True:
+        pending.wait()
+        time.sleep(PUBLISH_EVERY)  # more may come meanwhile: one commit for them all
+        pending.clear()
+        run_update("whisper transcripts", ["--transcripts"])
+
+
 def main():
+    if whisper_kick.URL:
+        whisper_kick.transcripts.WRITE_LOCK = lock  # its writes wait for an update to finish
+        threading.Thread(target=whisper_kick.worker, args=(pending.set,), daemon=True).start()
+        threading.Thread(target=publisher, daemon=True).start()
     threading.Thread(target=scheduler, daemon=True).start()
     threading.Thread(target=watching, daemon=True).start()
     port = int(os.environ.get("PORT", "8080"))

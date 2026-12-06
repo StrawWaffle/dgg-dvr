@@ -179,6 +179,47 @@ Each full update:
 - rebuilds `site/data/vods.json` and, when anything changed, commits and pushes as
   StrawWaffle; Pages then publishes it (about a minute).
 
+### Whisper (new Kick recordings)
+
+With `WHISPER_URL` set, the service also runs `scripts/whisper_kick.py` in a thread of its own,
+outside the update lock (so quick checks never wait on it). It transcribes every Kick recording in
+`site/data/kick-vods.json` that ended from 7 Dec 2026 00:00 UTC on (`WHISPER_FROM`; earlier ones
+are the caption backfill's), soonest deletion first:
+
+- It reads the 160p30 rendition (Kick has no audio-only one), one piece a second, about
+  30 minutes at a time. The MPEG-TS pieces are joined as they are and sent to speaches
+  (`/v1/audio/transcriptions`, model `deepdml/faster-whisper-large-v3-turbo-ct2`, `language=en`,
+  `vad_filter`, word times). Nothing of the video is kept, and a chunk's words are saved, so a
+  restart carries on.
+- The hint is "Destiny stream with Destiny, " followed by the names in the wiki's
+  Category:On-stream_personalities (cached a week, cut to fit Whisper's ~224-token hint).
+  Segments Whisper seems to have made up (repeating itself, or no speech) are dropped.
+- It writes `data/transcripts/kick-<id>.txt` and the tapes.json entry with `"via": "whisper"`.
+  `update.py --transcripts` publishes them under the lock, at most every 30 minutes.
+- A recording within 48 h of deletion that isn't done gets Kick's captions instead.
+- `WHISPER_REDO=1` then redoes older recordings whose transcript is Kick's captions, while Kick
+  keeps them.
+- Measured: a 40-minute recording in 5.3 minutes, the fetching being the slow part; new
+  recordings come to about 50–65 h a day.
+- `/health` has its state under `whisper`. Run `python -I scripts/whisper_kick.py --list` for
+  what's left, and `--test <id> [minutes]` to try one.
+
+The container must reach speaches. On the home server speaches listens on the host only
+(127.0.0.1:8990, and the tailnet through `tailscale serve`), which a container can't reach as it
+is. Either:
+
+- attach the speaches container to this network (`docker network connect dgg-archive_default
+  <speaches container>`) and set `WHISPER_URL=http://<speaches container>:8000` (its own port);
+- or have speaches listen on the docker bridge too and set
+  `WHISPER_URL=http://host.docker.internal:8990` (compose maps that name to the host).
+
+Check it from the container with `docker compose exec dvr python -c "import os,urllib.request;
+print(urllib.request.urlopen(os.environ['WHISPER_URL']+'/v1/models').read()[:200])"`.
+
+Words transcripts must never carry are blanked as they're written, as on the owner's PC. Put the
+pre-commit hook's `bad=` line in `docker/hooks/pre-commit` on the home server (git-ignored, mounted
+read-only as `/hooks`). Without it, transcripts written there aren't blanked.
+
 Setup: `cd docker`, copy `.env.example` to `.env` and put in a fine-grained
 StrawWaffle token (dgg-dvr only, Contents read/write), then `docker compose up -d`.
 `GET /health` reports the last run and what the watcher follows; `POST /run` runs a full update now. `DVR_PUSH=0` is a dry run.

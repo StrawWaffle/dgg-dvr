@@ -10,8 +10,19 @@ services:
       ARCHIVE_URL: ${ARCHIVE_URL:-http://api:8000}
       DVR_PUSH: ${DVR_PUSH:-1}
       RUN_EVERY_HOURS: ${RUN_EVERY_HOURS:-6}
+      # The speaches server for Whisper transcripts of new Kick recordings (scripts/whisper_kick.py);
+      # empty: off. It must be reachable from this container: see the README ("Whisper").
+      WHISPER_URL: ${WHISPER_URL:-}
+      WHISPER_REDO: ${WHISPER_REDO:-}
+      # Words transcripts must never carry (the pre-commit hook's bad= line): blanked as they're
+      # written, here as on the owner's PC. docker/hooks/pre-commit, kept out of git.
+      GIT_HOOKS_DIR: /hooks
     volumes:
       - repo:/repo
+      - ./hooks:/hooks:ro
+    # The host itself, for a speaches server listening there (WHISPER_URL=http://host.docker.internal:<port>).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - dgg-archive
     # No published port: dgg-archive's live-recorder reaches it on the shared network as

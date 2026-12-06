@@ -11,6 +11,7 @@ $CAPTIONS_DIR, then data/captions: <id>.en.json, either a yt-dlp fetch ({"vtt": 
 captions.py and the Workshop's transcript tool save them) or Filmot's ({"words": [[s, w]]}).
 A VTT wins over Filmot's words, which are only spread evenly along each line.
 """
+import contextlib
 import html
 import json
 import os
@@ -22,6 +23,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import ROOT, load_json
 
 OUT = ROOT / "data" / "transcripts"
+# Held while a transcript or tapes.json is written. service.py sets it to its update lock, so the Whisper
+# worker (a thread there) never writes while an update is pulling, rebasing or committing.
+WRITE_LOCK = contextlib.nullcontext()
 LINE = 10  # seconds a line covers at most
 
 
@@ -107,7 +111,12 @@ def save(tape, words):
     if not text:
         return False
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{tape}.txt").write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+    # Written beside the cache and moved in whole: a publish (or a pull) never sees half a file.
+    tmp = ROOT / "data" / "cache" / f"{tape}.txt.tmp"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+    with WRITE_LOCK:
+        os.replace(tmp, OUT / f"{tape}.txt")
     return True
 
 
@@ -123,10 +132,22 @@ def tapes():
 
 
 def save_tape(tape, info):
-    known = tapes()
-    known[tape] = info
+    """Adds one entry. Several writers may be at it (the updater, the Whisper worker), so it's read and
+    written under a lock where the system has one (not Windows, where the owner's PC is one writer) and
+    replaced in one step. The lock file lives in data/cache, which isn't published."""
     OUT.mkdir(parents=True, exist_ok=True)
-    TAPES.write_text(json.dumps(known, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+    (ROOT / "data" / "cache").mkdir(parents=True, exist_ok=True)
+    with WRITE_LOCK, open(ROOT / "data" / "cache" / "tapes.lock", "a") as lock:
+        try:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        except ImportError:
+            pass
+        known = tapes()
+        known[tape] = info
+        tmp = ROOT / "data" / "cache" / "tapes.json.tmp"
+        tmp.write_text(json.dumps(known, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+        os.replace(tmp, TAPES)
 
 
 def write(video, force=False, info=None):

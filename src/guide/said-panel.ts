@@ -81,7 +81,7 @@ export function saidPanel(o: PanelOptions): HTMLElement {
   const about = document.createElement("p");
   about.className = "said-about";
   // Written once: a line that changes after it's shown counts as drawn again (largest paint).
-  about.textContent = "From automatic captions (YouTube's, and Kick's own on its recordings), so names are often misheard. Not every stream has them. Click a line to play it.";
+  about.textContent = "From automatic captions (YouTube's, Kick's) and, for Kick recordings since 7 December, Whisper transcripts, so names are sometimes misheard. Not every stream has them. Click a line to play it.";
   const picker = document.createElement("div");
   picker.className = "said-in"; picker.setAttribute("role", "group"); picker.setAttribute("aria-label", "Search in");
   const inLabel = document.createElement("span");

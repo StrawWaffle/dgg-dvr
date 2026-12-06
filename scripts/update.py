@@ -3,6 +3,7 @@
     python -I scripts/update.py [--no-push]
     python -I scripts/update.py --kick destiny,somechannel   (quick: embeds and those Kick lists only)
     python -I scripts/update.py --live                       (quick: publish site/data/live-now.json)
+    python -I scripts/update.py --transcripts                (quick: publish data/transcripts, the Whisper worker's)
 
 1. New OmniBased uploads from the channel's feed (lengths from the watch page,
    15 s apart), added to data/vods.json.
@@ -50,6 +51,8 @@ RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for the
 # of reading at KICK_SUBS_PACE 2 s or 4-5 h at 1 s, so about 160 (2 s) or 80 (1 s) minutes a run. And
 # this step holds the service's lock, so the quick checks (a stream's end, a new upload) wait for it:
 # a long budget here delays them. A reader outside the lock is the better home for it.
+# Since 7 Dec 2026 new recordings are the home server's Whisper worker's (scripts/whisper_kick.py,
+# started by service.py when WHISPER_URL is set): leave this at 0 there.
 KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
@@ -201,7 +204,7 @@ def publish(push, paths=PUBLISHED, message=None):
 
 def main():
     push = "--no-push" not in sys.argv and os.environ.get("DVR_PUSH", "1") != "0"
-    quick = "--kick" in sys.argv or "--live" in sys.argv
+    quick = "--kick" in sys.argv or "--live" in sys.argv or "--transcripts" in sys.argv
     log("quick update starts" if quick else "update starts")
     if push:
         r = git("pull", "-q", "--rebase", "--autostash", check=False)
@@ -210,6 +213,10 @@ def main():
     if "--live" in sys.argv:
         live = load_json(ROOT / "site" / "data" / "live-now.json", {})
         step("publish", publish, push, ["site/data/live-now.json"], "Data: live now" if live.get("live") else "Data: offline")
+        return
+    if "--transcripts" in sys.argv:
+        step("publish", publish, push, ["data/transcripts"], "Data: Whisper transcripts")
+        log("quick update done")
         return
     if "--kick" in sys.argv:
         names = sys.argv[sys.argv.index("--kick") + 1]
