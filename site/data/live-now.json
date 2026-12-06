@@ -7,13 +7,6 @@
  "title": "bing chilling! streamin' and memein'",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/6/21/10/O7Z3g88f4qmK/media/hls/master.m3u8",
  "kick_id": "01a24d31-5f38-7053-a932-fe6e07512325",
- "embeds": [
-  {
-   "channel": "drt0",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/6/19/44/B3BbZVfnc2dY/media/hls/master.m3u8",
-   "start": 1796586262,
-   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
-  }
- ],
- "checked": 1796591563
+ "embeds": [],
+ "checked": 1796592051
 }
