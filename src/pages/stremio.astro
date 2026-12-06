@@ -1,11 +1,15 @@
 ---
-// stremio.html: the Stremio / Nuvio addon (scripts/stremio.mjs writes it at build time) and how to add it.
+// stremio.html: the two Stremio / Nuvio addons and how to add them. DGG Streams is static files the
+// build writes (scripts/stremio.mjs); DGG Live is answered by the home server (scripts/live_addon.py).
 // A plain page of its own like kick.html; the site's colours and fonts.
 import "../styles/fonts.css";
 import "../styles/style.css";
-const manifest = "https://strawwaffle.dev/dgg-dvr/stremio/manifest.json";
-const app = manifest.replace(/^https:/, "stremio:");
-const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifest)}`;
+const addons = [
+  { id: "live", name: "DGG Live", manifest: "https://kick-live.strawwaffle.dev/live/manifest.json",
+    what: "What chat is watching right now: Destiny while he's live, then every stream chat has up, most watched first." },
+  { id: "streams", name: "DGG Streams", manifest: "https://strawwaffle.dev/dgg-dvr/stremio/manifest.json",
+    what: "Destiny's past streams: every OmniBased upload with its chapters, and Kick's recordings." },
+].map((a) => ({ ...a, app: a.manifest.replace(/^https:/, "stremio:"), web: `https://web.stremio.com/#/addons?addon=${encodeURIComponent(a.manifest)}` }));
 ---
 <!doctype html>
 <html lang="en">
@@ -14,7 +18,7 @@ const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifes
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Stremio and Nuvio · DGG DVR</title>
-<meta name="description" content="Destiny's streams in Stremio and Nuvio: live, every OmniBased upload with chapters, and Kick's recordings.">
+<meta name="description" content="Destiny's streams in Stremio and Nuvio: what chat is watching live, every OmniBased upload with chapters, and Kick's recordings.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 </head>
 <body class="doc">
@@ -24,50 +28,63 @@ const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifes
 </header>
 <main>
   <h1>Destiny's streams in Stremio and Nuvio</h1>
-  <p class="lead">An addon that puts DGG DVR's list of streams into <a href="https://www.stremio.com/" rel="noopener">Stremio</a> and
-    <a href="https://github.com/tapframe/NuvioStreaming" rel="noopener">Nuvio</a>: on a TV, a phone or a computer, without a browser.</p>
-  <p>
-    <a class="go" href={app}>ADD TO STREMIO</a>
-    <a class="go alt" href={web} rel="noopener">STREMIO WEB</a>
-  </p>
-  <p class="addr"><code id="addr">{manifest}</code> <button type="button" id="copy" class="copy">COPY</button></p>
-  <p class="fine">Any app that takes Stremio addons can use that address.</p>
+  <p class="lead">Two addons for <a href="https://www.stremio.com/" rel="noopener">Stremio</a> and
+    <a href="https://github.com/tapframe/NuvioStreaming" rel="noopener">Nuvio</a>, to watch on a TV, a phone or a computer without a browser. Add one or both.</p>
+  {addons.map((a) => (
+    <section class="addon">
+      <h2>{a.name}</h2>
+      <p>{a.what}</p>
+      <p>
+        <a class="go" href={a.app}>ADD TO STREMIO</a>
+        <a class="go alt" href={a.web} rel="noopener">STREMIO WEB</a>
+      </p>
+      <p class="addr"><code id={`addr-${a.id}`}>{a.manifest}</code> <button type="button" class="copy" data-for={`addr-${a.id}`}>COPY</button></p>
+    </section>
+  ))}
+  <p class="fine">Any app that takes Stremio addons can use those addresses.</p>
 
-  <h2>Adding it</h2>
+  <h2>Adding them</h2>
   <ul>
-    <li><b>Stremio</b> (Windows, Mac, Linux, Android, Android TV): press ADD TO STREMIO with Stremio installed, or paste the address into the search box on Stremio's Addons page.</li>
+    <li><b>Stremio</b> (Windows, Mac, Linux, Android, Android TV): press ADD TO STREMIO with Stremio installed, or paste an address into the search box on Stremio's Addons page.</li>
     <li><b>Stremio Web</b>: STREMIO WEB opens it with the addon ready to install.</li>
-    <li><b>Nuvio</b> (Android, iPhone): paste the address into the addon list in Nuvio's settings.</li>
+    <li><b>Nuvio</b> (Android, iPhone): paste an address into the addon list in Nuvio's settings.</li>
   </ul>
 
-  <h2>What's in it</h2>
+  <h2>DGG Live</h2>
   <ul>
-    <li><b>DGG Live</b>: Destiny while he's live, on YouTube and Kick, and the Kick channels chat has up, each with a current picture of the stream. Empty when nobody is.</li>
+    <li>Destiny first while he's live, on YouTube and on Kick. Then whatever chat has up on destiny.gg (YouTube, Kick, Twitch, Rumble, AngelThump), most watched first, with how many in chat are watching. It follows chat as it changes.</li>
+    <li>Pictures are the streams' current ones from Kick and Twitch, or the video's from YouTube.</li>
+    <li>Kick streams have three sources. <b>Live on Kick</b> follows the stream as it happens. <b>Kick with rewind</b> runs about 25 seconds behind, and in players that can seek in a live stream (Nuvio, Stremio Web) goes back to the start; Stremio on a computer plays it from the live edge. <b>Kick from the start</b> plays the recording so far and stops where it caught up: Kick marks it as finished while it is still growing.</li>
+    <li>What the apps can't play (Facebook, Vimeo, clips) opens destiny.gg's bigscreen instead, which every stream also offers, with chat.</li>
+  </ul>
+
+  <h2>DGG Streams</h2>
+  <ul>
     <li><b>DGG Streams</b>: every stream OmniBased uploaded, newest first, filterable by year. Each lists its LWOD chapters, and its genres are what most of it was (Watching, Chatting…).</li>
     <li><b>DGG on Kick</b>: Destiny's own Kick recordings, for the 30 days Kick keeps them.</li>
+    <li>Every stream has up to three sources: the YouTube upload, Kick's copy while Kick still has it, and <b>With destiny.gg chat</b>, which opens it here in DGG DVR with chat replayed beside it.</li>
   </ul>
-  <p>Every stream has up to three sources: the YouTube upload, Kick's copy while Kick still has it, and <b>With destiny.gg chat</b>, which opens it here in DGG DVR with chat replayed beside it.</p>
 
   <h2>Good to know</h2>
   <ul>
-    <li>No chat in the apps: they only show the video. For chat, take the "With destiny.gg chat" source.</li>
-    <li>Live streams have three Kick sources. <b>Live on Kick</b> follows the stream as it happens. <b>Kick with rewind</b> runs about 25 seconds behind, and in players that can seek in a live stream (Nuvio, Stremio Web) goes back to the start. Stremio on a computer plays it from the live edge. <b>From the start</b> plays Kick's recording so far and stops where it caught up: Kick marks the recording as finished while it is still growing.</li>
-    <li>The list changes when the site does: a new upload or a stream going live shows up within about 10 minutes.</li>
-    <li>No search inside the apps yet: the addon is plain files on this site, with no server behind it.</li>
+    <li>No chat in the apps: they only show the video. For chat, take the bigscreen or "With destiny.gg chat" source.</li>
+    <li>DGG Streams changes when the site does: a new upload shows up within about 10 minutes of the site having it.</li>
+    <li>No search inside the apps yet.</li>
   </ul>
 </main>
 <footer class="credits">
-  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg, Destiny, Stremio or Nuvio.</p>
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg, Destiny, Stremio, Nuvio or the platforms it plays.</p>
 </footer>
 <script>
-  const copy = document.getElementById("copy") as HTMLButtonElement;
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(document.getElementById("addr")!.textContent || "");
-      copy.textContent = "COPIED";
-    } catch { copy.textContent = "SELECT IT"; }
-    setTimeout(() => { copy.textContent = "COPY"; }, 1500);
-  });
+  for (const copy of document.querySelectorAll<HTMLButtonElement>(".copy")) {
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(copy.dataset.for || "")?.textContent || "");
+        copy.textContent = "COPIED";
+      } catch { copy.textContent = "SELECT IT"; }
+      setTimeout(() => { copy.textContent = "COPY"; }, 1500);
+    });
+  }
 </script>
 </body>
 </html>
@@ -99,5 +116,6 @@ const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifes
   }
   .copy:hover { border-color: var(--vfd); }
   .fine { color: var(--muted); font-size: 12px; }
+  .addon p { margin: 6px 0; }
   .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
 </style>

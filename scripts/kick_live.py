@@ -44,7 +44,13 @@ def live_now():
 
 
 def allowed():
-    return {"destiny"} | {str(e.get("channel", "")).lower() for e in live_now().get("embeds") or []}
+    """Destiny, the Kick embeds the site lists, and the Kick channels chat has up (live_addon)."""
+    import live_addon
+    try:
+        up = {e["id"].lower() for e in live_addon.embeds() if e["platform"] == "kick"}
+    except Exception:
+        up = set()
+    return {"destiny"} | {str(e.get("channel", "")).lower() for e in live_now().get("embeds") or []} | up
 
 
 def recording(channel):
@@ -138,7 +144,48 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def json(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def other(self, path):
+        """The DGG Live addon and its Twitch / Rumble / AngelThump lookups (live_addon.py); False when neither."""
+        import live_addon
+        host = self.headers.get("Host", "")
+        base = ("http://" if host.startswith(("127.0.0.1", "localhost")) else "https://") + host
+        if path.startswith("/live/"):
+            try:
+                found = live_addon.addon(path[len("/live/"):], base)
+            except Exception as e:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "live addon:", path, repr(e)[:200], flush=True)
+                found = (502, {"error": "lookup failed"})
+            self.json(*(found or (404, {"error": "not found"})))
+            return True
+        m = re.match(r"^/(twitch|rumble|angelthump)/([A-Za-z0-9_-]{1,64})\.(m3u8|jpg)$", path)
+        if not m:
+            return False
+        try:
+            url = live_addon.resolve(m[1], m[2], m[3])
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "live addon:", path, repr(e)[:200], flush=True)
+            self.send(502, "the platform didn't answer\n")
+            return True
+        if url:
+            self.send(302, "", location=url)
+        else:
+            self.send(404, "not live, or not up in chat\n")
+        return True
+
     def do_GET(self):
+        if self.other(self.path.split("?")[0]):
+            return
         m = PATH.match(self.path.split("?")[0].lower())
         if not m or m[1] not in allowed():
             return self.send(404, "not a channel this answers for\n")

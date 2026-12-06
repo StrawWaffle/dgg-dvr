@@ -139,16 +139,33 @@ VT323 and Share Tech Mono, a dot-matrix display (`src/ui/display.ts`, the radio 
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 
-## Stremio / Nuvio addon (experiment)
+## Stremio / Nuvio addons
 
-`https://strawwaffle.dev/dgg-dvr/stremio/manifest.json` (install in Stremio or Nuvio by
-pasting that address). Static files the build writes (`scripts/stremio.mjs`, served the same way
-by `astro dev`), so Pages hosts it: three catalogs, DGG Live (from `live-now.json`: Destiny on
-YouTube plus Kick's recording so far, and the Kick channels chat has up), DGG Streams (every
-upload, newest first, 100 a page, a year filter) and DGG on Kick (Destiny's Kick recordings).
-YouTube plays by `ytId` (Stremio's own YouTube playback), Kick by its open HLS playlist; each
-stream also links to the DVR page for chat. Titles lose the upload's date prefix (the date is `releaseInfo`), genres are a stream's three biggest LWOD chapter kinds, and every item carries the dot-matrix logo `site/icons/stremio-logo.png` (without one Stremio draws the title huge and cut off). `stremio.html` (`src/pages/stremio.astro`, linked from the credits) explains it and installs it. No search: that needs a server. Kick live needs the home server: Kick's growing recording says `#EXT-X-ENDLIST` (players stop where they caught up), and the live playlist needs a token that lasts about 10 minutes. So the service answers `GET /kick/<channel>.m3u8` on `KICK_LIVE_PORT` (8081; `scripts/kick_live.py`) with a redirect to Kick's live playlist (and `/kick/<channel>.jpg` to the stream's current thumbnail, the live items' posters; `/kick/<channel>/rewind.m3u8` serves Kick's growing recording as a live playlist, `#EXT-X-ENDLIST` dropped, renditions through here, pieces straight from Kick, Kick asked at most every 4 s per playlist, so players that seek in live HLS rewind to the start), asking Kick at most once per channel per 2 minutes, for Destiny and the embeds in `live-now.json` only. The stack's `dvr-tunnel` (cloudflared; on with `COMPOSE_PROFILES=kick-live` and `CLOUDFLARE_TUNNEL_TOKEN` in `.env`) puts that port, and only that, on a public hostname set on the tunnel in Cloudflare (service `http://dvr:8081`). The Actions variable `KICK_LIVE_URL` (that hostname) tells the build to list it as "Live on Kick"; unset, live Kick offers only the recording. Live follows the
-home server's `live-now.json` pushes, so it lags by the Pages build plus Pages' 10-minute cache.
+Two addons, both explained and installable on `stremio.html` (`src/pages/stremio.astro`, linked from the credits):
+
+- **DGG Streams**, `https://strawwaffle.dev/dgg-dvr/stremio/manifest.json`: static files the build writes
+  (`scripts/stremio.mjs`, served the same way by `astro dev`), so Pages hosts it. DGG Streams (every upload,
+  newest first, 100 a page, a year filter) and DGG on Kick (Destiny's Kick recordings). YouTube plays by
+  `ytId` (Stremio's own YouTube playback), Kick by its open HLS playlist; each stream also links to the DVR
+  page for chat. Titles lose the upload's date prefix (the date is `releaseInfo`), genres are a stream's three
+  biggest LWOD chapter kinds, and every item carries the dot-matrix logo `site/icons/stremio-logo.png`
+  (without one Stremio draws the title huge and cut off).
+- **DGG Live**, `https://kick-live.strawwaffle.dev/live/manifest.json`: answered by the home server
+  (`scripts/live_addon.py`) on `KICK_LIVE_PORT` (8081), behind the stack's `dvr-tunnel`. Destiny while he's live,
+  then what chat has up now (the archive's `/embeds`, asked at most every 30 s), most watched first. Twitch,
+  Rumble and AngelThump are looked up on play the way Glorp does it (`/twitch|rumble|angelthump/<id>.m3u8`,
+  302, kept 2 minutes; `.jpg` for their pictures), YouTube plays by id, Kick by `scripts/kick_live.py`. Only
+  what chat has up is answered. Platforms the apps can't play get destiny.gg's bigscreen link (every item has it).
+
+Kick live (`scripts/kick_live.py`): Kick's growing recording says `#EXT-X-ENDLIST` (players stop where they caught
+up), and the live playlist needs a token that lasts about 10 minutes. So `GET /kick/<channel>.m3u8` redirects to
+Kick's live playlist, asking Kick at most once per channel per 2 minutes, `/kick/<channel>.jpg` to the stream's
+current thumbnail, and `/kick/<channel>/rewind.m3u8` serves the growing recording as a live playlist
+(`#EXT-X-ENDLIST` dropped, renditions through here, pieces straight from Kick, Kick asked at most every 4 s per
+playlist), so players that seek in live HLS rewind to the start. Destiny, the embeds in `live-now.json` and the
+Kick channels chat has up only. The tunnel (cloudflared; on with `COMPOSE_PROFILES=kick-live` and
+`CLOUDFLARE_TUNNEL_TOKEN` in `.env`) puts that port, and only that, on `kick-live.strawwaffle.dev`
+(service `http://dvr:8081`).
 
 ## Keeping it up to date (`docker/`)
 

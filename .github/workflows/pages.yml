@@ -42,9 +42,6 @@ jobs:
       - name: Build
         env:
           PUBLIC_YT_KEY: ${{ vars.YT_API_KEY }}
-          # Where the home server answers /kick/<channel>.m3u8 (scripts/kick_live.py) for the Stremio
-          # addon's live Kick; unset leaves live Kick on the recording, which stops where it caught up.
-          KICK_LIVE_URL: ${{ vars.KICK_LIVE_URL }}
           THUMBS_CACHE: .cache/thumbs.json
           # The transcript search's index (scripts/said.mjs) peaks near 1.7 GB with every stream in.
           NODE_OPTIONS: --max-old-space-size=4096
