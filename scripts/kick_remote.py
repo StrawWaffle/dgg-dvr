@@ -49,6 +49,7 @@ test -f caught-up && exit 0
 test -f kick.pid && kill -0 $(cat kick.pid) 2>/dev/null && exit 0
 echo $$ > kick.pid
 export KICK_SUBS_PACE=1
+export TRANSCRIPTS_BLANKED_LATER=1  # no blocked-word list here: pull blanks them on the owner's PC
 python3 -I scripts/kick_captions.py --from-site --budget 100000000 --part {part} --ended-before 1796601600 >> kick.log 2>&1
 if python3 -I scripts/kick_captions.py --from-site --list --part {part} --ended-before 1796601600 | grep -q '^left: 0 '; then
   date '+%Y-%m-%d %H:%M caught up: reader stopped for good' >> kick.log

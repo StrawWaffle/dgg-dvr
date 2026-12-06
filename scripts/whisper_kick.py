@@ -256,7 +256,12 @@ def next_one():
 
 
 def worker(published):
-    """Runs for good (service.py's thread): a recording at a time; published() after each one written."""
+    """Runs for good (service.py's thread): a recording at a time; published() after each one written.
+    service.py doesn't start it without the blocked-word list (transcripts.blocked), and save() refuses then too."""
+    if transcripts.blocked() is None:
+        log("no blocked-word list, not starting")
+        status.update(state="off: no blocked-word list")
+        return
     log(f"worker for {URL} ({MODEL}), recordings ended from {time.strftime('%Y-%m-%d %H:%M', time.gmtime(FROM))} UTC"
         + (", redoing caption transcripts" if REDO else ""))
     while True:

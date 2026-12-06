@@ -204,21 +204,32 @@ are the caption backfill's), soonest deletion first:
 - `/health` has its state under `whisper`. Run `python -I scripts/whisper_kick.py --list` for
   what's left, and `--test <id> [minutes]` to try one.
 
-The container must reach speaches. On the home server speaches listens on the host only
-(127.0.0.1:8990, and the tailnet through `tailscale serve`), which a container can't reach as it
-is. Either:
+The container must reach speaches. On the home server, speaches is a container started with plain
+`docker run` on the default `bridge` network, published on the host only (127.0.0.1:8990, and the
+tailnet through `tailscale serve`). Neither of those, nor `host.docker.internal`, reaches it from
+here. Run `docker network connect dgg-archive_default speaches` and set
+`WHISPER_URL=http://speaches:8000`. The connection lasts until speaches is re-created, so it has to
+be connected again then.
 
-- attach the speaches container to this network (`docker network connect dgg-archive_default
-  <speaches container>`) and set `WHISPER_URL=http://<speaches container>:8000` (its own port);
-- or have speaches listen on the docker bridge too and set
-  `WHISPER_URL=http://host.docker.internal:8990` (compose maps that name to the host).
+**The blocked-word list is required.** Transcripts are written only where the pre-commit hook's
+`bad=` list is present (`transcripts.blocked()`), and those words are blanked as they're written.
+Without the list:
 
-Check it from the container with `docker compose exec dvr python -c "import os,urllib.request;
-print(urllib.request.urlopen(os.environ['WHISPER_URL']+'/v1/models').read()[:200])"`.
+- `transcripts.save()` refuses with `NoBlockList`, for Whisper, Kick's captions and YouTube's alike;
+- `update.py` won't publish `data/transcripts`;
+- the service doesn't start the Whisper worker (it logs "whisper: no blocked-word list at …, not
+  starting").
 
-Words transcripts must never carry are blanked as they're written, as on the owner's PC. Put the
-pre-commit hook's `bad=` line in `docker/hooks/pre-commit` on the home server (git-ignored, mounted
-read-only as `/hooks`). Without it, transcripts written there aren't blanked.
+The container has no hook of its own: put the hook (or just its `bad=` line) in
+`docker/hooks/pre-commit` next to `compose.yaml`. It's git-ignored and mounted read-only as
+`/hooks` (`GIT_HOOKS_DIR`). The remote backfill readers are the one exception
+(`TRANSCRIPTS_BLANKED_LATER=1`): `scripts/kick_remote.py pull` blanks their transcripts on the
+owner's PC.
+
+Deploying on the home server: the dgg-dvr stack is run by Komodo (stack `dgg-dvr`, files in
+/media/BigStorageDisk/stacks/dgg-dvr). Its environment lives in Komodo, which writes `docker/.env`,
+so set `WHISPER_URL` there, not in the file. A compose.yaml change needs a Komodo DeployStack, not
+a restart. Don't read DeployStack's logs: its "Compose Config" stage prints the GitHub token.
 
 Setup: `cd docker`, copy `.env.example` to `.env` and put in a fine-grained
 StrawWaffle token (dgg-dvr only, Contents read/write), then `docker compose up -d`.

@@ -181,6 +181,13 @@ def script(name, *args):
 
 def publish(push, paths=PUBLISHED, message=None):
     paths = [p for p in paths if (ROOT / p).exists()]
+    # Transcripts only go out from a checkout that has the blocked-word list (transcripts.blocked):
+    # without it, words the repo must never carry could be in them.
+    if transcripts.blocked() is None and any(p.startswith("data/transcripts") for p in paths):
+        log("no blocked-word list here: not publishing transcripts")
+        paths = [p for p in paths if not p.startswith("data/transcripts")]
+        if not paths:
+            return
     changed = [l[3:] for l in git("status", "--porcelain", "--", *paths).stdout.splitlines() if l.strip()]
     if not changed:
         log("nothing changed")
