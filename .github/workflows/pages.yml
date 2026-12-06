@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "scripts/thumbs.mjs", "scripts/said.mjs", "scripts/stremio.mjs", "data/transcripts/**", "tsconfig.json", ".github/workflows/pages.yml"]
+    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "scripts/thumbs.mjs", "scripts/said.mjs", "scripts/stremio.mjs", "scripts/kick_live.py", "scripts/live_addon.py", "data/transcripts/**", "tsconfig.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # The addon's server side (scripts/kick_live.py, scripts/live_addon.py), no network.
+      - run: python3 -I -m unittest discover -s test -p "test_*.py"
       # The YouTube Data API key (an Actions variable, restricted to strawwaffle.dev) goes into
       # the page at build time only, so it is never in the repo.
       # The thumbnails' ThumbHashes and the small Kick pictures (scripts/thumbs.mjs), kept between runs

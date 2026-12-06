@@ -141,7 +141,7 @@ font) with the counter and the current chapter, the activity strip as dot column
 
 ## Stremio / Nuvio addon
 
-One addon, `https://kick-live.strawwaffle.dev/manifest.json` (also under `/live/`), answered by the home server
+One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tunnel also answers as `kick-live.strawwaffle.dev`, the first address, which a tester has installed; both stay; links in answers use the address asked), answered by the home server
 (`scripts/live_addon.py`) on `KICK_LIVE_PORT` (8081), behind the stack's `dvr-tunnel`; `stremio.html`
 (`src/pages/stremio.astro`, linked from the credits) explains and installs it. It's public since 1.0.0 (6 Dec 2026): every change to what it answers raises `VERSION` in `live_addon.py` (patch for fixes and wording, minor for new rows, platforms or sources, major only if item ids change, which would drop people's library and progress); the static files' manifest in `scripts/stremio.mjs` keeps its own number the same way.
 
