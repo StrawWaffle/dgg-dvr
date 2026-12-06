@@ -208,7 +208,7 @@ def items(base):
         out.append({"id": item_id(p, i), "type": "movie", "name": name, "poster": poster, "background": poster,
                     "posterShape": "landscape", "logo": LOGO,
                     "releaseInfo": f"{e['count']} in chat · {where}",
-                    "description": f"{i} on {where}. {e['count']} in destiny.gg chat are watching it."})
+                    "description": f"{i} on {where}. {e['count']} in destiny.gg chat {'is' if e['count'] == 1 else 'are'} watching it."})
     return out
 
 
@@ -253,6 +253,11 @@ def streams(base, platform, id_):
 
 
 archive_cache = {}  # path -> (when, bytes)
+# The addon is public (1.0.0, 6 Dec 2026): every change to what it answers gets a new version, so apps
+# notice. Patch for fixes and wording, minor for new rows, platforms or sources, major if ids change
+# (that drops people's library and progress). The static files' own manifest (scripts/stremio.mjs)
+# keeps its own number the same way.
+VERSION = "1.0.1"
 
 
 def manifest():
@@ -262,7 +267,7 @@ def manifest():
     except Exception:
         catalogs = []
     return {
-        "id": "dev.strawwaffle.dgg", "version": "1.0.0", "name": "DGG DVR",
+        "id": "dev.strawwaffle.dgg", "version": VERSION, "name": "DGG DVR",
         "description": "Destiny's streams: what destiny.gg's chat is watching right now, every OmniBased upload with LWOD chapters, and Kick's recordings. Unofficial.",
         "logo": "https://strawwaffle.dev/dgg-dvr/icons/icon-192.png", "resources": ["catalog", "meta", "stream"],
         "types": ["movie"], "idPrefixes": [PREFIX, "dggdvr"],

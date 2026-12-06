@@ -143,7 +143,7 @@ font) with the counter and the current chapter, the activity strip as dot column
 
 One addon, `https://kick-live.strawwaffle.dev/manifest.json` (also under `/live/`), answered by the home server
 (`scripts/live_addon.py`) on `KICK_LIVE_PORT` (8081), behind the stack's `dvr-tunnel`; `stremio.html`
-(`src/pages/stremio.astro`, linked from the credits) explains and installs it.
+(`src/pages/stremio.astro`, linked from the credits) explains and installs it. It's public since 1.0.0 (6 Dec 2026): every change to what it answers raises `VERSION` in `live_addon.py` (patch for fixes and wording, minor for new rows, platforms or sources, major only if item ids change, which would drop people's library and progress); the static files' manifest in `scripts/stremio.mjs` keeps its own number the same way.
 
 - **DGG Live**, answered there: Destiny while he's live, then what chat has up now (the archive's `/embeds`,
   asked at most every 30 s), most watched first. Twitch, Rumble, AngelThump and Linkers are looked up on play the
