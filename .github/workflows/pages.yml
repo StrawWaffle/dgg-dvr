@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "scripts/thumbs.mjs", "scripts/said.mjs", "data/transcripts/**", "tsconfig.json", ".github/workflows/pages.yml"]
+    paths: ["site/**", "src/**", "test/**", "package.json", "package-lock.json", "astro.config.mjs", "scripts/site-data.mjs", "scripts/thumbs.mjs", "scripts/said.mjs", "scripts/stremio.mjs", "data/transcripts/**", "tsconfig.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

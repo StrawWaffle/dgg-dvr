@@ -1,6 +1,7 @@
 """Kick's live playlist for players that can't ask Kick themselves (the Stremio / Nuvio addon).
 
     GET /kick/<channel>.m3u8  ->  302 to Kick's live playlist, with a fresh token
+    GET /kick/<channel>.jpg   ->  302 to the stream's current thumbnail (the addon's live posters)
 
 Kick's live playlist needs a token that lasts about 10 minutes, so a static file can't hold it, and
 Kick's growing recording ends in #EXT-X-ENDLIST, so players stop where they caught up. This asks
@@ -23,8 +24,8 @@ import watch
 from common import ROOT
 
 CACHE_S = float(os.environ.get("KICK_LIVE_CACHE_S", "120"))  # well inside the token's ~10 minutes
-PATH = re.compile(r"^/kick/([a-z0-9_-]{1,30})\.m3u8$")
-cache = {}  # channel -> (when, playback url or None)
+PATH = re.compile(r"^/kick/([a-z0-9_-]{1,30})\.(m3u8|jpg)$")
+cache = {}  # channel -> (when, {"m3u8": playback url, "jpg": thumbnail} or None when offline)
 lock = threading.Lock()
 status = {"asked": 0, "kick": 0, "last": None}
 
@@ -40,7 +41,7 @@ def allowed():
 
 
 def playback(channel):
-    """Kick's live playlist address for the channel, None when it's offline; raises when Kick can't say."""
+    """{"m3u8", "jpg"} for the channel's live stream, None when it's offline; raises when Kick can't say."""
     with lock:
         hit = cache.get(channel)
         if hit and time.time() - hit[0] < CACHE_S:
@@ -48,7 +49,8 @@ def playback(channel):
         status["kick"] += 1
         try:
             data = json.loads(watch.fetch(f"https://kick.com/api/v2/channels/{channel}/livestream")).get("data") or {}
-            url = data.get("playback_url") or None
+            thumb = (data.get("thumbnail") or {}).get("src") or ""
+            url = {"m3u8": data["playback_url"], "jpg": re.sub(r"height=\d+", "height=360", thumb)} if data.get("playback_url") else None
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
@@ -76,9 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         if not m or m[1] not in allowed():
             return self.send(404, "not a channel this answers for\n")
         status["asked"] += 1
-        status["last"] = {"channel": m[1], "at": time.time()}
+        status["last"] = {"channel": m[1], "kind": m[2], "at": time.time()}
         try:
-            url = playback(m[1])
+            url = (playback(m[1]) or {}).get(m[2])
         except Exception as e:
             print(time.strftime("%Y-%m-%d %H:%M:%S"), "kick-live:", m[1], repr(e)[:200], flush=True)
             return self.send(502, "Kick didn't answer\n")

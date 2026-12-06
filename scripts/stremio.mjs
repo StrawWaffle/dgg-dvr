@@ -17,6 +17,8 @@ const PREFIX = "dggdvr";
 // recording, which stops where it caught up.
 const KICK_LIVE = (process.env.KICK_LIVE_URL || "").replace(/\/$/, "");
 const kickLive = (channel) => (KICK_LIVE ? { url: `${KICK_LIVE}/kick/${channel}.m3u8`, name: "Kick", title: "Live on Kick", description: "Live on Kick" } : null);
+// The stream's current picture from Kick, through the same server (a static address; the picture changes).
+const kickThumb = (channel) => (KICK_LIVE ? `${KICK_LIVE}/kick/${channel}.jpg` : undefined);
 const LOGO = `${SITE}/icons/stremio-logo.png`;
 // LWOD chapter kinds ("Watching: …") folded into a few genres; a stream's genres are its three biggest.
 const KINDS = { watching: "Watching", chatting: "Chatting", "just chatting": "Chatting", "clicking links": "Clicking links",
@@ -96,13 +98,13 @@ export function stremioFiles(vods, kickRows, live) {
     if (KICK_LIVE) streams.push(kickLive("destiny"));
     if (live.kick_src) streams.push(kickStream({ src: live.kick_src }, "Kick, from the start (stops where it caught up)"));
     liveItems.push({ meta: { id: `${PREFIX}.live.destiny`, type: "movie", name: `LIVE: ${live.title || "Destiny"}`, logo: LOGO,
-      poster: ytPoster(live.youtube), posterShape: "landscape", background: ytBackground(live.youtube),
+      poster: kickThumb("destiny") || ytPoster(live.youtube), posterShape: "landscape", background: kickThumb("destiny") || ytBackground(live.youtube),
       description: `Live since ${new Date(live.start * 1000).toISOString().slice(11, 16)} UTC.` }, streams });
   }
   for (const e of live?.embeds || []) {
     if (!e.src || !e.channel) continue;
     liveItems.push({ meta: { id: `${PREFIX}.live.${e.channel}`, type: "movie", name: `LIVE: ${e.channel}: ${e.title || ""}`.trim(), logo: LOGO,
-      posterShape: "landscape", description: `On Kick, embedded in destiny.gg chat.` },
+      poster: kickThumb(e.channel), background: kickThumb(e.channel), posterShape: "landscape", description: `On Kick, embedded in destiny.gg chat.` },
       streams: [kickLive(e.channel), kickStream({ src: e.src }, `Kick (${e.channel}), from the start (stops where it caught up)`)].filter(Boolean) });
   }
 
