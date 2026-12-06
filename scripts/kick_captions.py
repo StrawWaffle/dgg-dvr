@@ -175,10 +175,11 @@ def run(budget_min=20.0, channels=None, watch=False):
     """Reads recordings, soonest expiry first, the list looked at again after each one, until the
     budget runs out (or, with watch, for good)."""
     deadline = time.time() + budget_min * 60
-    done, failed = 0, set()
+    done, failed = 0, {}  # id -> (tries, when it may be tried again)
     while time.time() < deadline:
         try:
-            recs = [r for r in todo() if r["id"] not in failed and (not channels or r["channel"] in channels)]
+            recs = [r for r in todo() if failed.get(r["id"], (0, 0))[1] <= time.time()
+                    and (not channels or r["channel"] in channels)]
         except Exception as e:
             print(f"kick captions: list unavailable ({str(e)[:100]})", flush=True)
             if not watch:
@@ -202,7 +203,10 @@ def run(budget_min=20.0, channels=None, watch=False):
             time.sleep(1800)
         except Exception as e:  # one recording's trouble shouldn't stop the rest
             print(f"{time.strftime('%Y-%m-%d %H:%M')} kick captions: {rec['channel']} {rec['id']} failed: {str(e)[:120]}", flush=True)
-            failed.add(rec["id"])
+            # a network hiccup shouldn't cost the recording: try again in 30 min, then 2 h, then not
+            # again in this run (todo() drops it anyway once it can't be read before Kick deletes it)
+            tries = failed.get(rec["id"], (0, 0))[0] + 1
+            failed[rec["id"]] = (tries, time.time() + (1800, 7200)[tries - 1] if tries < 3 else float("inf"))
             time.sleep(60)
     return done
 
