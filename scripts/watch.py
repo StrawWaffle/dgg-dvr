@@ -126,9 +126,14 @@ class Watcher:
 
     def __init__(self, run, full):
         self.run, self.full = run, full
-        self.destiny = load_json(LIVE_NOW, {"live": False}) | {}
-        self.followed = {}  # channel -> {since, seen, live, checked, rec_tried}
-        self.live_embeds = {}  # channel -> {channel, src, start, title}: Kick's growing recording of a top embed
+        saved = load_json(LIVE_NOW, {"live": False})
+        self.destiny = {k: v for k, v in saved.items() if k not in ("embeds", "checked")}
+        # The live embeds the file lists are picked up again, so a restart doesn't leave them listed
+        # for good: each is checked on the next tick and dropped (its recording looked for) once offline.
+        now = time.time()
+        self.live_embeds = {e["channel"]: e for e in saved.get("embeds") or [] if e.get("channel")}
+        self.followed = {ch: {"since": e.get("start") or now, "seen": now, "live": True, "checked": 0}
+                         for ch, e in self.live_embeds.items()}  # channel -> {since, seen, live, checked, rec_tried}
         self.looking = {}   # channel -> {after, until, tried}
         self.feed_until = 0
         self.feed_checked = 0
