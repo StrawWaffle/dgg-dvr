@@ -8,6 +8,7 @@ import { now, playing, state, vod } from "./state";
 import { flash, osd, press } from "./deck";
 import { chapterAt, rates, toast } from "./chapters";
 import { kickPlayer } from "./kick";
+import { themeSwitch } from "../ui/theme";
 
 // ---------- speed: one key, cycling 1x, 1.25x, 1.5x, 1.75x, 2x (what the player offers) ----------
 function cycleSpeed(dir = 1) {
@@ -169,7 +170,7 @@ export function initQol(): void {
 
   chatOpts = stored("dvr:chat", {});
   const menu = $("chat-menu");
-  menu.innerHTML = `<p class="h">CHAT</p><div class="opts"></div><div class="sizes"><span>TEXT</span></div><div class="sizes sides"><span>SIDE</span></div>`;
+  menu.innerHTML = `<p class="h">CHAT</p><div class="opts"></div><div class="sizes"><span>TEXT</span></div><div class="sizes sides"><span>SIDE</span></div><div class="sizes themes"><span>THEME</span></div>`;
   for (const [k, label] of CHAT_OPTS) {
     const l = document.createElement("label");
     l.innerHTML = `<input type="checkbox" data-opt="${k}">`;
@@ -189,6 +190,7 @@ export function initQol(): void {
     b.onclick = () => { chatOpts.side = k; applyChatOpts(); };
     menu.querySelector(".sides")!.append(b);
   }
+  menu.querySelector(".themes")!.append(themeSwitch());
   const opts = $("chat-opts");
   opts.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; opts.setAttribute("aria-expanded", String(!menu.hidden)); };
   document.addEventListener("click", (e) => { if (!menu.hidden && !(e.target as Element).closest("#chat-menu")) { menu.hidden = true; opts.setAttribute("aria-expanded", "false"); } });

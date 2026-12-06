@@ -7,6 +7,7 @@
   --hover-line: #5c626a;
   --text: #edeef0;
   --muted: #7e828b; /* 4.5:1 or more on every background here (WCAG AA) */
+  --muted-raised: #8b8f98; /* the same grey on --raised (menus, popups): 4.8:1 */
   --glass: #060908;
   --vfd: #6ef2c9;
   --vfd-dim: #3f8f78;
@@ -253,7 +254,7 @@ button { font: inherit; color: inherit; }
 #chat-menu .sizes { display: flex; align-items: center; gap: 4px; margin-top: 10px; color: var(--muted); }
 #chat-menu .sizes span { margin-right: 6px; }
 #chat-menu .sizes button {
-  flex: none; width: auto; height: 22px; padding: 0 7px; background: var(--raised); color: var(--muted);
+  flex: none; width: auto; height: 22px; padding: 0 7px; background: var(--raised); color: var(--muted-raised);
   border: 1px solid var(--line-strong); border-radius: 3px; font: 11px var(--mono);
 }
 #chat-menu .sizes button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }

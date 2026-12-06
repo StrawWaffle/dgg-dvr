@@ -8,6 +8,7 @@
 import "../styles/fonts.css";
 import "../styles/style.css";
 import "../styles/guide.css";
+import "../styles/day.css";
 // The keys' pixel icons go into the page as it is built, so the deck has its final size at the first paint.
 import { icon } from "../ui/display";
 ---
@@ -30,6 +31,12 @@ import { icon } from "../ui/display";
     var l = location, p = /\/watch(\.html)?$/.test(l.pathname);
     if (!p && /[?&](v|m)=/.test(l.search)) { history.replaceState(null, "", "watch.html" + l.search); p = true; }
     document.documentElement.dataset.route = p ? "player" : "guide";
+    // The theme, before the first paint (ui/theme.ts keeps it up to date): AUTO follows the device.
+    var t = "auto";
+    try { t = localStorage.getItem("dvr:theme") || "auto"; } catch (e) {}
+    var day = t === "day" || (t !== "night" && matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.theme = day ? "day" : "night";
+    if (day) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#e8e3d6");
   })();
 </script>
 <slot name="head" />

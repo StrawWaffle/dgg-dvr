@@ -24,7 +24,7 @@
 #search-help {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: max(100%, 340px); max-width: calc(100vw - 24px);
   padding: 10px 12px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px;
-  color: var(--muted); font-size: 12px; line-height: 1.5;
+  color: var(--muted-raised); font-size: 12px; line-height: 1.5;
 }
 #search-help[hidden] { display: none; }
 #search-help p { margin: 0; }
@@ -304,6 +304,7 @@
   #tz, #tz-find { order: 7; flex: 1 1 140px; width: auto; min-width: 0; }
   #embeds { order: 8; }
   #gpaste-form { order: 9; flex: 1 1 140px; }
+  .theme-switch { order: 8; }
   #gpaste { width: 100%; max-width: none; }
   .blk { font-size: 10px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 10px; }
@@ -312,7 +313,7 @@
   #gbar, #legend { position: static; }
   /* FILTERS opens the time zone, the embeds menu (24 h view only), the paste box and the kinds. */
   #gfilters { display: inline-flex; }
-  &:not(.filters) #tz, &:not(.filters) #tz-find, &:not(.filters) #embeds, &:not(.filters) #gpaste-form,
+  &:not(.filters) #tz, &:not(.filters) #tz-find, &:not(.filters) #embeds, &:not(.filters) #gpaste-form, &:not(.filters) .theme-switch,
   &:not(.filters) #legend > button { display: none; }
   &:not([data-view="clock"]) #embeds { display: none; }
   #ruler { top: 0; }

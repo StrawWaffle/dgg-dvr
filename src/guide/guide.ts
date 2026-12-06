@@ -5,6 +5,7 @@
 import { fromRow, type TapeRow } from "../lib/tapes";
 import { thumbHashToDataURL } from "thumbhash";
 import { $, pageZoom, store, stored } from "../ui/dom";
+import { themeSwitch } from "../ui/theme";
 import { go } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
 import { browserZone, zoneName, zoneOptions, zoneParts, zoneTime } from "../lib/zones";
@@ -263,6 +264,7 @@ function renderGuide(): number {
         if (!matches(b, b.v)) el.classList.add("dim");
       }
       if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
+      else if (!b.emb || b.rec) el.setAttribute("aria-label", b.emb ? `${b.text}'s Kick recording` : `${b.kind >= 0 ? KINDS[b.kind]![0] + ": " : ""}${chapterBody(b.text)}`); // too narrow for its text
       blockOf.set(el, b);
       track.append(el);
     }
@@ -1110,6 +1112,7 @@ export function initGuide(): void {
       .then(() => pickAt(Number(params.get("at"))));
   })();
   pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
+  $("gpaste-form").after(themeSwitch());
   // Phones: FILTERS opens what's folded away (guide.css), and keeps it open next time.
   const filters = $("gfilters"), view = $("guide-view");
   const setFilters = (open: boolean) => { view.classList.toggle("filters", open); filters.setAttribute("aria-expanded", String(open)); };
