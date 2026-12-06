@@ -7,13 +7,17 @@ reads from more than one address.
 
 HOST is an SSH name or user@host; KICK_SSH names the ssh program (default: Windows' own OpenSSH,
 which has the keys). The remote side is ~/dgg-kick: the three scripts, empty stand-ins for the
-transcripts and no-caption markers this checkout already has (todo() only checks they exist), an
-empty tapes.json of its own, and the pre-commit hook's `bad=` line (blocked words, never in the
-repo) so its transcripts come out blanked as here. A cron line restarts the reader every 30 minutes
-if it isn't running, as scripts/kick_backfill.ps1 does here; it reads at KICK_SUBS_PACE 1.
+transcripts and no-caption markers this checkout already has (todo() only checks they exist) and
+an empty tapes.json of its own. No blocked-word list goes there (it would identify the owner), so
+its transcripts come back unblanked. A cron line restarts the reader every 30 minutes if it isn't
+running, as scripts/kick_backfill.ps1 does here; it reads at KICK_SUBS_PACE 1.
 
-pull copies the remote's non-empty kick-*.txt this checkout lacks, adds its tapes.json entries to
-ours (by key) and copies its .none markers; the "DGG DVR Kick captions check" commits them as usual.
+pull copies the remote's kick-*.txt this checkout lacks (non-empty and untouched for a minute, so
+never half written), blanking the hook's words here as transcripts.save() does; then adds those
+tapes' entries from its tapes.json to ours (by key, re-read just before an atomic replace, since
+this checkout's own reader writes the file too; an entry lost anyway comes back on the next pull,
+as the remote keeps them all) and copies its .none markers. The "DGG DVR Kick captions check"
+commits them as usual.
 scripts/kick_backfill.ps1 runs it every hour for each host it names.
 """
 import io
@@ -23,16 +27,18 @@ import re
 import subprocess
 import sys
 import tarfile
+import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import ROOT
+import transcripts
 
 SSH = os.environ.get("KICK_SSH") or (r"C:\Windows\System32\OpenSSH\ssh.exe" if os.name == "nt" else "ssh")
 OUT = ROOT / "data" / "transcripts"
 NONE = ROOT / "data" / "cache" / "kick-subs"
 SCRIPTS = ["common.py", "transcripts.py", "kick_captions.py"]
 ALIVE = "test -f kick.pid && kill -0 $(cat kick.pid) 2>/dev/null"  # a pid file: pgrep -f would match this shell
-RUN = ("cd ~/dgg-kick && { " + ALIVE + "; } || { KICK_SUBS_PACE=1 GIT_HOOKS_DIR=hooks nohup python3 -I "
+RUN = ("cd ~/dgg-kick && { " + ALIVE + "; } || { KICK_SUBS_PACE=1 nohup python3 -I "
        "scripts/kick_captions.py --from-site --watch --budget 100000000 --part {part} >> kick.log 2>&1 & echo $! > kick.pid; }")
 
 
@@ -59,12 +65,9 @@ def setup(host, part):
             add(tar, f"data/transcripts/{f.name}")
         for f in NONE.glob("*.none"):
             add(tar, f"data/cache/kick-subs/{f.name}", b"done here")
-        hook = (ROOT / ".git" / "hooks" / "pre-commit")
-        m = re.search(r"^bad='[^']+'$", hook.read_text(encoding="utf8"), re.M) if hook.exists() else None
-        add(tar, "hooks/pre-commit", (m[0] + "\n").encode() if m else b"", 0o600)
     run = RUN.replace("{part}", f"{k}/{n}")
     # the remote's tapes.json holds only its own entries; kept if it's there already
-    cmd = ("mkdir -p ~/dgg-kick && cd ~/dgg-kick && tar -x && chmod 700 hooks && "
+    cmd = ("mkdir -p ~/dgg-kick && cd ~/dgg-kick && tar -x && rm -rf hooks &&"
            "(test -s data/transcripts/tapes.json || echo {} > data/transcripts/tapes.json) && "
            "{ test -f kick.pid && kill $(cat kick.pid) 2>/dev/null; sleep 1; true; } && "
            "(crontab -l 2>/dev/null | grep -v dgg-kick; echo '*/30 * * * * " + run + "') | crontab - && "
@@ -73,31 +76,39 @@ def setup(host, part):
 
 
 def pull(host):
-    listing = ("cd ~/dgg-kick && { find data/transcripts -name 'kick-*.txt' -size +0; "
-               "find data/cache/kick-subs -name '*.none' -newer scripts/kick_captions.py; "
+    listing = ("cd ~/dgg-kick && { find data/transcripts -name 'kick-*.txt' -size +0 -mmin +1; "
+               "find data/cache/kick-subs -name '*.none'; "
                "echo data/transcripts/tapes.json; } > .pull && tar -c -T .pull")
     raw = ssh(host, listing)
-    got, nones = 0, 0
+    got, nones, theirs = 0, 0, {}
+    bad = transcripts.blocked()
     with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
         for m in tar.getmembers():
             name = os.path.basename(m.name)
             data = tar.extractfile(m).read()
             if name == "tapes.json":
                 theirs = json.loads(data.decode("utf8") or "{}")
-                ours = json.loads((OUT / "tapes.json").read_text(encoding="utf8"))
-                new = {k: v for k, v in theirs.items() if k not in ours}
-                if new:
-                    ours.update(new)
-                    (OUT / "tapes.json").write_text(json.dumps(ours, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
-                                                    encoding="utf8", newline="\n")
             elif name.endswith(".none"):
                 if not (NONE / name).exists():
                     (NONE / name).write_bytes(data)
                     nones += 1
             elif re.fullmatch(r"kick-[\w-]+\.txt", name) and not (OUT / name).exists():
-                (OUT / name).write_bytes(data)
+                text = data.decode("utf8").splitlines()
+                if bad:
+                    text = [bad.sub("[ __ ]", l) for l in text]
+                tmp = OUT / (name + ".tmp")
+                tmp.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
+                os.replace(tmp, OUT / name)
                 got += 1
-    print(f"{host}: {got} transcripts, {nones} no-caption markers")
+    # entries only for transcripts that are here; ours re-read last and replaced in one step
+    ours = json.loads((OUT / "tapes.json").read_text(encoding="utf8"))
+    new = {k: v for k, v in theirs.items() if k not in ours and (OUT / f"{k}.txt").exists()}
+    if new:
+        ours.update(new)
+        tmp = OUT / "tapes.json.tmp"
+        tmp.write_text(json.dumps(ours, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+        os.replace(tmp, OUT / "tapes.json")
+    print(f"{time.strftime('%Y-%m-%d %H:%M')} {host}: {got} transcripts, {len(new)} tapes, {nones} no-caption markers")
 
 
 def main():
