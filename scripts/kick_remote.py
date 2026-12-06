@@ -1,5 +1,6 @@
 """Kick caption readers on other machines (scripts/kick_captions.py --part k/n), so the backfill
-reads from more than one address.
+reads from more than one address until it has caught up with Kick; after that they stop for good
+and new recordings are the home server's to read.
 
     python -I scripts/kick_remote.py setup HOST k/n   copy the reader there and start it (again)
     python -I scripts/kick_remote.py pull HOST        bring its finished transcripts here
@@ -9,16 +10,18 @@ HOST is an SSH name or user@host; KICK_SSH names the ssh program (default: Windo
 which has the keys). The remote side is ~/dgg-kick: the three scripts, empty stand-ins for the
 transcripts and no-caption markers this checkout already has (todo() only checks they exist) and
 an empty tapes.json of its own. No blocked-word list goes there (it would identify the owner), so
-its transcripts come back unblanked. A cron line restarts the reader every 30 minutes if it isn't
-running, as scripts/kick_backfill.ps1 does here; it reads at KICK_SUBS_PACE 1.
+its transcripts come back unblanked. run.sh reads at KICK_SUBS_PACE 1 until nothing of its part is
+left; a cron line starts it again every 30 minutes if it isn't running (after a network failure or
+a refusal from Kick). Once its part is caught up it writes `caught-up` and removes its cron line.
 
 pull copies the remote's kick-*.txt this checkout lacks (non-empty and untouched for a minute, so
 never half written), blanking the hook's words here as transcripts.save() does; then adds those
 tapes' entries from its tapes.json to ours (by key, re-read just before an atomic replace, since
 this checkout's own reader writes the file too; an entry lost anyway comes back on the next pull,
 as the remote keeps them all) and copies its .none markers. The "DGG DVR Kick captions check"
-commits them as usual.
-scripts/kick_backfill.ps1 runs it every hour for each host it names.
+commits them as usual. When the remote has caught up and nothing is left to bring, pull writes
+data/cache/kick-remote-HOST.done here and scripts/kick_backfill.ps1, which pulls every hour, stops
+asking that host. The remote's ~/dgg-kick can then be deleted.
 """
 import io
 import json
@@ -38,8 +41,23 @@ OUT = ROOT / "data" / "transcripts"
 NONE = ROOT / "data" / "cache" / "kick-subs"
 SCRIPTS = ["common.py", "transcripts.py", "kick_captions.py"]
 ALIVE = "test -f kick.pid && kill -0 $(cat kick.pid) 2>/dev/null"  # a pid file: pgrep -f would match this shell
-RUN = ("cd ~/dgg-kick && { " + ALIVE + "; } || { KICK_SUBS_PACE=1 nohup python3 -I "
-       "scripts/kick_captions.py --from-site --watch --budget 100000000 --part {part} >> kick.log 2>&1 & echo $! > kick.pid; }")
+RUN_SH = """#!/bin/sh
+# Reads this machine's part of the Kick caption backfill (scripts/kick_remote.py in dgg-dvr), started
+# by cron every 30 minutes until the part has caught up, then never again.
+cd ~/dgg-kick || exit 1
+test -f caught-up && exit 0
+test -f kick.pid && kill -0 $(cat kick.pid) 2>/dev/null && exit 0
+echo $$ > kick.pid
+export KICK_SUBS_PACE=1
+python3 -I scripts/kick_captions.py --from-site --budget 100000000 --part {part} >> kick.log 2>&1
+if python3 -I scripts/kick_captions.py --from-site --list --part {part} | grep -q '^left: 0 '; then
+  date '+%Y-%m-%d %H:%M caught up: reader stopped for good' >> kick.log
+  touch caught-up
+  crontab -l | grep -v dgg-kick | crontab -
+fi
+rm -f kick.pid
+"""
+STOP = "test -f kick.pid && { pkill -P $(cat kick.pid); kill $(cat kick.pid); } 2>/dev/null; rm -f kick.pid"
 
 
 def ssh(host, cmd, data=None):
@@ -65,22 +83,21 @@ def setup(host, part):
             add(tar, f"data/transcripts/{f.name}")
         for f in NONE.glob("*.none"):
             add(tar, f"data/cache/kick-subs/{f.name}", b"done here")
-    run = RUN.replace("{part}", f"{k}/{n}")
+        add(tar, "run.sh", RUN_SH.replace("{part}", f"{k}/{n}").encode(), 0o755)
     # the remote's tapes.json holds only its own entries; kept if it's there already
-    cmd = ("mkdir -p ~/dgg-kick && cd ~/dgg-kick && tar -x && rm -rf hooks &&"
+    cmd = ("mkdir -p ~/dgg-kick && cd ~/dgg-kick && { " + STOP + "; sleep 1; true; } && tar -x && rm -rf hooks caught-up && "
            "(test -s data/transcripts/tapes.json || echo {} > data/transcripts/tapes.json) && "
-           "{ test -f kick.pid && kill $(cat kick.pid) 2>/dev/null; sleep 1; true; } && "
-           "(crontab -l 2>/dev/null | grep -v dgg-kick; echo '*/30 * * * * " + run + "') | crontab - && "
-           + run + "; sleep 3; " + ALIVE + " && echo started")
+           "(crontab -l 2>/dev/null | grep -v dgg-kick; echo '*/30 * * * * sh ~/dgg-kick/run.sh') | crontab - && "
+           "{ nohup sh run.sh >/dev/null 2>&1 & } ; sleep 3; " + ALIVE + " && echo started")
     print(ssh(host, cmd, buf.getvalue()).decode().strip() or "not started: see ~/dgg-kick/kick.log")
 
 
 def pull(host):
     listing = ("cd ~/dgg-kick && { find data/transcripts -name 'kick-*.txt' -size +0 -mmin +1; "
-               "find data/cache/kick-subs -name '*.none'; "
+               "find data/cache/kick-subs -name '*.none'; find . -maxdepth 1 -name caught-up -mmin +1; "
                "echo data/transcripts/tapes.json; } > .pull && tar -c -T .pull")
     raw = ssh(host, listing)
-    got, nones, theirs = 0, 0, {}
+    got, nones, theirs, finished = 0, 0, {}, False
     bad = transcripts.blocked()
     with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
         for m in tar.getmembers():
@@ -88,6 +105,8 @@ def pull(host):
             data = tar.extractfile(m).read()
             if name == "tapes.json":
                 theirs = json.loads(data.decode("utf8") or "{}")
+            elif name == "caught-up":
+                finished = True
             elif name.endswith(".none"):
                 if not (NONE / name).exists():
                     (NONE / name).write_bytes(data)
@@ -109,6 +128,9 @@ def pull(host):
         tmp.write_text(json.dumps(ours, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
         os.replace(tmp, OUT / "tapes.json")
     print(f"{time.strftime('%Y-%m-%d %H:%M')} {host}: {got} transcripts, {len(new)} tapes, {nones} no-caption markers")
+    if finished and not got and not new:  # everything it read is here: stop asking it
+        (NONE.parent / f"kick-remote-{host}.done").write_text(time.strftime("%Y-%m-%d %H:%M"), encoding="utf8")
+        print(f"{host}: caught up and all pulled; its ~/dgg-kick can be deleted")
 
 
 def main():
@@ -120,7 +142,7 @@ def main():
     elif what == "pull":
         pull(host)
     else:
-        print(ssh(host, "cd ~/dgg-kick && tail -n 8 kick.log; " + ALIVE + " && echo running || echo NOT running").decode())
+        print(ssh(host, "cd ~/dgg-kick && tail -n 8 kick.log; test -f caught-up && echo caught up || { " + ALIVE + " && echo running || echo NOT running; }").decode())
 
 
 if __name__ == "__main__":
