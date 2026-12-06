@@ -12,6 +12,11 @@ import { kickFile, kickKey } from "./thumbs.mjs";
 const SITE = "https://strawwaffle.dev/dgg-dvr";
 const PAGE = 100;
 const PREFIX = "dggdvr";
+// The home server's redirect to Kick's live playlist (scripts/kick_live.py), when the build is told
+// where it is (KICK_LIVE_URL, an Actions variable). Without it, live Kick plays Kick's growing
+// recording, which stops where it caught up.
+const KICK_LIVE = (process.env.KICK_LIVE_URL || "").replace(/\/$/, "");
+const kickLive = (channel) => (KICK_LIVE ? { url: `${KICK_LIVE}/kick/${channel}.m3u8`, name: "Kick", title: "Live on Kick", description: "Live on Kick" } : null);
 const LOGO = `${SITE}/icons/stremio-logo.png`;
 // LWOD chapter kinds ("Watching: …") folded into a few genres; a stream's genres are its three biggest.
 const KINDS = { watching: "Watching", chatting: "Chatting", "just chatting": "Chatting", "clicking links": "Clicking links",
@@ -88,6 +93,7 @@ export function stremioFiles(vods, kickRows, live) {
   const liveItems = [];
   if (live?.live && live.youtube) {
     const streams = [{ ytId: live.youtube, name: "YouTube", title: "Live on YouTube", description: "Live on YouTube" }];
+    if (KICK_LIVE) streams.push(kickLive("destiny"));
     if (live.kick_src) streams.push(kickStream({ src: live.kick_src }, "Kick, from the start (stops where it caught up)"));
     liveItems.push({ meta: { id: `${PREFIX}.live.destiny`, type: "movie", name: `LIVE: ${live.title || "Destiny"}`, logo: LOGO,
       poster: ytPoster(live.youtube), posterShape: "landscape", background: ytBackground(live.youtube),
@@ -97,7 +103,7 @@ export function stremioFiles(vods, kickRows, live) {
     if (!e.src || !e.channel) continue;
     liveItems.push({ meta: { id: `${PREFIX}.live.${e.channel}`, type: "movie", name: `LIVE: ${e.channel}: ${e.title || ""}`.trim(), logo: LOGO,
       posterShape: "landscape", description: `On Kick, embedded in destiny.gg chat.` },
-      streams: [kickStream({ src: e.src }, `Kick (${e.channel}), from the start (stops where it caught up)`)] });
+      streams: [kickLive(e.channel), kickStream({ src: e.src }, `Kick (${e.channel}), from the start (stops where it caught up)`)].filter(Boolean) });
   }
 
   put("manifest.json", {

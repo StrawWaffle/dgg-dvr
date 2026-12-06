@@ -17,6 +17,10 @@
   it; what it writes is published by update.py --transcripts (under the lock) at most every
   WHISPER_PUBLISH_MIN minutes (30).
 
+- With KICK_LIVE_PORT set: scripts/kick_live.py answers GET /kick/<channel>.m3u8 on that port
+  (a redirect to Kick's live playlist with a fresh token, for the Stremio addon), apart from
+  everything above so a public tunnel can point at it alone.
+
 If EVENT_TOKEN is set, POSTs must carry it as "Authorization: Bearer <token>".
 Listens on PORT (8080). Only one update runs at a time.
 """
@@ -30,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
+import kick_live
 import watch
 import whisper_kick
 
@@ -37,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EVERY = float(os.environ.get("RUN_EVERY_HOURS", "6")) * 3600
 TICK = float(os.environ.get("WATCH_TICK_S", "60"))
 TOKEN = os.environ.get("EVENT_TOKEN", "")
+KICK_LIVE_PORT = int(os.environ.get("KICK_LIVE_PORT") or 0)
 
 state = {"started": time.time(), "last_run": None, "last_result": None, "running": False,
          "last_event": None, "next_run": None, "last_quick": None}
@@ -112,7 +118,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/health":
             return self.reply(200, {**state, "vods": vod_count(), "watch": watcher.status,
-                                    "whisper": {**whisper_kick.status, "url": whisper_kick.URL or None}})
+                                    "whisper": {**whisper_kick.status, "url": whisper_kick.URL or None},
+                                    "kick_live": kick_live.status if KICK_LIVE_PORT else None})
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -155,6 +162,9 @@ def main():
         whisper_kick.transcripts.WRITE_LOCK = lock  # its writes wait for an update to finish
         threading.Thread(target=whisper_kick.worker, args=(pending.set,), daemon=True).start()
         threading.Thread(target=publisher, daemon=True).start()
+    if KICK_LIVE_PORT:
+        threading.Thread(target=kick_live.serve, args=(KICK_LIVE_PORT,), daemon=True).start()
+        log(f"kick live playlists on :{KICK_LIVE_PORT}")
     threading.Thread(target=scheduler, daemon=True).start()
     threading.Thread(target=watching, daemon=True).start()
     port = int(os.environ.get("PORT", "8080"))

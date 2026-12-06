@@ -14,6 +14,9 @@ services:
       # empty: off. It must be reachable from this container: see the README ("Whisper").
       WHISPER_URL: ${WHISPER_URL:-}
       WHISPER_REDO: ${WHISPER_REDO:-}
+      # Kick's live playlists for the Stremio addon (scripts/kick_live.py), on a port of their own
+      # that only the tunnel below reaches.
+      KICK_LIVE_PORT: ${KICK_LIVE_PORT:-8081}
     volumes:
       - repo:/repo
     networks:
@@ -22,6 +25,18 @@ services:
     # http://dvr:8080/event (set LIVE_WEBHOOK_URLS to that). Uncomment to reach /health from the LAN.
     # ports:
     #   - "8792:8080"
+  # Puts only http://dvr:8081 (the Kick live redirect) on the internet, as the public hostname set
+  # on this tunnel in Cloudflare (Zero Trust > Networks > Tunnels). Outbound only: no port opened.
+  dvr-tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?the dgg-dvr tunnel's token from Cloudflare}
+    networks:
+      - dgg-archive
+    depends_on:
+      - dvr
 volumes:
   repo:
 networks:
