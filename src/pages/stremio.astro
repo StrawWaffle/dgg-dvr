@@ -1,0 +1,103 @@
+---
+// stremio.html: the Stremio / Nuvio addon (scripts/stremio.mjs writes it at build time) and how to add it.
+// A plain page of its own like kick.html; the site's colours and fonts.
+import "../styles/fonts.css";
+import "../styles/style.css";
+const manifest = "https://strawwaffle.dev/dgg-dvr/stremio/manifest.json";
+const app = manifest.replace(/^https:/, "stremio:");
+const web = `https://web.stremio.com/#/addons?addon=${encodeURIComponent(manifest)}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stremio and Nuvio · DGG DVR</title>
+<meta name="description" content="Destiny's streams in Stremio and Nuvio: live, every OmniBased upload with chapters, and Kick's recordings.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="doc">
+<header class="bar">
+  <a class="brand" href="./">DGG DVR</a>
+  <span class="where">STREMIO · NUVIO</span>
+</header>
+<main>
+  <h1>Destiny's streams in Stremio and Nuvio</h1>
+  <p class="lead">An addon that puts DGG DVR's list of streams into <a href="https://www.stremio.com/" rel="noopener">Stremio</a> and
+    <a href="https://github.com/tapframe/NuvioStreaming" rel="noopener">Nuvio</a>: on a TV, a phone or a computer, without a browser.</p>
+  <p>
+    <a class="go" href={app}>ADD TO STREMIO</a>
+    <a class="go alt" href={web} rel="noopener">STREMIO WEB</a>
+  </p>
+  <p class="addr"><code id="addr">{manifest}</code> <button type="button" id="copy" class="copy">COPY</button></p>
+  <p class="fine">Any app that takes Stremio addons can use that address.</p>
+
+  <h2>Adding it</h2>
+  <ul>
+    <li><b>Stremio</b> (Windows, Mac, Linux, Android, Android TV): press ADD TO STREMIO with Stremio installed, or paste the address into the search box on Stremio's Addons page.</li>
+    <li><b>Stremio Web</b>: STREMIO WEB opens it with the addon ready to install.</li>
+    <li><b>Nuvio</b> (Android, iPhone): paste the address into the addon list in Nuvio's settings.</li>
+  </ul>
+
+  <h2>What's in it</h2>
+  <ul>
+    <li><b>DGG Live</b>: Destiny while he's live, on YouTube, and the Kick channels chat has up. Empty when nobody is.</li>
+    <li><b>DGG Streams</b>: every stream OmniBased uploaded, newest first, filterable by year. Each lists its LWOD chapters, and its genres are what most of it was (Watching, Chatting…).</li>
+    <li><b>DGG on Kick</b>: Destiny's own Kick recordings, for the 30 days Kick keeps them.</li>
+  </ul>
+  <p>Every stream has up to three sources: the YouTube upload, Kick's copy while Kick still has it, and <b>With destiny.gg chat</b>, which opens it here in DGG DVR with chat replayed beside it.</p>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>No chat in the apps: they only show the video. For chat, take the "With destiny.gg chat" source.</li>
+    <li>Live on Kick plays from the start of the stream and stops where it caught up, because Kick marks its recording as finished while it is still growing. Live on YouTube follows the stream.</li>
+    <li>The list changes when the site does: a new upload or a stream going live shows up within about 10 minutes.</li>
+    <li>No search inside the apps yet: the addon is plain files on this site, with no server behind it.</li>
+  </ul>
+</main>
+<footer class="credits">
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg, Destiny, Stremio or Nuvio.</p>
+</footer>
+<script>
+  const copy = document.getElementById("copy") as HTMLButtonElement;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById("addr")!.textContent || "");
+      copy.textContent = "COPIED";
+    } catch { copy.textContent = "SELECT IT"; }
+    setTimeout(() => { copy.textContent = "COPY"; }, 1500);
+  });
+</script>
+</body>
+</html>
+
+<style>
+  body.doc { min-height: 100%; }
+  .bar .where { color: var(--vfd-dim); font-size: 12px; letter-spacing: .06em; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; line-height: 1.6; }
+  h1 { margin: 20px 0 10px; color: var(--vfd); font: 34px/1.1 var(--display); letter-spacing: .02em; }
+  h2 { margin: 28px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--vfd); font: 22px/1.2 var(--display); letter-spacing: .04em; }
+  p, li { color: #c9ccd1; }
+  .lead { color: var(--text); }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--vfd); }
+  code { padding: 1px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  .go {
+    display: inline-block; margin: 4px 10px 4px 0; padding: 0 16px; line-height: 38px;
+    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em;
+  }
+  .go:hover { background: #8ff5d6; }
+  .go.alt { background: transparent; color: var(--vfd); border: 1px solid var(--vfd-dim); line-height: 36px; }
+  .go.alt:hover { border-color: var(--vfd); }
+  .addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+  .addr code { padding: 6px 8px; user-select: all; }
+  .copy {
+    padding: 0 12px; line-height: 30px; background: transparent; color: var(--vfd); border: 1px solid var(--vfd-dim);
+    border-radius: 4px; font: inherit; letter-spacing: .06em; cursor: pointer;
+  }
+  .copy:hover { border-color: var(--vfd); }
+  .fine { color: var(--muted); font-size: 12px; }
+  .credits { max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
+</style>

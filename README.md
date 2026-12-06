@@ -147,7 +147,7 @@ by `astro dev`), so Pages hosts it: three catalogs, DGG Live (from `live-now.jso
 YouTube plus Kick's recording so far, and the Kick channels chat has up), DGG Streams (every
 upload, newest first, 100 a page, a year filter) and DGG on Kick (Destiny's Kick recordings).
 YouTube plays by `ytId` (Stremio's own YouTube playback), Kick by its open HLS playlist; each
-stream also links to the DVR page for chat. No search: that needs a server. Live follows the
+stream also links to the DVR page for chat. Titles lose the upload's date prefix (the date is `releaseInfo`), genres are a stream's three biggest LWOD chapter kinds, and every item carries the dot-matrix logo `site/icons/stremio-logo.png` (without one Stremio draws the title huge and cut off). `stremio.html` (`src/pages/stremio.astro`, linked from the credits) explains it and installs it. No search: that needs a server. Kick live can't follow the live edge: Kick's growing recording says `#EXT-X-ENDLIST`, and the live playlist needs a token that lasts 10 minutes, so that would take a server. Live follows the
 home server's `live-now.json` pushes, so it lags by the Pages build plus Pages' 10-minute cache.
 
 ## Keeping it up to date (`docker/`)

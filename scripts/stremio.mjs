@@ -12,6 +12,12 @@ import { kickFile, kickKey } from "./thumbs.mjs";
 const SITE = "https://strawwaffle.dev/dgg-dvr";
 const PAGE = 100;
 const PREFIX = "dggdvr";
+const LOGO = `${SITE}/icons/stremio-logo.png`;
+// LWOD chapter kinds ("Watching: …") folded into a few genres; a stream's genres are its three biggest.
+const KINDS = { watching: "Watching", chatting: "Chatting", "just chatting": "Chatting", "clicking links": "Clicking links",
+  "talking w/": "Talking with", "convo w/": "Talking with", gaming: "Gaming", '"gaming"': "Gaming", reading: "Reading",
+  research: "Research", event: "Events", events: "Events", "call-ins": "Call-ins", "viewer call-ins": "Call-ins",
+  "tech support": "Tech support", debate: "Debate", irl: "IRL" };
 const ytPoster = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
 const ytBackground = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 
@@ -33,12 +39,23 @@ function kickCopyOf(v, kick) {
   return kick.find((r) => Math.abs(r.start - v.start) < 900) ?? null;
 }
 
+function genresOf(v) {
+  const time = new Map(), ch = v.chapters || [];
+  ch.forEach(([t, name], i) => {
+    const kind = KINDS[name.split(":")[0].trim().toLowerCase()];
+    if (kind) time.set(kind, (time.get(kind) || 0) + ((ch[i + 1]?.[0] ?? v.duration ?? t) - t));
+  });
+  return [...time].filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+}
+// "2026-12-05 destiny bing chilling!" -> "bing chilling!" (the date has its own field).
+const titleOf = (v) => v.title.replace(/^\d{4}-\d\d-\d\d\s+(destiny\s+)?/i, "") || v.title;
+
 function streamMeta(v) {
   const chapters = (v.chapters || []).map(([t, name]) => `${clock(t)} ${name}`).join("\n");
   return {
-    id: `${PREFIX}.yt.${v.id}`, type: "movie", name: v.title,
+    id: `${PREFIX}.yt.${v.id}`, type: "movie", name: titleOf(v), logo: LOGO,
     poster: ytPoster(v.id), posterShape: "landscape", background: ytBackground(v.id),
-    releaseInfo: v.date.slice(0, 4), released: `${v.date}T00:00:00.000Z`,
+    releaseInfo: v.date, genres: genresOf(v), released: `${v.date}T00:00:00.000Z`,
     runtime: v.duration ? runtime(v.duration) : undefined,
     description: chapters ? `Chapters (LWOD):\n${chapters}` : "Destiny's stream, uploaded by OmniBased.",
   };
@@ -46,9 +63,9 @@ function streamMeta(v) {
 
 function kickMeta(r) {
   return {
-    id: `${PREFIX}.kick.${r.start}`, type: "movie", name: `${isoDay(r.start)} ${r.title}`,
+    id: `${PREFIX}.kick.${r.start}`, type: "movie", name: r.title, logo: LOGO,
     poster: kickPoster(r.thumb), posterShape: "landscape", background: kickPoster(r.thumb),
-    releaseInfo: isoDay(r.start).slice(0, 4), released: new Date(r.start * 1000).toISOString(),
+    releaseInfo: isoDay(r.start), released: new Date(r.start * 1000).toISOString(),
     runtime: r.end ? runtime(r.end - r.start) : undefined,
     description: `Kick's recording of Destiny's stream. Kick deletes it on ${isoDay(r.exp)}.`,
   };
@@ -71,20 +88,20 @@ export function stremioFiles(vods, kickRows, live) {
   const liveItems = [];
   if (live?.live && live.youtube) {
     const streams = [{ ytId: live.youtube, name: "YouTube", title: "Live on YouTube", description: "Live on YouTube" }];
-    if (live.kick_src) streams.push(kickStream({ src: live.kick_src }, "Kick, from the start"));
-    liveItems.push({ meta: { id: `${PREFIX}.live.destiny`, type: "movie", name: `LIVE: ${live.title || "Destiny"}`,
+    if (live.kick_src) streams.push(kickStream({ src: live.kick_src }, "Kick, from the start (stops where it caught up)"));
+    liveItems.push({ meta: { id: `${PREFIX}.live.destiny`, type: "movie", name: `LIVE: ${live.title || "Destiny"}`, logo: LOGO,
       poster: ytPoster(live.youtube), posterShape: "landscape", background: ytBackground(live.youtube),
       description: `Live since ${new Date(live.start * 1000).toISOString().slice(11, 16)} UTC.` }, streams });
   }
   for (const e of live?.embeds || []) {
     if (!e.src || !e.channel) continue;
-    liveItems.push({ meta: { id: `${PREFIX}.live.${e.channel}`, type: "movie", name: `LIVE: ${e.channel}: ${e.title || ""}`.trim(),
+    liveItems.push({ meta: { id: `${PREFIX}.live.${e.channel}`, type: "movie", name: `LIVE: ${e.channel}: ${e.title || ""}`.trim(), logo: LOGO,
       posterShape: "landscape", description: `On Kick, embedded in destiny.gg chat.` },
-      streams: [kickStream({ src: e.src }, `Kick (${e.channel}), from the start`)] });
+      streams: [kickStream({ src: e.src }, `Kick (${e.channel}), from the start (stops where it caught up)`)] });
   }
 
   put("manifest.json", {
-    id: "dev.strawwaffle.dgg-dvr", version: "0.1.0", name: "DGG DVR",
+    id: "dev.strawwaffle.dgg-dvr", version: "0.2.0", name: "DGG DVR",
     description: "Destiny's streams: live, OmniBased's YouTube uploads with LWOD chapters, and Kick's recordings while Kick keeps them. Unofficial.",
     logo: `${SITE}/icons/icon-192.png`, resources: ["catalog", "meta", "stream"], types: ["movie"], idPrefixes: [PREFIX],
     catalogs: [
@@ -101,7 +118,10 @@ export function stremioFiles(vods, kickRows, live) {
     put(`stream/movie/${i.meta.id}.json`, { streams: i.streams });
   }
 
-  const card = (m) => ({ id: m.id, type: m.type, name: m.name, poster: m.poster, posterShape: m.posterShape, releaseInfo: m.releaseInfo });
+  const card = (m) => ({ id: m.id, type: m.type, name: m.name, poster: m.poster, posterShape: m.posterShape, releaseInfo: m.releaseInfo,
+    logo: m.logo, genres: m.genres, runtime: m.runtime, background: m.background, description: short(m.description) });
+  // Catalog pages carry only the first chapters (all of them would make a page ~180 KB); the meta has the rest.
+  const short = (d) => { const lines = d.split("\n"); return lines.length > 7 ? lines.slice(0, 7).join("\n") + "\n…" : d; };
   const pages = (name, list) => {
     for (let skip = 0; skip === 0 || skip < list.length; skip += PAGE) {
       const metas = list.slice(skip, skip + PAGE).map(card);
@@ -110,7 +130,7 @@ export function stremioFiles(vods, kickRows, live) {
   };
   const metas = newest.map(streamMeta);
   pages("", metas);
-  for (const y of years) pages(`genre=${y}`, metas.filter((m) => m.releaseInfo === y));
+  for (const y of years) pages(`genre=${y}`, metas.filter((m) => m.releaseInfo.startsWith(y)));
 
   for (const v of newest) {
     const m = streamMeta(v);
