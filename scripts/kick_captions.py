@@ -26,6 +26,8 @@ its own address) never read the same one; scripts/kick_remote.py brings the othe
 cover (80% or more of the recording): it marks them `.none` like a recording without captions, which
 the remote readers get too. Kick's captions are about as good as YouTube's (compared on g63yVeVYQ3tV
 against RS-NXFj9BuM, 6 December 2026), so this only saves reading the same stream twice.
+`--ended-before EPOCH` (the backfill: 1796601600, 7 Dec 2026 00:00 UTC) leaves recordings that ended
+later to the home server's Whisper service, so the two never write the same transcript.
 """
 import hashlib
 import html
@@ -53,6 +55,7 @@ SITE_LIST = "https://strawwaffle.dev/dgg-dvr/data/kick-vods.json"
 FROM_SITE = [False]
 PART = [0, 1]  # --part k/n: this reader's k of n
 SKIP_YT = [False]  # --skip-youtube
+BEFORE = [float("inf")]  # --ended-before EPOCH: later recordings are the home server's Whisper service's
 
 
 def listed():
@@ -145,7 +148,7 @@ def todo():
     for r in listed():
         channel, start, end, exp, src, title = r[0], r[1], r[2], r[3], r[4], r[5]
         rid = rec_id(src)
-        if not rid or not end or end > now - 600:  # still live, or only just ended
+        if not rid or not end or end > now - 600 or end >= BEFORE[0]:  # still live, just ended, or not ours
             continue
         if yt and channel == "destiny" and not (CACHE / f"{rid}.none").exists() and covered(yt, start, end) >= 0.8:
             CACHE.mkdir(parents=True, exist_ok=True)  # before the split, so the other readers get the mark too
@@ -243,6 +246,8 @@ def main():
     channels = set(a.lower() for a in args[args.index("--channel") + 1:] if not a.startswith("--")) if "--channel" in args else None
     FROM_SITE[0] = "--from-site" in args
     SKIP_YT[0] = "--skip-youtube" in args
+    if "--ended-before" in args:
+        BEFORE[0] = float(args[args.index("--ended-before") + 1])
     if "--part" in args:
         PART[:] = [int(x) for x in args[args.index("--part") + 1].split("/")]
     if "--list" in args:
