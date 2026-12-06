@@ -185,6 +185,14 @@ button { font: inherit; color: inherit; }
   width: 380px; flex: none; border-left: 1px solid var(--line); background: var(--surface);
   display: flex; flex-direction: column; min-height: 0; position: relative;
 }
+/* Following a conversation (chatters.ts): the two names, and × to show everyone again. */
+#convo { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+#convo[hidden], #chat:has(#lines[hidden]) #convo { display: none; } /* chat only, not over chapters or search */
+#convo .who { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#convo button { margin-left: auto; background: none; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted); font: 14px/1 var(--mono); padding: 2px 7px; cursor: pointer; }
+#convo button:hover { color: var(--text); }
+#lines a.mention { color: inherit; cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 2px; }
+#lines a.mention:hover { text-decoration-color: currentColor; }
 #lines {
   list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; overflow-x: hidden; flex: 1;
   overflow-wrap: anywhere; font: 14px/1.45 Roboto, system-ui, sans-serif;

@@ -1,11 +1,22 @@
 // Chatters: click a name in chat to highlight or hide them (the lists live in this browser and
-// show in the ⚙ menu), and the chat column's width, dragged at its inner edge.
+// show in the ⚙ menu); click a name mentioned in a message to follow the conversation between the
+// two (everyone else fades, until × or Esc); and the chat column's width, dragged at its inner edge.
 import { $, pageZoom, store, stored, unstore } from "../ui/dom";
 import { osd } from "./deck";
 import { showSide } from "./chapters";
 
 let people: { hl: string[]; hide: string[] } = { hl: [], hide: [] };
 let css: HTMLStyleElement;
+let convo: [string, string] | null = null, convoCss: HTMLStyleElement; // lower case, as data-username
+
+function setConvo(pair: [string, string] | null, shown: [string, string] = ["", ""]) {
+  convo = pair && pair[0] !== pair[1] ? pair : null;
+  const sel = (n: string) => `[data-username="${CSS.escape(n)}"]`;
+  convoCss.textContent = convo ? `#lines li:not(${sel(convo[0])}):not(${sel(convo[1])}) { opacity: .28; }` : "";
+  const bar = $("convo");
+  bar.hidden = !convo;
+  if (convo) bar.querySelector(".who")!.textContent = `${shown[0]} ↔ ${shown[1]}`;
+}
 
 function applyPeople() {
   const sel = (n: string) => `#lines li[data-username="${CSS.escape(n)}"]`;
@@ -49,7 +60,19 @@ export function initChatters(): void {
   css = document.createElement("style");
   document.head.append(css);
   const userMenu = $("user-menu");
+  convoCss = document.createElement("style");
+  document.head.append(convoCss);
+  $("convo").querySelector("button")!.onclick = () => setConvo(null);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && convo) setConvo(null); });
   $("lines").addEventListener("click", (e) => {
+    const m = (e.target as Element).closest<HTMLElement>("a.mention");
+    if (m) {
+      e.stopPropagation();
+      const li = m.closest("li")!, author = li.dataset.username!, other = m.dataset.nick!;
+      const same = !!convo && convo.includes(author) && convo.includes(other);
+      setConvo(same ? null : [author, other], [li.querySelector("a.user")?.textContent ?? author, m.textContent!.replace(/^@|[^A-Za-z0-9_]+$/g, "")]);
+      return;
+    }
     const a = (e.target as Element).closest("a.user");
     if (!a) return;
     e.stopPropagation();

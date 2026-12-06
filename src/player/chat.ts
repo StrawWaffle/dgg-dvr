@@ -81,6 +81,9 @@ interface LogLine { username: string; message: string; features?: string }
 // is in it, every REFRESH ms, so chat keeps coming. partial: piece -> when it last loaded.
 const REFRESH = 15000;
 const partial = new Map<number, number>();
+// Everyone who wrote in the chat loaded for this tape (lower case): a word that's one of them is a
+// mention, a link to the conversation between the two (chatters.ts).
+const nicks = new Set<string>();
 let refreshing = -1;
 function fetchPiece(i: number): Promise<ChatMessage[]> {
   const from = vod().start! + i * PIECE, to = from + PIECE;
@@ -108,7 +111,7 @@ function piece(i: number): Promise<ChatMessage[]> {
   const map = state.pieces;
   const p = fetchPiece(i)
     .then((list) => {
-      if (state.pieces === map) { map.set(i, list); addToHeat(list); } // not if the tape changed since
+      if (state.pieces === map) { map.set(i, list); addToHeat(list); for (const m of list) nicks.add(m.nick.toLowerCase()); } // not if the tape changed since
       return list;
     })
     .catch((e) => { if (map.get(i) === p) map.delete(i); throw e; });
@@ -174,8 +177,14 @@ function renderText(text: string, ts: number) {
   if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
   for (const [i, word] of text.split(/(\s+)/).entries()) {
     if (i % 2) { el.append(word); continue; }
-    const em = emoteAt(word, ts);
+    const em = emoteAt(word, ts), nm = em ? null : /^@?([A-Za-z0-9_]{3,})[^A-Za-z0-9_]*$/.exec(word);
     if (em) el.append(emoteEl(em));
+    else if (nm && nicks.has(nm[1]!.toLowerCase())) {
+      const a = document.createElement("a");
+      a.className = "mention"; a.dataset.nick = nm[1]!.toLowerCase(); a.textContent = word;
+      a.title = `Show the conversation with ${nm[1]}`;
+      el.append(a);
+    }
     else if (/^https?:\/\/\S+$/i.test(word)) {
       const a = document.createElement("a");
       a.className = "externallink"; a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
@@ -301,7 +310,7 @@ export function chatTick(t: number): void {
 /** Chat for the current tape: from where the video is now, then the rest in the background. */
 export function beginChat(t: number): void {
   state.pieces = new Map(); state.last = null; state.loadGen++;
-  partial.clear(); refreshing = -1;
+  partial.clear(); refreshing = -1; nicks.clear();
   resetHeat();
   stylesAt(wall(t || 0)); // the emotes and flairs of the moment, before the player is ready
   const v = vod();

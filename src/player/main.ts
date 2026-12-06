@@ -5,7 +5,7 @@ import type { KickRecord, Vod, VodRecord } from "../lib/types";
 import { isKickPlaylist, kickId, kickPathStart } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
-import { linkTime, parseTime } from "../lib/time";
+import { cleanTitle, linkTime, parseTime } from "../lib/time";
 import { $, store, stored, typing, unstore } from "../ui/dom";
 import { route } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
@@ -212,6 +212,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   tape.viaKick = viaKick ? rec : null;
   sourceKey(rec, viaKick);
   state.vod = tape; state.focus = msg; state.pieces = new Map(); state.last = null; state.openAt = t || 0;
+  tapeTitle();
   setDelay(delays[id] || 0, false);
   $<HTMLSelectElement>("vod").value = id;
   $("ch-prev").hidden = $("ch-next").hidden = !tape.chapters.length;
@@ -359,6 +360,14 @@ async function withChapters(v: VodRecord): Promise<void> {
 }
 
 /** The player's view at an address (watch.html?v=…, ?kick=…): the first one, and each one after. */
+/** The browser tab (and history, bookmarks): the stream and its date. */
+function tapeTitle() {
+  const v = state.vod;
+  if (!v) return;
+  const name = cleanTitle(v.title || "") || (v.kick ? "Kick recording" : "Video");
+  document.title = `${name}${v.date ? ` (${v.date})` : ""} · DGG DVR`;
+}
+
 export async function playerRoute(u: URL): Promise<void> {
   const q = u.searchParams;
   const msg = q.get("m");
@@ -376,6 +385,7 @@ export async function playerRoute(u: URL): Promise<void> {
   if (state.vod && !msg && (asked === state.vod.id || !asked)) {
     if (t !== null && state.ready && Math.abs(t - now()) > 10) state.player!.seekTo(t, true);
     setAddress(shareUrl(now(), null));
+    tapeTitle();
     if (said) openSaid(said);
     return;
   }

@@ -696,6 +696,12 @@ const loadSearch = () => (searchMod ??= import("./search-view").then((m) => {
   return m;
 }));
 
+/** The browser tab: the search while searching, otherwise the site's name. */
+function pageTitle() {
+  const q = searching ? $<HTMLInputElement>("search").value.trim() : "";
+  document.title = q ? `${q} · Search · DGG DVR` : "DGG DVR";
+}
+
 function showSearchPage() {
   if (searching) return;
   searching = true;
@@ -708,6 +714,7 @@ function showSearchPage() {
 function openSearch(u: URLSearchParams) {
   if (!searching) browseY = 0;
   showSearchPage();
+  pageTitle();
   void loadSearch().then((m) => { const p = m.paramsOf(u); if (p) m.showSearch(p, false, true); });
 }
 
@@ -722,6 +729,7 @@ function searchFor(q: string) {
     pushed = true;
     showSearchPage();
   } else history.replaceState(history.state, "", u);
+  pageTitle();
   void loadSearch().then((m) => { const p = m.paramsOf(new URL(location.href).searchParams); if (p) m.showSearch(p, typed); });
 }
 
@@ -732,6 +740,7 @@ function leaveSearch() {
   $("guide-view").classList.remove("searching");
   $<HTMLInputElement>("search").value = "";
   $("search-help").hidden = true;
+  pageTitle();
   const u = new URL(location.href);
   for (const k of ["q", "tab", "kind", "when"]) u.searchParams.delete(k);
   history.replaceState(history.state, "", u);
@@ -1172,6 +1181,7 @@ export async function showGuide(y: number): Promise<void> {
     return;
   }
   if (searching) { leaveSearch(); return; }
+  pageTitle();
   let changed = false;
   if (isView(view) && view !== state.view) { state.view = view; state.sel = -1; changed = true; }
   if (channel !== state.channel) { state.channel = channel; changed = true; }

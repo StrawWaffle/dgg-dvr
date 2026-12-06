@@ -19,6 +19,10 @@ import { icon } from "../ui/display";
 <meta name="robots" content="noindex">
 <title>DGG DVR</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- Installable (Install / Add to Home screen): its own window, without the browser's bars. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0e0f10">
 <script is:inline>
   // Which view, before the first paint. Old links (/dgg-dvr/?v=…) open the player, as they did
   // before the guide existed. (app.ts routeOf decides the same way after this.)
@@ -197,7 +201,7 @@ import { icon } from "../ui/display";
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
     </footer>
   </section>
-  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID ON STREAM</button><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="tab-chat">CHAT</button><button type="button" role="tab" id="tab-chapters">CHAPTERS</button><button type="button" role="tab" id="tab-search">SEARCH</button></div><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><div id="convo" hidden>CONVERSATION <span class="who"></span><button type="button" title="Show everyone again (Esc)" aria-label="Show everyone again">×</button></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID ON STREAM</button><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
   <!-- A stream's picture over the player at once, from the address alone (?v=: the YouTube id), until
        the player is ready (main.ts takes it away). After the deck: on phones it stands above the video,
        and a picture painted before the deck was read would jump down when it came. -->
