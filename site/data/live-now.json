@@ -7,6 +7,13 @@
  "title": "bing chilling! streamin' and memein'",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/6/21/10/O7Z3g88f4qmK/media/hls/master.m3u8",
  "kick_id": "01a24d31-5f38-7053-a932-fe6e07512325",
- "embeds": [],
- "checked": 1796592051
+ "embeds": [
+  {
+   "channel": "itspagi",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/6/19/26/ESdgfEe4L82t/media/hls/master.m3u8",
+   "start": 1796585213,
+   "title": "Day 15: Raids will be here soon . peepoHug"
+  }
+ ],
+ "checked": 1796595031
 }
