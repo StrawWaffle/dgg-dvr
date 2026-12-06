@@ -71,27 +71,6 @@ def words_for(video):
     return fallback
 
 
-class NoBlockList(Exception):
-    """No blocked-word list here: transcripts aren't written (they'd carry words the repo must never)."""
-
-
-# A reader whose transcripts are blanked later, where they're brought in (the remote backfill readers;
-# scripts/kick_remote.py pull blanks them on the owner's PC), sets this to write them unblanked.
-BLANKED_LATER = os.environ.get("TRANSCRIPTS_BLANKED_LATER") == "1"
-
-
-def blocked():
-    """Words the repo's pre-commit hook refuses (its local `bad=` pattern, never in the repo), so a
-    transcript that happens to say one can still be committed: they're blanked like YouTube's own
-    censored words. No hook, or no bad= in it: None, and save() refuses (unless BLANKED_LATER)."""
-    hooks = os.environ.get("GIT_HOOKS_DIR") or ROOT / ".git" / "hooks"
-    try:
-        m = re.search(r"^bad='([^']+)'", (Path(hooks) / "pre-commit").read_text(encoding="utf8"), re.M)
-    except OSError:
-        return None
-    return re.compile(rf"\S*(?:{m[1]})\S*", re.I) if m else None
-
-
 def lines(words):
     """Words as "<second>\t<text>" lines, a new line every LINE seconds or at a long pause."""
     out, start, cur, last = [], None, [], None
@@ -113,13 +92,9 @@ def lines(words):
 
 def save(tape, words):
     """data/transcripts/<tape>.txt from (seconds, word) pairs; False if there were no words."""
+    # As transcribed: the repo's pre-commit hook leaves data/transcripts alone (the owner's call,
+    # 6 Dec 2026), so nothing is blanked here.
     text = lines(words) if words else None
-    bad = blocked()
-    if bad is None and not BLANKED_LATER:
-        hooks = os.environ.get("GIT_HOOKS_DIR") or ROOT / ".git" / "hooks"
-        raise NoBlockList(f"no blocked-word list at {hooks}: not writing {tape}")
-    if text and bad:
-        text = [bad.sub("[ __ ]", l) for l in text]
     if not text:
         return False
     OUT.mkdir(parents=True, exist_ok=True)

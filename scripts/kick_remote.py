@@ -9,13 +9,13 @@ and new recordings are the home server's to read.
 HOST is an SSH name or user@host; KICK_SSH names the ssh program (default: Windows' own OpenSSH,
 which has the keys). The remote side is ~/dgg-kick: the three scripts, empty stand-ins for the
 transcripts and no-caption markers this checkout already has (todo() only checks they exist) and
-an empty tapes.json of its own. No blocked-word list goes there (it would identify the owner), so
-its transcripts come back unblanked. run.sh reads at KICK_SUBS_PACE 1 until nothing of its part is
+an empty tapes.json of its own. Transcripts are kept as transcribed (the owner's call, 6 Dec 2026).
+run.sh reads at KICK_SUBS_PACE 1 until nothing of its part is
 left; a cron line starts it again every 30 minutes if it isn't running (after a network failure or
 a refusal from Kick). Once its part is caught up it writes `caught-up` and removes its cron line.
 
 pull copies the remote's kick-*.txt this checkout lacks (non-empty and untouched for a minute, so
-never half written), blanking the hook's words here as transcripts.save() does; then adds those
+never half written); then adds those
 tapes' entries from its tapes.json to ours (by key, re-read just before an atomic replace, since
 this checkout's own reader writes the file too; an entry lost anyway comes back on the next pull,
 as the remote keeps them all) and copies its .none markers. The "DGG DVR Kick captions check"
@@ -49,7 +49,6 @@ test -f caught-up && exit 0
 test -f kick.pid && kill -0 $(cat kick.pid) 2>/dev/null && exit 0
 echo $$ > kick.pid
 export KICK_SUBS_PACE=1
-export TRANSCRIPTS_BLANKED_LATER=1  # no blocked-word list here: pull blanks them on the owner's PC
 python3 -I scripts/kick_captions.py --from-site --budget 100000000 --part {part} --ended-before 1796601600 >> kick.log 2>&1
 if python3 -I scripts/kick_captions.py --from-site --list --part {part} --ended-before 1796601600 | grep -q '^left: 0 '; then
   date '+%Y-%m-%d %H:%M caught up: reader stopped for good' >> kick.log
@@ -105,7 +104,6 @@ def pull(host):
                "echo data/transcripts/tapes.json; } > .pull && tar -c -T .pull")
     raw = ssh(host, listing)
     got, nones, theirs, finished = 0, 0, {}, False
-    bad = transcripts.blocked()
     with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
         for m in tar.getmembers():
             name = os.path.basename(m.name)
@@ -120,8 +118,6 @@ def pull(host):
                     nones += 1
             elif re.fullmatch(r"kick-[\w-]+\.txt", name) and not (OUT / name).exists():
                 text = data.decode("utf8").splitlines()
-                if bad:
-                    text = [bad.sub("[ __ ]", l) for l in text]
                 tmp = OUT / (name + ".tmp")
                 tmp.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
                 os.replace(tmp, OUT / name)

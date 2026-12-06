@@ -14,13 +14,8 @@ services:
       # empty: off. It must be reachable from this container: see the README ("Whisper").
       WHISPER_URL: ${WHISPER_URL:-}
       WHISPER_REDO: ${WHISPER_REDO:-}
-      # Words transcripts must never carry (the pre-commit hook's bad= line), blanked as they're
-      # written. REQUIRED for any transcript here: without docker/hooks/pre-commit (git-ignored) none
-      # is written or published and the Whisper worker doesn't start.
-      GIT_HOOKS_DIR: /hooks
     volumes:
       - repo:/repo
-      - ./hooks:/hooks:ro
     networks:
       - dgg-archive
     # No published port: dgg-archive's live-recorder reaches it on the shared network as

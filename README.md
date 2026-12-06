@@ -211,20 +211,8 @@ here. Run `docker network connect dgg-archive_default speaches` and set
 `WHISPER_URL=http://speaches:8000`. The connection lasts until speaches is re-created, so it has to
 be connected again then.
 
-**The blocked-word list is required.** Transcripts are written only where the pre-commit hook's
-`bad=` list is present (`transcripts.blocked()`), and those words are blanked as they're written.
-Without the list:
-
-- `transcripts.save()` refuses with `NoBlockList`, for Whisper, Kick's captions and YouTube's alike;
-- `update.py` won't publish `data/transcripts`;
-- the service doesn't start the Whisper worker (it logs "whisper: no blocked-word list at …, not
-  starting").
-
-The container has no hook of its own: put the hook (or just its `bad=` line) in
-`docker/hooks/pre-commit` next to `compose.yaml`. It's git-ignored and mounted read-only as
-`/hooks` (`GIT_HOOKS_DIR`). The remote backfill readers are the one exception
-(`TRANSCRIPTS_BLANKED_LATER=1`): `scripts/kick_remote.py pull` blanks their transcripts on the
-owner's PC.
+Transcripts are written as transcribed: the repo's pre-commit hook skips `data/transcripts` (the
+owner's call, 6 Dec 2026), so nothing is blanked and no word list is needed here.
 
 Deploying on the home server: the dgg-dvr stack is run by Komodo (stack `dgg-dvr`, files in
 /media/BigStorageDisk/stacks/dgg-dvr). Its environment lives in Komodo, which writes `docker/.env`,

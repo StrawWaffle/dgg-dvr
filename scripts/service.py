@@ -151,9 +151,7 @@ def publisher():
 
 
 def main():
-    if whisper_kick.URL and whisper_kick.transcripts.blocked() is None:
-        log(f"whisper: no blocked-word list at {os.environ.get('GIT_HOOKS_DIR') or ROOT / '.git' / 'hooks'}, not starting")
-    elif whisper_kick.URL:
+    if whisper_kick.URL:
         whisper_kick.transcripts.WRITE_LOCK = lock  # its writes wait for an update to finish
         threading.Thread(target=whisper_kick.worker, args=(pending.set,), daemon=True).start()
         threading.Thread(target=publisher, daemon=True).start()

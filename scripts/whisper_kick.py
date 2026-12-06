@@ -25,8 +25,7 @@ hint: "Destiny stream with Destiny, " and the names in the wiki's Category:On-st
 (wiki.destiny.gg, cached a week), which keeps names right and the text punctuated. Segments Whisper
 seems to have made up (repeating itself over music or silence) are dropped.
 
-Out: data/transcripts/kick-<recording>.txt (transcripts.save, so the hook's words are blanked as
-everywhere) and its tapes.json entry, with "via": "whisper". A recording Kick deletes within 48 h that
+Out: data/transcripts/kick-<recording>.txt (transcripts.save, as transcribed) and its tapes.json entry, with "via": "whisper". A recording Kick deletes within 48 h that
 isn't done yet gets Kick's own captions instead (kick_captions.one), if it can.
 """
 import json
@@ -256,12 +255,7 @@ def next_one():
 
 
 def worker(published):
-    """Runs for good (service.py's thread): a recording at a time; published() after each one written.
-    service.py doesn't start it without the blocked-word list (transcripts.blocked), and save() refuses then too."""
-    if transcripts.blocked() is None:
-        log("no blocked-word list, not starting")
-        status.update(state="off: no blocked-word list")
-        return
+    """Runs for good (service.py's thread): a recording at a time; published() after each one written."""
     log(f"worker for {URL} ({MODEL}), recordings ended from {time.strftime('%Y-%m-%d %H:%M', time.gmtime(FROM))} UTC"
         + (", redoing caption transcripts" if REDO else ""))
     while True:
