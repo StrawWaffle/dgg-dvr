@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import { tapeFilesFrom } from "./scripts/site-data.mjs";
 import { saidFilesFrom } from "./scripts/said.mjs";
+import { stremioFilesFrom } from "./scripts/stremio.mjs";
 import { kickDir, kickPictures, thumbHashes } from "./scripts/thumbs.mjs";
 
 const base = "/dgg-dvr";
@@ -51,6 +52,8 @@ const writeAll = async (out, files) => {
   for (const [path, text] of files) { await mkdir(dirname(join(out, path)), { recursive: true }); await writeFile(join(out, path), text); }
 };
 const kickJson = fileURLToPath(new URL("./site/data/kick-vods.json", import.meta.url));
+const liveJson = fileURLToPath(new URL("./site/data/live-now.json", import.meta.url));
+const stremio = () => stremioFilesFrom(vodsJson, kickJson, liveJson);
 const thumbsCache = process.env.THUMBS_CACHE || fileURLToPath(new URL("./node_modules/.cache/dgg-dvr/thumbs.json", import.meta.url));
 const thumbs = async (log) => thumbHashes(
   JSON.parse(await readFile(vodsJson, "utf8")), JSON.parse(await readFile(kickJson, "utf8").catch(() => "[]")), thumbsCache, log);
@@ -66,6 +69,14 @@ const siteData = {
           if (!img) return next();
           res.setHeader("Content-Type", "image/webp");
           res.end(img);
+          return;
+        }
+        if (path.startsWith("stremio/")) {
+          const text = (await stremio()).get(decodeURIComponent(path));
+          if (text === undefined) return next();
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Access-Control-Allow-Origin", "*");
+          res.end(text);
           return;
         }
         if (path.startsWith("data/said/")) {
@@ -90,6 +101,9 @@ const siteData = {
       const said = await saidFilesFrom(transcriptsDir, vodsJson);
       await writeAll(out, said);
       logger.info(`transcript search: ${said.size} files`);
+      const addon = await stremio();
+      await writeAll(out, addon);
+      logger.info(`stremio addon: ${addon.size} files`);
       const hashes = await thumbs((m) => logger.info(m));
       await writeFile(join(out, "data", "thumbs.json"), JSON.stringify(hashes));
       await mkdir(join(out, "data", "kick-thumbs"), { recursive: true });

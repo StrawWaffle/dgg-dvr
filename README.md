@@ -139,6 +139,17 @@ VT323 and Share Tech Mono, a dot-matrix display (`src/ui/display.ts`, the radio 
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 
+## Stremio / Nuvio addon (experiment)
+
+`https://strawwaffle.dev/dgg-dvr/stremio/manifest.json` (install in Stremio or Nuvio by
+pasting that address). Static files the build writes (`scripts/stremio.mjs`, served the same way
+by `astro dev`), so Pages hosts it: three catalogs, DGG Live (from `live-now.json`: Destiny on
+YouTube plus Kick's recording so far, and the Kick channels chat has up), DGG Streams (every
+upload, newest first, 100 a page, a year filter) and DGG on Kick (Destiny's Kick recordings).
+YouTube plays by `ytId` (Stremio's own YouTube playback), Kick by its open HLS playlist; each
+stream also links to the DVR page for chat. No search: that needs a server. Live follows the
+home server's `live-now.json` pushes, so it lags by the Pages build plus Pages' 10-minute cache.
+
 ## Keeping it up to date (`docker/`)
 
 A container on the home server, as its own stack beside dgg-archive (on the
