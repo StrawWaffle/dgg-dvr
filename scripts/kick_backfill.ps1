@@ -23,13 +23,13 @@ $running = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Obj
 if ($running) { exit 0 }
 if (-not (Test-Path "$cache\kick-backfill-sage.done")) {
   Set-Location $repo
-  $left = & python -I scripts\kick_captions.py --from-site --list --part "0/$parts" 2>$null | Select-String '^left: 0 '
+  $left = & python -I scripts\kick_captions.py --from-site --list --part "0/$parts" --skip-youtube 2>$null | Select-String '^left: 0 '
   if ($left) {
     Set-Content "$cache\kick-backfill-sage.done" (Get-Date -Format 'yyyy-MM-dd HH:mm')
     Add-Content "$cache\kick-subs-backfill.log" "$(Get-Date -Format 'yyyy-MM-dd HH:mm') kick captions: part 0/$parts caught up, reader stopped for good"
   } else {
     Start-Process -FilePath "cmd.exe" -WorkingDirectory $repo -WindowStyle Hidden -ArgumentList @(
-      "/c", "python -I scripts\kick_captions.py --from-site --budget 100000000 --part 0/$parts >> data\cache\kick-subs-backfill.log 2>&1"
+      "/c", "python -I scripts\kick_captions.py --from-site --budget 100000000 --part 0/$parts --skip-youtube >> data\cache\kick-subs-backfill.log 2>&1"
     )
     exit 0
   }

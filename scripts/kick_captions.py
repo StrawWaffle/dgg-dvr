@@ -22,6 +22,10 @@ it waits 30 minutes rather than stopping.
 A recording with no English track is noted in data/cache/kick-subs/<recording>.none and skipped.
 `--part k/n` reads only the recordings whose id hashes to k of n, so readers on n machines (each with
 its own address) never read the same one; scripts/kick_remote.py brings the others' results here.
+`--skip-youtube` (the backfill) leaves out Destiny's recordings that his YouTube transcripts already
+cover (80% or more of the recording): it marks them `.none` like a recording without captions, which
+the remote readers get too. Kick's captions are about as good as YouTube's (compared on g63yVeVYQ3tV
+against RS-NXFj9BuM, 6 December 2026), so this only saves reading the same stream twice.
 """
 import hashlib
 import html
@@ -48,6 +52,7 @@ _last = [0.0]
 SITE_LIST = "https://strawwaffle.dev/dgg-dvr/data/kick-vods.json"
 FROM_SITE = [False]
 PART = [0, 1]  # --part k/n: this reader's k of n
+SKIP_YT = [False]  # --skip-youtube
 
 
 def listed():
@@ -122,14 +127,29 @@ def words(pieces):
     return out
 
 
+def youtube_spans():
+    """(start, end) of Destiny's YouTube streams that have a transcript here (site/data/vods.json)."""
+    return [(v["start"], v["start"] + v["duration"]) for v in load_json(ROOT / "site" / "data" / "vods.json", [])
+            if v.get("start") and v.get("duration") and (transcripts.OUT / f"{v['id']}.txt").exists()]
+
+
+def covered(spans, start, end):
+    """How much of start..end those spans cover, 0 to 1."""
+    return sum(max(0, min(end, b) - max(start, a)) for a, b in spans) / max(1, end - start)
+
+
 def todo():
     now = time.time()
     recs = []
+    yt = youtube_spans() if SKIP_YT[0] else []
     for r in listed():
         channel, start, end, exp, src, title = r[0], r[1], r[2], r[3], r[4], r[5]
         rid = rec_id(src)
         if not rid or not end or end > now - 600:  # still live, or only just ended
             continue
+        if yt and channel == "destiny" and not (CACHE / f"{rid}.none").exists() and covered(yt, start, end) >= 0.8:
+            CACHE.mkdir(parents=True, exist_ok=True)  # before the split, so the other readers get the mark too
+            (CACHE / f"{rid}.none").write_text("covered by YouTube transcripts", encoding="utf8")
         if int(hashlib.sha1(rid.encode()).hexdigest(), 16) % PART[1] != PART[0]:  # another reader's
             continue
         if (transcripts.OUT / f"kick-{rid}.txt").exists() or (CACHE / f"{rid}.none").exists():
@@ -222,6 +242,7 @@ def main():
     budget = float(args[args.index("--budget") + 1]) if "--budget" in args else 20.0
     channels = set(a.lower() for a in args[args.index("--channel") + 1:] if not a.startswith("--")) if "--channel" in args else None
     FROM_SITE[0] = "--from-site" in args
+    SKIP_YT[0] = "--skip-youtube" in args
     if "--part" in args:
         PART[:] = [int(x) for x in args[args.index("--part") + 1].split("/")]
     if "--list" in args:

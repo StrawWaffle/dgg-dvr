@@ -93,6 +93,12 @@ def setup(host, part):
 
 
 def pull(host):
+    # first our .none marks (Destiny's recordings YouTube covers, --skip-youtube), so it skips those too
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        for f in NONE.glob("*.none"):
+            add(tar, f"data/cache/kick-subs/{f.name}", f.read_bytes())
+    ssh(host, "cd ~/dgg-kick && tar -x", buf.getvalue())
     listing = ("cd ~/dgg-kick && { find data/transcripts -name 'kick-*.txt' -size +0 -mmin +1; "
                "find data/cache/kick-subs -name '*.none'; find . -maxdepth 1 -name caught-up -mmin +1; "
                "echo data/transcripts/tapes.json; } > .pull && tar -c -T .pull")
