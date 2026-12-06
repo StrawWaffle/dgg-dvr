@@ -46,7 +46,10 @@ CAPTIONS_PER_RUN = int(os.environ.get("CAPTIONS_PER_RUN", "6"))
 RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for these; older years use !live and Filmot
 # Minutes of Kick caption reading per full update (every 6 h). 0 by default: the owner's PC reads them
 # (scripts/kick_backfill.ps1, hourly in Task Scheduler), and two readers would fetch the same pieces.
-# Set it (90 is enough to keep up) if that PC stops doing it.
+# Keeping up takes more than it looks: Kick gets about 50-65 h of new video a day (Dec 2026), 7.5-10 h
+# of reading at KICK_SUBS_PACE 2 s or 4-5 h at 1 s, so about 160 (2 s) or 80 (1 s) minutes a run. And
+# this step holds the service's lock, so the quick checks (a stream's end, a new upload) wait for it:
+# a long budget here delays them. A reader outside the lock is the better home for it.
 KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
