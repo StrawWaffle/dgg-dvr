@@ -89,6 +89,8 @@ button { font: inherit; color: inherit; }
   padding: 2px 8px; white-space: nowrap; font-size: 12px; pointer-events: none; z-index: 1;
 }
 
+/* A frame of the moment hovered, from Kick's preview sheets (heat.ts); black while its sheet loads. */
+#tip .pic { width: 180px; height: 101px; margin: 4px auto 3px; background: #000 no-repeat; border-radius: 2px; }
 #keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 8px; }
 #keys-row .tools { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-left: auto; }
 /* A phone's row of tools: tighter, so all eight fit on one line at 390 px (and wrap, not overflow, below). */

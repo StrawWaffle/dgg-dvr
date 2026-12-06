@@ -6,6 +6,8 @@ import { $, pageZoom } from "../ui/dom";
 import { VFD, paintDots } from "../ui/display";
 import { state, vod, video } from "./state";
 import { chapterAt, isFast, isSkipped, snapTime } from "./chapters";
+import { destinyRecording } from "./kick";
+import { kickMap } from "../lib/sync";
 
 const HEAT_PITCH = 3, HEAT_ROWS = 8;
 let heat: HTMLCanvasElement;
@@ -55,9 +57,52 @@ export function initHeat(): void {
     const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
     const n = state.minutes[Math.floor(s / 60)] || 0;
     const i = chapterAt(s);
-    tip.textContent = `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}`;
+    tip.replaceChildren(preview(s), `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}`);
     tip.style.left = Math.min(Math.max((e.clientX - heat.getBoundingClientRect().left) / pageZoom(), 140), heat.clientWidth - 140) + "px";
     tip.hidden = false;
   });
   $("strip").addEventListener("mouseleave", () => ($("tip").hidden = true));
+}
+
+// ---------- a frame of the moment hovered ----------
+// Kick keeps preview frames of each recording beside its video, one a minute, 250 to a sheet of 5 by
+// 50 tiles of 180x101 (WebP, about 1 MB a sheet, any site may load them): .../media/thumbnails/
+// thumbnail-sheet-<n>.webp next to .../media/hls/master.m3u8. A Kick tape uses its own; one of
+// Destiny's YouTube uploads uses Kick's copy while Kick keeps it, matched by the time of day (as
+// SOURCE plays it). A sheet loads the first time a moment in it is hovered.
+const TILE_W = 180, TILE_H = 101, COLS = 5, PER_SHEET = 250;
+const sheets = new Map<string, "loading" | "ok" | "bad">();
+let pic: HTMLDivElement | null = null, hovered = "";
+
+function frameOf(s: number): { url: string; x: number; y: number } | null {
+  const v = state.vod;
+  if (!v) return null;
+  let src = v.kick, k = s;
+  if (!src) {
+    const rec = v.viaKick ?? destinyRecording(v);
+    if (!rec || !v.start) return null;
+    src = rec.src;
+    k = kickMap({ start: v.start, duration: v.duration, fixes: v.fixes }, rec.start).inner(s);
+  }
+  if (!src || !/\/media\/hls\//.test(src) || !(k >= 0)) return null;
+  const f = Math.floor(k / 60), n = f % PER_SHEET;
+  return { url: src.replace(/\/media\/hls\/.*$/, `/media/thumbnails/thumbnail-sheet-${Math.floor(f / PER_SHEET)}.webp`), x: (n % COLS) * TILE_W, y: Math.floor(n / COLS) * TILE_H };
+}
+
+function preview(s: number): HTMLElement | string {
+  const f = frameOf(s);
+  if (!f || sheets.get(f.url) === "bad") return "";
+  pic ??= Object.assign(document.createElement("div"), { className: "pic" });
+  hovered = f.url;
+  const st = sheets.get(f.url);
+  if (!st) {
+    sheets.set(f.url, "loading");
+    const img = new Image();
+    img.onload = () => { sheets.set(f.url, "ok"); if (hovered === f.url && pic) pic.style.backgroundImage = `url("${f.url}")`; };
+    img.onerror = () => { sheets.set(f.url, "bad"); if (hovered === f.url) pic?.remove(); };
+    img.src = f.url;
+  }
+  pic.style.backgroundImage = sheets.get(f.url) === "ok" ? `url("${f.url}")` : "none";
+  pic.style.backgroundPosition = `-${f.x}px -${f.y}px`;
+  return pic;
 }
