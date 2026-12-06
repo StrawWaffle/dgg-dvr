@@ -27,9 +27,33 @@ export function drawDisplay(t: number): void {
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
   counter.set(fmt(t));
-  const ch = vod().chapters.filter(([c]) => c <= t).pop();
+  const chs = vod().chapters;
+  let i = -1;
+  chs.forEach(([c], j) => { if (c <= t) i = j; });
+  const ch = chs[i];
   if (Date.now() < osdUntil) title.set(osdText, VFD.amber);
   else title.set(ch ? ch[1] : cleanTitle(vod().title));
+  chapterInfo(chs, i, t);
+}
+
+// Beside the status line, how long the playing chapter has left; on the chapter keys, which chapter
+// each goes to (as chapterJump in main.ts: back is this chapter's start, or the one before within 3 s of it).
+let leftShown = "", keysFor = "";
+function chapterInfo(chs: [number, string][], i: number, t: number) {
+  const end = chs[i + 1]?.[0] ?? vod().duration;
+  const left = i >= 0 && end > t ? `${fmt(end - t)} LEFT IN CHAPTER` : "";
+  if (left !== leftShown) { leftShown = left; $("ch-left").textContent = left; }
+  const back = i < 0 ? 0 : t - chs[i]![0] > 3 ? i : Math.max(0, i - 1);
+  const key = `${vod().id}|${i}|${back}`;
+  if (key === keysFor || !chs.length) return;
+  keysFor = key;
+  const name = (j: number) => chs[j]![1];
+  const prev = i < 0 ? "Start of the stream" : back === i ? `Back to the start: ${name(i)}` : `Previous: ${name(back)}`;
+  const next = i + 1 < chs.length ? `Next: ${name(i + 1)}` : "This is the last chapter";
+  $("ch-prev").title = `${prev} (Shift+←) · right click: previous stream`;
+  $("ch-next").title = `${next} (Shift+→) · right click: next stream`;
+  $("ch-prev").setAttribute("aria-label", prev);
+  $("ch-next").setAttribute("aria-label", next);
 }
 
 /** The on-screen display: a short amber message over the chapter title, like a VCR's. */

@@ -123,6 +123,10 @@ button { font: inherit; color: inherit; }
 #delay-read, #rate-read { color: var(--amber); flex: none; }
 #rate-read:empty, #delay-read:empty { display: none; }
 #rate-read { margin-left: auto; }
+/* How long the playing chapter has left (deck.ts), right-aligned before the speed and sync readouts. */
+#ch-left { flex: none; margin-left: auto; }
+#ch-left:empty { display: none; }
+#ch-left:not(:empty) + #rate-read { margin-left: 0; }
 #keys-row button svg, #sync button svg { width: 12px; height: 12px; }
 #keys-row #play { min-width: 52px; }
 #keys-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }

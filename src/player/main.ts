@@ -12,6 +12,7 @@ import { pasteBox } from "../ui/paste";
 import type { Player, PlayerEvents } from "./state";
 import { now, playing, state, vod, video } from "./state";
 import { copy, drawDisplay, initDeck, osd, press, status } from "./deck";
+import { initMedia, mediaTick } from "./media";
 import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
 import { drawHeat, initHeat, resetHeat } from "./heat";
 import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
@@ -148,6 +149,7 @@ async function tick() {
   drawDisplay(t);
   if (!state.ready) return; // chat shows the opening moment while the player starts
   chapterTick(t);
+  mediaTick(t);
   savePosition(t);
   if (route() === "player") followUrl(t);
   if (state.vod.kick) kickTick(t);
@@ -261,6 +263,11 @@ function wire() {
   const brand = $<HTMLAnchorElement>("brand");
   for (const ev of ["pointerdown", "focus", "click", "contextmenu"]) brand.addEventListener(ev, () => { brand.href = overviewHref(); });
   $("ch-prev").onclick = () => chapterJump(-1); $("ch-next").onclick = () => chapterJump(1);
+  // The lock screen and media keys: the same keys.
+  initMedia({
+    toggle: (play) => { if (state.ready) { if (play) state.player!.playVideo(); else state.player!.pauseVideo(); } },
+    skip, chapter: chapterJump, seek: (s) => { if (state.ready) state.player!.seekTo(Math.max(0, s), true); },
+  });
 
   // Right click: the same key, further. Back/forward 60 s, chat sync 5 s, the link without a time,
   // and the chapter keys go to the previous or next stream.
