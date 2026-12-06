@@ -20,7 +20,10 @@ backfill on the owner's PC, scripts/kick_backfill.ps1, whose checkout isn't kept
 `--watch` keeps going: when nothing is left it looks again every 30 minutes, and after Kick refuses
 it waits 30 minutes rather than stopping.
 A recording with no English track is noted in data/cache/kick-subs/<recording>.none and skipped.
+`--part k/n` reads only the recordings whose id hashes to k of n, so readers on n machines (each with
+its own address) never read the same one; scripts/kick_remote.py brings the others' results here.
 """
+import hashlib
 import html
 import json
 import os
@@ -44,6 +47,7 @@ CAT = {"destiny": "dk", "anythingelse": "ae"}  # everyone else: "ek"
 _last = [0.0]
 SITE_LIST = "https://strawwaffle.dev/dgg-dvr/data/kick-vods.json"
 FROM_SITE = [False]
+PART = [0, 1]  # --part k/n: this reader's k of n
 
 
 def listed():
@@ -125,6 +129,8 @@ def todo():
         channel, start, end, exp, src, title = r[0], r[1], r[2], r[3], r[4], r[5]
         rid = rec_id(src)
         if not rid or not end or end > now - 600:  # still live, or only just ended
+            continue
+        if int(hashlib.sha1(rid.encode()).hexdigest(), 16) % PART[1] != PART[0]:  # another reader's
             continue
         if (transcripts.OUT / f"kick-{rid}.txt").exists() or (CACHE / f"{rid}.none").exists():
             continue
@@ -216,6 +222,8 @@ def main():
     budget = float(args[args.index("--budget") + 1]) if "--budget" in args else 20.0
     channels = set(a.lower() for a in args[args.index("--channel") + 1:] if not a.startswith("--")) if "--channel" in args else None
     FROM_SITE[0] = "--from-site" in args
+    if "--part" in args:
+        PART[:] = [int(x) for x in args[args.index("--part") + 1].split("/")]
     if "--list" in args:
         left = todo()
         hours = sum(r["end"] - r["start"] for r in left) / 3600
