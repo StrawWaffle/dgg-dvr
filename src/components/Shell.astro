@@ -51,6 +51,7 @@ import { icon } from "../ui/display";
   <select id="embeds" aria-label="Embeds between streams" title="Between streams in the 24 h view: what chat was watching, the most watched or the 2nd or 3rd">
     <option value="-1">NO EMBEDS</option><option value="0">TOP EMBED</option><option value="1">2ND EMBED</option><option value="2">3RD EMBED</option>
   </select>
+  <button type="button" id="search-back" class="toggle" title="Back to the streams (Esc)">← BACK</button>
   <div class="search-wrap">
     <input id="search" type="search" placeholder="Search what was said" aria-label="Search what was said on stream, chapter names and titles" aria-describedby="search-help" autocomplete="off">
     <div id="search-help" hidden>
@@ -69,10 +70,20 @@ import { icon } from "../ui/display";
       <p class="about">From YouTube's automatic captions (<span id="said-cover">most streams</span>), so names are often misheard.</p>
     </div>
   </div>
+  <button type="button" id="search-tips" class="toggle" aria-controls="search-help" aria-expanded="false">SEARCH TIPS</button>
   <form id="gpaste-form" class="paste"><input id="gpaste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"></form>
   <span id="count"></span>
 </header>
 <div id="legend" role="group" aria-label="Show one kind of segment"></div>
+<div id="search-view">
+  <div id="sfilters" role="group" aria-label="Search filters"></div>
+  <div id="stabs" role="tablist" aria-label="Results">
+    <button type="button" role="tab" id="stab-said" data-tab="said" aria-controls="tab-said" aria-selected="true">SAID ON STREAM<span class="c" id="count-said"></span></button>
+    <button type="button" role="tab" id="stab-chapters" data-tab="chapters" aria-controls="tab-chapters" aria-selected="false">CHAPTERS &amp; TITLES<span class="c" id="count-chapters"></span></button>
+  </div>
+  <section id="tab-said" role="tabpanel" aria-labelledby="stab-said"></section>
+  <section id="tab-chapters" role="tabpanel" aria-labelledby="stab-chapters" hidden></section>
+</div>
 <div id="ruler"><div class="rz"><button type="button" id="gzoom" title="Zoom the timeline: drag sideways to move along it" aria-label="Zoom the timeline">1×</button></div><div id="tickbox"><div id="ticks"></div></div></div>
 <main id="guide" tabindex="-1"></main>
 <div id="gtip" hidden></div>

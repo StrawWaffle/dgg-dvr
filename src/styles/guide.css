@@ -41,9 +41,48 @@
 #search-help .syntax dd { margin: 0; }
 #search-help .try button:hover, #search-help .try button:focus-visible { border-color: var(--vfd); outline: none; }
 /* The two kinds of match, each under its heading. */
-.results-head { display: flex; align-items: baseline; gap: 12px; }
-#guide.said-pending > :not(.said) { visibility: hidden; } /* guide.ts showSaid: until what was said is drawn above */
-.results-head .n { color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+/* The search page (guide.ts, search-view.ts): while searching, the overview's controls, legend and
+   streams give way to the search's own filters and its two tabs. */
+#search-back, #search-tips, #search-view { display: none; }
+&.searching {
+  #gbar > :not(.brand, #search-back, .search-wrap, #search-tips) { display: none; }
+  #search-back, #search-tips { display: inline-flex; align-items: center; }
+  .search-wrap { max-width: 720px; }
+  #legend, #ruler, #guide { display: none; }
+  #search-view { display: block; padding: 0 12px 16px; min-height: calc(100vh / var(--z, 1)); } /* the credits wait below */
+}
+#sfilters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 0 8px; }
+#search-view .lbl { color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; margin-right: 2px; }
+.sf-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.sf-kinds button {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 7px;
+  background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
+  font: 12px var(--mono); cursor: pointer;
+}
+.sf-kinds button i { width: 10px; height: 10px; border-radius: 1px; }
+.sf-kinds button:hover { color: var(--text); border-color: var(--line-strong); }
+.sf-kinds button[aria-pressed="true"] { color: var(--text); border-color: var(--vfd); }
+.sf-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.sf-pair { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } /* a label stays with what it names */
+.sf-opts { column-gap: 20px; }
+#sf-when {
+  height: 28px; padding: 0 6px; background: var(--glass); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
+}
+#stabs { display: flex; flex-wrap: wrap; margin-top: 4px; border-bottom: 1px solid var(--line-strong); }
+#stabs button {
+  padding: 8px 14px 6px; background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  font: 18px/1 var(--display); letter-spacing: .04em; cursor: pointer;
+}
+#stabs button:hover { color: var(--text); }
+#stabs button[aria-selected="true"] { color: var(--vfd); border-bottom-color: var(--vfd); }
+#stabs .c { margin-left: 6px; color: var(--vfd-dim); font: 12px var(--mono); }
+#search-view .said-note { margin: 10px 0 4px; min-height: 15px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
+#search-view .said-about { margin-top: 14px; }
+/* The chapter matches: a chapter's kind as its colour before its name, the name in full. */
+.said-row .kind { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 1px; vertical-align: 0; }
+#tab-chapters .said-row .x { color: var(--text); }
+#search-view mark { background: none; color: var(--amber); }
 #tz, #embeds, #tz-find {
   height: 28px; max-width: 210px; padding: 0 6px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
@@ -210,11 +249,9 @@
 .empty { color: var(--muted); padding: 16px 0; }
 
 /* SAID ON STREAM (said-panel.ts): what the search matched in the captions, a stream an entry. */
-.said { position: sticky; left: 0; margin-bottom: 14px; }
-.said .said-note { margin-left: 12px; color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
 .said-about { margin: 6px 0 2px; color: var(--muted); font-size: 12px; }
 /* Which recordings to search in (said-panel.ts SOURCES), each with how many said it. */
-.said-in { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.said-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 2px; }
 .said-in[hidden] { display: none; }
 .said-in button {
   height: 26px; padding: 0 8px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
@@ -224,7 +261,6 @@
 .said-in button[aria-pressed="true"] { color: var(--text); border-color: var(--vfd-dim); }
 .said-in button:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
 .said-in button:disabled { opacity: .45; cursor: default; }
-.said-in .said-sort { margin: 0 0 0 auto; } /* NEWEST · OLDEST · MOST TIMES, at the end of the row */
 /* A Kick recording has no thumbnail here: its channel's name stands in. */
 .said-pic {
   display: flex; align-items: center; justify-content: center; width: 96px; height: 54px; overflow: hidden; background: #0c1110;
@@ -294,10 +330,12 @@
     #ticks { width: calc(100% * var(--zoom)); }
     #ticks span:nth-child(even) { display: inline; }
   }
-  /* The count on a line of its own, kept for it: it grows while a phrase is checked, and a heading
-     that wrapped around it would push what's below. */
-  .said > .month.shelf { flex-wrap: wrap; }
-  .said .said-note { flex-basis: 100%; margin: 4px 0 0; min-height: 15px; }
+  /* Searching: BACK and SEARCH TIPS beside the name, the box on its own row; the kinds scroll sideways. */
+  &.searching .search-wrap { order: 10; flex-basis: 100%; }
+  &.searching #search-tips { margin-left: auto; }
+  .sf-kinds { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .sf-kinds button { flex: none; }
+  #stabs button { font-size: 16px; padding: 8px 10px 6px; }
   .said-head { grid-template-columns: 64px 1fr auto; }
   .said-head img, .said-head .said-pic { width: 64px; height: 36px; grid-row: span 2; font-size: 12px; }
   .said-head .d { grid-column: 2; }

@@ -12,7 +12,6 @@ import { KINDS, chapterBody, kindOf } from "../lib/kinds";
 import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/time";
 import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
-import { parse, textMatcher } from "../lib/query";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -37,7 +36,7 @@ type View = "list" | "clock" | "stream";
 interface State {
   vods: VodRecord[]; embeds: EmbedRecord[]; kick: KickRecord[]; positions: Record<string, Position>;
   view: View; channel: string; embedRank: number; tz: string; collapsed: Record<string, boolean>;
-  embedSort: "new" | "watched"; kind: number | null; query: string; rows: RowRef[]; sel: number; cur: number; embHits: number;
+  embedSort: "new" | "watched"; kind: number | null; rows: RowRef[]; sel: number; cur: number; embHits: number;
 }
 interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: string; collapsed?: Record<string, boolean>; embedSort?: string }
 
@@ -69,7 +68,7 @@ function initState() {
     tz: prefs.tz || "", // "" = the browser's own zone
     collapsed: prefs.collapsed || {}, // shelves above the months that the viewer folded away
     embedSort: prefs.embedSort === "new" ? "new" : "watched", // top embeds: longest watched, or newest first
-    kind: null, query: "", rows: [], sel: -1, cur: -1, embHits: 0, // cur: the picked block in the selected row (←→)
+    kind: null, rows: [], sel: -1, cur: -1, embHits: 0, // cur: the picked block in the selected row (←→)
   };
 }
 const savePrefs = () => store("dvr:guide", { view: state.view, embedRank: state.embedRank, tz: state.tz, collapsed: state.collapsed, embedSort: state.embedSort });
@@ -90,7 +89,6 @@ const shortDate = (u: number) => { const p = zoneParts(u, state.tz); return `${p
 // A stream as segments [start, end) in seconds of video, each with its kind and text.
 // Worked out once per stream: with every year listed that is 30,000+ segments.
 let segsOf = new WeakMap<VodRecord, Seg[]>(); // made anew when the chapters arrive (withChapters)
-const lowTitle = new WeakMap<VodRecord, string>();
 function segments(v: VodRecord): Seg[] {
   let segs = segsOf.get(v);
   if (segs) return segs;
@@ -103,24 +101,8 @@ function segments(v: VodRecord): Seg[] {
   return segs;
 }
 
-// The search box's query as a test for chapter names and titles (query.ts: "phrases", a | b, -word,
-// word*, from:/to: dates), made again only when the query changes.
-let matcherFor = "", matcher: (low: string) => boolean = () => true, dates: { from: number | null; to: number | null } = { from: null, to: null };
-function qm(low: string): boolean {
-  if (matcherFor !== state.query) { matcherFor = state.query; matcher = textMatcher(state.query); dates = parse(state.query); }
-  return matcher(low);
-}
-const inDates = (start: number) => (dates.from === null || start >= dates.from) && (dates.to === null || start < dates.to);
-
 function matches(s: Seg, v: VodRecord): boolean {
-  if (state.kind !== null && s.kind !== state.kind) return false;
-  if (state.query) {
-    let low = lowTitle.get(v);
-    if (low === undefined) { low = v.title.toLowerCase(); lowTitle.set(v, low); }
-    if (!qm(s.low ?? s.text.toLowerCase()) && !qm(low)) return false;
-    if (!inDates(v.start)) return false;
-  }
-  return true;
+  return state.kind === null || s.kind === state.kind;
 }
 
 // ---------- rows ----------
@@ -231,9 +213,8 @@ function kickOnly(): Rec[] {
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
 }
 
-// While searching, an embed matches on its channel or its Kick title (not while a kind is picked).
-const embMatches = (b: EmbedBlock) => state.kind === null && !!state.query
-  && qm(b.low ??= `${b.text} ${b.rec ? b.rec.title : ""}`.toLowerCase());
+
+const embMatches = (_b: EmbedBlock): boolean => false; // a kind picked: embeds have none
 
 // ---------- drawing ----------
 const PLATFORM: Record<string, string> = { kick: "K", youtube: "YT", twitch: "TTV", rumble: "R", angelthump: "AT", facebook: "FB", vimeo: "V" };
@@ -242,7 +223,7 @@ function renderGuide(): number {
   state.rows = rows; state.cur = -1; state.embHits = 0;
   $("ticks").innerHTML = ticks.map(([t, l]) => `<span style="left:${t / span * 100}%">${l}</span>`).join("");
   guide.style.setProperty("--tick", `calc(100% / ${ticks.length - 1})`);
-  const filtering = !!state.query || state.kind !== null;
+  const filtering = state.kind !== null;
   let shown = 0;
   for (const r of rows) {
     const streamHit = r.blocks.some((b) => !b.emb && matches(b, b.v)), embHits = r.blocks.filter((b) => b.emb && embMatches(b)).length;
@@ -331,7 +312,7 @@ function setZoom(z: number) {
 // streams with a matching segment, and each tile then opens at that segment.
 function renderList(): number {
   if (state.channel) return renderChannel(state.channel);
-  const filtering = !!state.query || state.kind !== null;
+  const filtering = state.kind !== null;
   const items: { v: VodRecord; hit: Seg | null }[] = [];
   for (const v of state.vods) {
     const hit = filtering ? segments(v).find((s) => matches(s, v)) ?? null : null;
@@ -586,7 +567,7 @@ function chatWatchedRow() {
 // Boring mode for one of CHANNELS: its Kick recordings, newest first, each with destiny.gg chat.
 function renderChannel(ch: string): number {
   const now = Date.now() / 1000;
-  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now && (!state.query || qm(r[5].toLowerCase())))
+  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now)
     .sort((a, b) => b[1] - a[1])
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
   const urls = recs.map((rec) => kickUrl(rec, ch, rec.start));
@@ -604,7 +585,7 @@ function renderChannel(ch: string): number {
     t.dataset.i = String(i);
     if (i === state.sel) t.classList.add("sel");
     grid.append(t);
-  }, recs.length ? null : state.query ? "No recordings match." : "No recordings that Kick still keeps.",
+  }, recs.length ? null : "No recordings that Kick still keeps.",
   (i) => zoneParts(recs[i]!.start, state.tz).y, () => true, (i) => urls[i]!);
   return recs.length;
 }
@@ -624,7 +605,7 @@ function startDrawing(n: number, item: DrawItem, empty: string | null, yearOf: (
   Object.assign(draw, { n, done: 0, item });
   // Year links: where each year's first item is (rows run newest first), and while searching or
   // filtering, how many streams that year match, jumping to the first match.
-  const filtering = !!state.query || state.kind !== null;
+  const filtering = state.kind !== null;
   const first = new Map<number, number>(), hits = new Map<number, number>(), firstHit = new Map<number, number>();
   for (let i = 0; i < n; i++) {
     const y = yearOf(i);
@@ -668,15 +649,7 @@ function startDrawing(n: number, item: DrawItem, empty: string | null, yearOf: (
     }
   };
   years.append(random);
-  for (const el of [...guide.children]) if (el !== saidBox) el.remove(); // what was said stays (showSaid)
-  // While searching, the chapter and title matches get a heading of their own, under what was said (showSaid).
-  if (state.query && !(state.view === "list" && state.channel)) {
-    const h = document.createElement("div"), c = document.createElement("span");
-    h.className = "month results-head"; h.textContent = "IN CHAPTERS AND TITLES";
-    c.className = "n"; c.textContent = !n ? "NONE" : state.view === "list" ? `${n.toLocaleString("en")} STREAMS` : ""; // other views' rows are days
-    h.append(c); guide.append(h);
-    empty = null;
-  }
+  guide.textContent = "";
   if (empty) { const p = document.createElement("p"); p.className = "empty"; p.textContent = empty; guide.append(p); }
   guide.append(draw.end!);
   fill();
@@ -685,7 +658,7 @@ function startDrawing(n: number, item: DrawItem, empty: string | null, yearOf: (
 // Draws items up to index `upto` (or until the end marker is AHEAD px below the window).
 function fill(upto = -1) {
   const t0 = performance.now(), end = draw.end, item = draw.item;
-  if (!end || !item) return;
+  if (!end || !item || searching) return; // hidden under the search page: its end would always look on screen
   while (draw.done < draw.n && (draw.done <= upto || end.getBoundingClientRect().top < innerHeight + AHEAD * pageZoom())) {
     const frag = document.createDocumentFragment();
     const stop = Math.min(draw.n, draw.done + 24);
@@ -703,63 +676,74 @@ function markYear() {
   for (const b of $("years").querySelectorAll<HTMLElement>("button[data-y]")) b.setAttribute("aria-current", String(!!ym && ym.startsWith(b.dataset.y + "-")));
 }
 
-// What was said on stream (the captions), above the chapter and title matches while searching.
-// Its code and the transcripts' files load only then (said-panel.ts).
-let saidDraws = 0;
-let typed = false; // the search box has been typed in since the page opened
-let countText = ""; // the chapter and title part of the count while searching; showSaid puts what was said before it
-let saidKind: number | null = null; // the breakdown kind the panel was drawn for
-let saidBox: HTMLElement | null = null, saidQ = "", saidStreams: number | null = null, saidMore = false, saidReady = true; // the panel shown, its search, its count
-function showSaid() {
-  const n = ++saidDraws, q = state.query;
-  const usable = q.replace(/[^\p{L}\p{N}]/gu, "").length >= 2 && !(state.view === "list" && state.channel);
-  guide.classList.remove("said-pending");
-  if (saidBox && (!usable || saidQ !== q || saidKind !== state.kind)) { saidBox.remove(); saidBox = null; saidStreams = null; }
-  if (!usable) return;
-  // The same search drawn again (the full list arriving, another view): the panel stays as it is, at
-  // the top, rather than being searched and drawn anew.
-  if (saidBox) {
-    if (guide.firstElementChild !== saidBox) guide.prepend(saidBox);
-    if (!saidReady && !typed) guide.classList.add("said-pending"); // still being drawn (a phrase is checked first)
-    saidCount(); return;
-  }
-  const byId = new Map(state.vods.map((v) => [v.id, v]));
-  // Opened from a link with a search: the chapter and title matches wait out of sight until what was
-  // said is drawn above them, so they don't jump down when it arrives (a layout shift); at most a few
-  // seconds (a phrase is checked in the transcripts first, so a few more). Not while typing: the page
-  // moves then anyway, and hiding them would flicker.
-  if (!typed) guide.classList.add("said-pending");
-  saidReady = false;
-  const ready = () => { if (saidQ === q) { saidReady = true; guide.classList.remove("said-pending"); } };
-  setTimeout(ready, 8000);
-  saidQ = q; saidKind = state.kind;
-  // A kind picked in the breakdown (TALKING, WATCHING…): only what was said during a chapter of that
-  // kind. Kick's copies of Destiny's streams are matched to the upload by the time of day.
-  const kind = state.kind;
-  const inKind = kind === null ? null : (id: string, start: number, t: number) => {
-    let v = byId.get(id), at = t;
-    if (!v) { const w = start + t; v = state.vods.find((x) => x.start <= w && w < x.start + x.duration); at = w - (v?.start ?? 0); }
-    return !!v && segments(v).some((s) => s.kind === kind && at >= s.a && at < s.e);
-  };
-  void import("./said-panel").then(({ saidPanel }) => {
-    if (n !== saidDraws || !active || saidBox) return; // searched again since, or the player took over
-    const box = saidPanel({
-      query: q, vods: byId, folded: !!state.collapsed.said, total: state.vods.length,
-      typing: typed,
-      kind: inKind && { name: KINDS[kind!]![0].toUpperCase(), has: inKind },
-      onCount: (streams, more) => { if (saidBox === box) { saidStreams = streams; saidMore = more; saidCount(); } },
-      onReady: ready,
-      when: (start) => { const p = zoneParts(start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(start)}`; },
-      onFold: (f) => { state.collapsed.said = f; savePrefs(); },
-    });
-    saidBox = box;
-    guide.querySelector(".empty")?.remove(); // "No streams match." may not be true of what was said
-    guide.prepend(box);
+// ---------- the search page ----------
+// While the box has words in it, the overview gives way to the search page (search-view.ts, loaded
+// then): the overview stays underneath as it was, and BACK, Esc, emptying the box or the browser's
+// Back returns to it at the same place. Typing the first words adds a history entry; the rest of the
+// typing replaces it.
+type SearchMod = typeof import("./search-view");
+let searchMod: Promise<SearchMod> | null = null;
+let searching = false, typed = false, tipsOpen = false;
+let pushed = false; // the search page has its own history entry (Back leaves it)
+let browseY = 0;    // where the overview was scrolled to
+let unseen = false; // the overview changed while hidden: drawn on the way back
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+const loadSearch = () => (searchMod ??= import("./search-view").then((m) => {
+  m.initSearch({
+    vods: () => state.vods, kick: () => state.kick, segments,
+    when: (start) => { const p = zoneParts(start, state.tz); return `${p.y} ${dayLabel(p)} ${clock(start)}`; },
   });
+  return m;
+}));
+
+function showSearchPage() {
+  if (searching) return;
+  searching = true;
+  tip.hidden = true; armed = null;
+  $("guide-view").classList.add("searching");
+  scrollTo(0, 0);
 }
-/** The count beside the box while searching: streams that said it, then the chapter and title matches. */
-function saidCount() {
-  if (saidStreams !== null && state.query === saidQ) $("count").textContent = `SAID IN ${saidStreams.toLocaleString("en")}${saidMore ? "+" : ""} RECORDINGS · ${countText}`;
+
+/** The search page for the address's search (a link, Back or Forward). */
+function openSearch(u: URLSearchParams) {
+  if (!searching) browseY = 0;
+  showSearchPage();
+  void loadSearch().then((m) => { const p = m.paramsOf(u); if (p) m.showSearch(p, false, true); });
+}
+
+/** The words typed: the search page for them. */
+function searchFor(q: string) {
+  const u = new URL(location.href);
+  u.searchParams.set("q", q);
+  if (!searching) {
+    browseY = scrollY;
+    history.replaceState({ ...(history.state as object | null), y: scrollY }, "");
+    history.pushState(null, "", u);
+    pushed = true;
+    showSearchPage();
+  } else history.replaceState(history.state, "", u);
+  void loadSearch().then((m) => { const p = m.paramsOf(new URL(location.href).searchParams); if (p) m.showSearch(p, typed); });
+}
+
+/** Back to the overview, where it was. */
+function leaveSearch() {
+  searching = false; pushed = false; tipsOpen = false;
+  clearTimeout(searchTimer);
+  $("guide-view").classList.remove("searching");
+  $<HTMLInputElement>("search").value = "";
+  $("search-help").hidden = true;
+  const u = new URL(location.href);
+  for (const k of ["q", "tab", "kind", "when"]) u.searchParams.delete(k);
+  history.replaceState(history.state, "", u);
+  if (unseen || !guide.childElementCount) { unseen = false; render(); }
+  while (draw.done < draw.n && document.documentElement.scrollHeight < browseY + innerHeight * 2) fill(draw.done + 24);
+  scrollTo(0, browseY);
+  fill(); markYear();
+}
+
+/** BACK: the history entry before the search page, if it made one; otherwise just the overview. */
+function back() {
+  if (pushed) history.back(); else leaveSearch();
 }
 
 function render() {
@@ -768,12 +752,10 @@ function render() {
   state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; // a tooltip from before would stay stuck
   view.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
-  showSaid();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.ch === state.channel));
-  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS${state.query ? " MATCH" : ""}`;
-  else if (state.query) { $("count").textContent = (countText = `${shown} BY CHAPTER OR TITLE${state.view === "clock" && state.embHits ? ` · ${state.embHits} EMBEDS` : ""}`); saidCount(); }
+  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS`;
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
@@ -993,7 +975,7 @@ export function initGuide(): void {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (!active || (e.target as Element).closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!active || searching || (e.target as Element).closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
     const grid = state.view !== "list";
     const inShelf = (e.target as Element).closest<HTMLElement>(".tiles.continue");
     if (inShelf && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { e.preventDefault(); shelfKey(e, inShelf); return; }
@@ -1021,13 +1003,13 @@ export function initGuide(): void {
   for (const v of VIEWS) $(`view-${v}`).onclick = () => { state.view = v; state.sel = -1; savePrefs(); render(); };
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.onclick = () => { state.channel = b.dataset.ch ?? ""; state.sel = -1; render(); scrollTo(0, 0); };
   $("embeds").onchange = () => { state.embedRank = Number($<HTMLSelectElement>("embeds").value); savePrefs(); render(); };
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
   const search = $<HTMLInputElement>("search");
   // What the box searches: shown while it's focused and empty, with examples to click and how much
   // of the archive has transcripts (said.ts's list, fetched the first time).
   const help = $("search-help");
   const showHelp = () => {
-    help.hidden = !!search.value.trim() || document.activeElement !== search;
+    help.hidden = !tipsOpen && (!!search.value.trim() || document.activeElement !== search);
+    $("search-tips").setAttribute("aria-expanded", String(tipsOpen));
     if (!help.hidden && !help.dataset.cover) {
       help.dataset.cover = "1";
       void import("../lib/said").then((m) => m.loadIndex()).then((ix) => {
@@ -1036,27 +1018,23 @@ export function initGuide(): void {
     }
   };
   search.addEventListener("focus", showHelp);
-  search.addEventListener("blur", () => { help.hidden = true; });
-  // Searches once typing pauses (each search redraws the guide and fetches transcript lines), at once
-  // on Enter, an example clicked or the box emptied.
+  search.addEventListener("blur", () => { if (!tipsOpen) help.hidden = true; });
+  // Searches once typing pauses (each search draws the search page and fetches transcript lines), at
+  // once on Enter or an example clicked; the box emptied goes back to the overview.
   const PAUSE = 350;
   const runSearch = () => {
     clearTimeout(searchTimer);
-    const q = search.value.trim().toLowerCase();
-    if (q === state.query) return;
-    state.query = q;
-    const u = new URL(location.href);
-    if (state.query) u.searchParams.set("q", search.value.trim()); else u.searchParams.delete("q");
-    history.replaceState(null, "", u);
-    render();
+    const q = search.value.trim();
+    if (!q) { if (searching) leaveSearch(); return; }
+    searchFor(q);
   };
   search.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") help.hidden = true;
+    if (e.key === "Escape") { if (!help.hidden) { tipsOpen = false; showHelp(); } else if (searching) back(); }
     else if (e.key === "Enter") { e.preventDefault(); typed = true; runSearch(); }
   });
   help.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the box focused while an example is clicked
   for (const b of help.querySelectorAll<HTMLButtonElement>("button[data-q]")) b.onclick = () => {
-    search.value = b.dataset.q!; typed = true; help.hidden = true; runSearch();
+    search.value = b.dataset.q!; typed = true; tipsOpen = false; showHelp(); runSearch();
   };
   search.addEventListener("input", () => {
     typed = true;
@@ -1064,6 +1042,16 @@ export function initGuide(): void {
     clearTimeout(searchTimer);
     if (!search.value.trim()) runSearch();
     else searchTimer = setTimeout(runSearch, PAUSE);
+  });
+  // The search page's own keys: BACK (or Esc) to the overview, SEARCH TIPS for the syntax.
+  $("search-back").onclick = back;
+  const tips = $("search-tips");
+  tips.onclick = () => { tipsOpen = !tipsOpen; showHelp(); };
+  document.addEventListener("mousedown", (e) => {
+    if (tipsOpen && !(e.target as Element).closest(".search-wrap, #search-tips")) { tipsOpen = false; showHelp(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (active && searching && e.key === "Escape" && !(e.target as Element).closest("input, select, textarea")) back();
   });
   KINDS.forEach(([name, color], i) => {
     const b = document.createElement("button");
@@ -1081,10 +1069,10 @@ export function initGuide(): void {
   });
   stuck.observe($("gbar")); stuck.observe($("legend"));
 
-  // A link with a search (?q=): its code, the transcripts' list and the words' index shards start with the
-  // stream list rather than after the first drawing, so what was said can be shown sooner.
+  // A link with a search (?q=): the search page's code, the transcripts' list and the words' index
+  // shards start with the stream list, so what was said can be shown sooner.
   const linked = params.get("q")?.trim();
-  if (linked) { void import("./said-panel"); void import("../lib/said").then((m) => m.search(linked)).catch(() => {}); }
+  if (linked) { void loadSearch(); void import("../lib/said").then((m) => m.search(linked)).catch(() => {}); }
   loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
     // First the list without its chapters (data/tapes.json, 65 KB gzipped, made at build for the
@@ -1104,11 +1092,12 @@ export function initGuide(): void {
     state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
     state.embeds = embeds;
     state.kick = kick;
-    const q = new URLSearchParams(location.search).get("q");
-    if (q) { search.value = q; state.query = q.toLowerCase(); }
     stamp = savedStamp();
-    if (state.view === "list") { render(); void picturesShown().then(fullAsked); } // the other views are segments and nothing else: they wait
-    void full.then(withChapters, () => { if (!guide.childElementCount) render(); }) // without chapters, then
+    // Opened on a search: the search page; the overview is drawn when it's left.
+    const sp = new URLSearchParams(location.search);
+    if (sp.get("q")?.trim()) { search.value = sp.get("q")!.trim(); openSearch(sp); fullAsked(); }
+    else if (state.view === "list") { render(); void picturesShown().then(fullAsked); } // the other views are segments and nothing else: they wait
+    void full.then(withChapters, () => { if (!guide.childElementCount && !searching) render(); }) // without chapters, then
       .then(() => pickAt(Number(params.get("at"))));
   })();
   pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
@@ -1134,8 +1123,10 @@ async function withChapters(vods: VodRecord[]) {
   const byId = new Map(vods.map((v) => [v.id, v]));
   for (const v of state.vods) v.chapters = byId.get(v.id)?.chapters ?? v.chapters;
   segsOf = new WeakMap();
+  if (searchMod) void searchMod.then((m) => m.chaptersArrived(searching));
+  if (searching) { unseen = true; return; }
   if (!guide.childElementCount) { render(); return; }
-  if (state.view === "list" && !state.query && state.kind === null) {
+  if (state.view === "list" && state.kind === null) {
     for (const el of guide.querySelectorAll(".strip")) { const v = stripVod.get(el); if (v) el.innerHTML = stripOf(segments(v), v); }
     return;
   }
@@ -1173,12 +1164,18 @@ export async function showGuide(y: number): Promise<void> {
   const view = q.get("view"), at = Number(q.get("at"));
   const channel = CHANNELS.includes(q.get("channel") ?? "") ? q.get("channel")! : "";
   const rank = ({ off: -1, 1: 0, 2: 1, 3: 2 } as Record<string, number>)[q.get("embeds") ?? ""];
-  const query = (q.get("q") ?? "").trim();
+  // A search in the address: the search page, as it was (Back from a result keeps its scroll).
+  if (q.get("q")?.trim()) {
+    $<HTMLInputElement>("search").value = q.get("q")!.trim();
+    openSearch(q);
+    scrollTo(0, y);
+    return;
+  }
+  if (searching) { leaveSearch(); return; }
   let changed = false;
   if (isView(view) && view !== state.view) { state.view = view; state.sel = -1; changed = true; }
   if (channel !== state.channel) { state.channel = channel; changed = true; }
   if (rank !== undefined && rank !== state.embedRank) { state.embedRank = rank; changed = true; }
-  if (query.toLowerCase() !== state.query) { $<HTMLInputElement>("search").value = query; state.query = query.toLowerCase(); changed = true; }
   const now = savedStamp();
   if (now !== stamp) {
     stamp = now;
@@ -1187,7 +1184,7 @@ export async function showGuide(y: number): Promise<void> {
   }
   document.body.style.setProperty("--bar-h", $("gbar").offsetHeight + "px");
   document.body.style.setProperty("--legend-h", $("legend").offsetHeight + "px");
-  if (changed) render(); else if (state.view === "list") tileWidth();
+  if (changed || unseen) { unseen = false; render(); } else if (state.view === "list") tileWidth();
   if (at > 0 && state.view === "clock") { pickAt(at); return; }
   // Back where it was: drawn down that far first (the overview draws as it scrolls).
   while (draw.done < draw.n && document.documentElement.scrollHeight < y + innerHeight * 2) fill(draw.done + 24);

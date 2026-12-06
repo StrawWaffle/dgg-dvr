@@ -1,9 +1,10 @@
-// SAID ON STREAM: what the search box's words matched in the captions, above the chapter and
-// title matches. One entry per recording, newest first, with the lines said; each line opens the
-// player there, its search showing the same words. Recordings are Destiny's streams (OmniBased's
-// YouTube uploads, and Kick's own copies while Kick keeps them), anythingelse's Kick recordings and
-// what chat embedded (other Kick channels, YouTube videos); buttons pick which. Loaded only once
-// someone searches (guide.ts imports it then), so the overview's first draw doesn't carry it.
+// SAID ON STREAM: what the search matched in the captions, the first tab of the search page
+// (search-view.ts). One entry per recording, with the lines said; each line opens the player there,
+// its search showing the same words. Recordings are Destiny's streams (OmniBased's YouTube uploads,
+// and Kick's own copies while Kick keeps them), anythingelse's Kick recordings and what chat
+// embedded (other Kick channels, YouTube videos); the IN buttons pick which. The page's filter row
+// (kind, dates, order) comes in as options: a change makes the panel again, and said.ts keeps what
+// it fetched and checked, so that's quick.
 import { clip, firstMarked, hoursFor, loadIndex, marked, quote, search, verify, type Cat, type Moment, type SaidResult, type TapeInfo } from "../lib/said";
 import { fmt } from "../lib/time";
 import { kickWatchUrl, watchUrl } from "../lib/links";
@@ -13,21 +14,21 @@ import type { VodRecord } from "../lib/types";
 const FIRST_STREAMS = 4, MORE_STREAMS = 20, FIRST_LINES = 2, MORE_LINES = 10;
 const LEAD = 2; // s before the line, so its first word isn't cut
 
+export type Sort = "new" | "old" | "most";
 export interface PanelOptions {
   query: string;
   vods: Map<string, VodRecord>;
   when: (start: number) => string; // a recording's date and start, as the overview shows them
-  folded: boolean;
-  onFold: (folded: boolean) => void;
-  total: number; // streams on the site, for how many have transcripts
-  onCount: (streams: number, more: boolean) => void; // how many recordings said it (more: some not checked yet), for the count beside the box
-  onReady: () => void; // its first entries are drawn (or it has said why there are none)
+  sort: Sort;
+  range: { from: number | null; to: number | null }; // recordings started in [from, to)
   /** A breakdown kind picked: whether a moment of Destiny's (a stream, or Kick's copy) is in one. */
-  typing?: boolean; // made while the box is typed in: wait for a pause before checking transcripts
-  kind?: { name: string; has: (id: string, start: number, t: number) => boolean } | null;
+  kind: { name: string; has: (id: string, start: number, t: number) => boolean } | null;
+  typing: boolean; // made while the box is typed in: wait for a pause before checking transcripts
+  onCount: (streams: number, more: boolean) => void; // how many recordings said it (more: some not checked yet)
+  onReady: () => void; // its first entries are drawn (or it has said why there are none)
 }
 
-/** What the buttons pick from, and which categories each covers. */
+/** What the IN buttons pick from, and which categories each covers. */
 const SOURCES: [key: string, label: string, cats: Cat[]][] = [
   ["dy", "DESTINY · YOUTUBE", ["dy"]],
   ["dk", "DESTINY · KICK", ["dk"]],
@@ -35,13 +36,10 @@ const SOURCES: [key: string, label: string, cats: Cat[]][] = [
   ["em", "OTHER EMBEDS", ["ek", "ey"]],
 ];
 
-/** The orders results can come in, remembered in this browser. */
-const SORTS: [key: Sort, label: string][] = [["new", "NEWEST"], ["old", "OLDEST"], ["most", "MOST TIMES"]];
-type Sort = "new" | "old" | "most";
 // A phrase or NEAR is checked against each recording's transcript (said.ts verify), a few at a time
 // in the order shown; this many transcript hours are checked before it waits for MORE RECORDINGS.
 const BUDGET = 48, AT_ONCE = 4;
-const SETTLE = 250; // ms more the box must stay on screen (typing paused) before transcripts are checked
+const SETTLE = 250; // ms more the panel must stay on screen (typing paused) before transcripts are checked
 
 /** A recording a result is in, however it plays. */
 interface Tape {
@@ -72,15 +70,12 @@ function tapeOf(id: string, cat: Cat, info: TapeInfo | undefined, v: VodRecord |
 
 /** The panel, at once (SEARCHING…); its entries come when the search answers. */
 export function saidPanel(o: PanelOptions): HTMLElement {
-  const box = document.createElement("section");
+  const box = document.createElement("div");
   box.className = "said";
-  box.setAttribute("aria-label", "Said on stream");
-  const head = document.createElement("div"), fold = document.createElement("button"), note = document.createElement("span");
-  head.className = "month shelf"; fold.type = "button"; note.className = "said-note";
+  const note = document.createElement("p");
+  note.className = "said-note"; note.setAttribute("role", "status");
   const list = document.createElement("ol");
-  list.className = "said-list"; list.id = "said-list";
-  fold.setAttribute("aria-controls", list.id);
-  head.append(fold, note);
+  list.className = "said-list";
   const more = document.createElement("button");
   more.type = "button"; more.className = "said-more"; more.hidden = true;
   const about = document.createElement("p");
@@ -89,17 +84,12 @@ export function saidPanel(o: PanelOptions): HTMLElement {
   about.textContent = "From automatic captions (YouTube's, and Kick's own on its recordings), so names are often misheard. Not every stream has them. Click a line to play it.";
   const picker = document.createElement("div");
   picker.className = "said-in"; picker.setAttribute("role", "group"); picker.setAttribute("aria-label", "Search in");
-  box.append(head, about, picker, list, more);
-  let folded = o.folded, total = 0;
-  const show = () => {
-    fold.textContent = `${folded ? "▸" : "▾"} SAID ON STREAM`;
-    fold.setAttribute("aria-expanded", String(!folded)); fold.title = folded ? "Show" : "Hide";
-    list.hidden = folded; about.hidden = folded; picker.hidden = folded;
-    more.hidden = folded || list.children.length >= total;
-  };
-  fold.onclick = () => { folded = !folded; o.onFold(folded); show(); };
+  const inLabel = document.createElement("span");
+  inLabel.className = "lbl"; inLabel.textContent = "IN";
+  picker.append(inLabel);
+  box.append(about, picker, note, list, more); // nothing below the list, so it grows without moving anything
+  let total = 0;
   note.textContent = "SEARCHING…";
-  show();
 
   let ready = false;
   const done = () => { if (!ready) { ready = true; o.onReady(); } };
@@ -112,6 +102,7 @@ export function saidPanel(o: PanelOptions): HTMLElement {
         : r.unknown.length ? `NEVER SAID: ${r.unknown.join(", ").toUpperCase()}${tail}`
         : r.everywhere ? `TOO COMMON: ADD A RARER WORD${tail}`
         : `NOT SAID TOGETHER${tail}`;
+      picker.hidden = true;
       o.onCount(0, false); done(); return;
     }
     const catOf = new Map(ix.streams.map((s) => [s[0], s[3] ?? "dy"] as const));
@@ -127,15 +118,16 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       e.ms.push(m); e.n++;
     }
     // A breakdown kind picked: Destiny's moments in its chapters only; the others have no breakdown.
-    const kind = o.kind;
+    // Dates picked: recordings started then.
+    const kind = o.kind, { from, to } = o.range;
     const inKind = (e: Entry, ms: Moment[]) => !kind ? ms
       : e.tape.cat !== "dy" && e.tape.cat !== "dk" ? [] : ms.filter((m) => kind.has(e.tape.id, e.tape.start, m.t ?? m.minute * 60 + 30));
-    const all = [...byTape.values()].filter((e) => { e.ms = inKind(e, e.ms); e.n = e.ms.length; return e.n > 0; });
+    const inRange = (e: Entry) => (from === null || e.tape.start >= from) && (to === null || e.tape.start < to);
+    const all = [...byTape.values()].filter((e) => { if (!inRange(e)) return false; e.ms = inKind(e, e.ms); e.n = e.ms.length; return e.n > 0; });
     const only = kind ? ` · ${kind.name} ONLY` : "";
-    // The buttons: which sources to show and in what order, remembered in this browser.
+    // The IN buttons: which sources to show, remembered in this browser.
     const on = new Set(stored<string[]>("dvr:said-in", SOURCES.map((s) => s[0])));
-    let sort = stored<Sort>("dvr:said-sort", "new");
-    if (!SORTS.some(([k]) => k === sort)) sort = "new";
+    const sort = o.sort;
     const order = () => all.filter((e) => e.ok !== false && SOURCES.some(([k, , cats]) => on.has(k) && cats.includes(e.tape.cat)))
       .sort(sort === "old" ? (a, b) => a.tape.start - b.tape.start : sort === "most" ? (a, b) => b.n - a.n || b.tape.start - a.tape.start : (a, b) => b.tape.start - a.tape.start);
     let want = FIRST_STREAMS, spent = 0, gen = 0, running = false;
@@ -161,8 +153,7 @@ export function saidPanel(o: PanelOptions): HTMLElement {
         (counts[k]!.parentElement as HTMLButtonElement).disabled = !yes && !maybe && !on.has(SOURCES[k]![0]);
       });
       more.textContent = `MORE RECORDINGS (${(total - list.children.length).toLocaleString("en")}${todo ? "+" : ""})`;
-      total = todo ? Infinity : total; // show(): MORE stays while some aren't checked
-      show();
+      more.hidden = list.children.length >= total && !todo;
       if (list.children.length >= Math.min(want, FIRST_STREAMS) || !todo || !r.check) done();
     };
     // Checks recordings in the order shown, until those asked for are drawn, then a little further.
@@ -186,7 +177,6 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       if (g === gen) { fill(); done(); } else void check();
     };
     const draw = () => { gen++; list.textContent = ""; want = FIRST_STREAMS; fill(); if (r.check) void check(); };
-    const group = (label: string) => { const g = document.createElement("div"); g.className = "said-in"; g.setAttribute("role", "group"); g.setAttribute("aria-label", label); return g; };
     for (const [key, label] of SOURCES) {
       const b = document.createElement("button");
       b.type = "button"; b.setAttribute("aria-pressed", String(on.has(key)));
@@ -200,19 +190,6 @@ export function saidPanel(o: PanelOptions): HTMLElement {
       };
       picker.append(b);
     }
-    const sorts = group("Order");
-    sorts.classList.add("said-sort");
-    for (const [key, label] of SORTS) {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = label; b.dataset.sort = key; b.setAttribute("aria-pressed", String(sort === key));
-      b.onclick = () => {
-        sort = key; store("dvr:said-sort", key);
-        for (const x of sorts.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.sort === key));
-        draw();
-      };
-      sorts.append(b);
-    }
-    picker.append(sorts);
     more.onclick = () => { want = list.children.length + MORE_STREAMS; spent = 0; fill(); if (r.check) void check(); };
     draw();
   }, () => { note.textContent = "TRANSCRIPTS DIDN'T LOAD"; done(); });
@@ -275,7 +252,7 @@ function line(tape: Tape, m: Moment, r: SaidResult): HTMLLIElement {
     x.textContent = "";
     // The words found come early, so two lines on a phone show them: a line that says them late
     // starts a few words before them, without the line before it.
-    const text = q.line.text, at = firstMarked(text, r.words, r.prefixes), cut = at > 60 ? text.lastIndexOf(" ", at - 40) : -1;
+    const text = q.line.text, at = firstMarked(text, r.words, r.prefixes), cut = at > 36 ? text.lastIndexOf(" ", at - 28) : -1;
     if (cut < 0 && q.before) x.append(clip(q.before.text, 70, true) + " ");
     const mid = document.createElement("span");
     mid.className = "said-line";

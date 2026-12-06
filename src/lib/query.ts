@@ -306,6 +306,9 @@ export function textMatcher(raw: string): (low: string) => boolean {
   return (low) => {
     let r = memo.get(low);
     if (r === undefined) {
+      // A word that isn't even in the text, letter for letter: no (most texts; splitting them all into
+      // words was the slow part). Accents and apostrophes can hide a word that way, so not for those.
+      if (need.length && !/[^\x20-\x7e]|'/.test(low) && !need.every((w) => low.includes(w))) { memo.set(low, false); return false; }
       let ws = textWords.get(low);
       if (!ws) textWords.set(low, (ws = wordsOf([{ t: 0, text: low }])));
       if (!need.every((w) => ws!.at.has(w))) { memo.set(low, false); return false; }

@@ -18,6 +18,7 @@ export interface SaidIndex {
  * against the text. */
 export interface Moment { id: string; minute: number; minutes: number; t?: number }
 export interface SaidResult {
+  raw: string; // what was typed
   q: Query;
   words: string[]; prefixes: string[]; // to highlight
   common: string[];   // too common to look up (left out)
@@ -162,7 +163,7 @@ async function keysOf(n: Node, ix: SaidIndex, stop: Set<string>, r: SaidResult):
 export async function search(query: string): Promise<SaidResult> {
   const ix = await loadIndex();
   const stop = new Set(ix.stop), q = parse(query);
-  const r: SaidResult = { q, ...marks(q), common: [], unknown: [], tooMany: [], moments: [], check: needsText(q.pos), negMinutes: new Map(), everywhere: false };
+  const r: SaidResult = { raw: query, q, ...marks(q), common: [], unknown: [], tooMany: [], moments: [], check: needsText(q.pos), negMinutes: new Map(), everywhere: false };
   const keys = q.pos ? await keysOf(q.pos, ix, stop, r) : [];
   r.common = [...new Set(r.common)]; r.unknown = [...new Set(r.unknown)];
   if (!keys) { r.everywhere = !!q.pos; return r; } // only words too common to look up
@@ -190,7 +191,16 @@ export async function search(query: string): Promise<SaidResult> {
 
 /** A recording's moments, checked against its transcript: where the query really matches (phrases,
  * NEAR), and none if it says something excluded. Fetches only the hours the index pointed at. */
-export async function verify(r: SaidResult, id: string): Promise<Moment[]> {
+const checked = new Map<string, Promise<Moment[]>>(); // query + recording -> its moments, once checked
+
+export function verify(r: SaidResult, id: string): Promise<Moment[]> {
+  const key = `${r.raw}\u0000${id}`;
+  let p = checked.get(key);
+  if (!p) { p = check(r, id); checked.set(key, p); p.catch(() => checked.delete(key)); }
+  return p;
+}
+
+async function check(r: SaidResult, id: string): Promise<Moment[]> {
   const hs = new Set<number>();
   const around = (minute: number, minutes: number) => {
     for (let h = Math.floor(Math.max(0, minute - 3) / 60); h <= Math.floor((minute + minutes + 3) / 60); h++) hs.add(h);

@@ -102,8 +102,12 @@ The pages are Astro 7 and TypeScript, no UI framework:
   search fetches the index file and one shard per word; words must fall within
   a minute of each other. The overview's one search box ("Search what was said", with a help card
   while focused and empty: what it searches, three example searches, how many streams have
-  captions) shows SAID ON STREAM above the chapter
-  matches (`src/guide/said-panel.ts`, loaded only when searching); a line opens
+  captions) opens the search page (`src/guide/search-view.ts`, loaded only when searching): the
+  overview's controls give way to BACK and SEARCH TIPS, one filter row (KIND from the breakdown,
+  WHEN, ORDER) and two tabs, SAID ON STREAM (`src/guide/said-panel.ts`) and CHAPTERS & TITLES
+  (each matching chapter a link to its start). The overview stays underneath as it was: BACK, Esc,
+  emptying the box or the browser's Back return to it at the same place. The address carries the
+  search (`?q=`, `&tab=chapters`, `&kind=talking`, `&when=2025|month|year`). A line opens
   the player with `&said=<words>`, whose search tab has a CHAT / SAID switch and
   marks the hits in amber on the activity strip. Results carry where they're from (Destiny on
   YouTube or on Kick, anythingelse, other embeds) and buttons pick which to show, newest, oldest
