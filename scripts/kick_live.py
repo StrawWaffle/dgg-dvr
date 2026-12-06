@@ -2,6 +2,9 @@
 
     GET /kick/<channel>.m3u8  ->  302 to Kick's live playlist, with a fresh token
     GET /kick/<channel>.jpg   ->  302 to the stream's current thumbnail (the addon's live posters)
+    GET /kick/<channel>/rewind.m3u8 (and rewind/<rendition>.m3u8)  ->  Kick's recording so far, as a
+        live playlist: players that can seek in live HLS (Nuvio, Stremio Web) rewind to the start
+        and still follow the stream. Only the playlists pass through here, never the video.
 
 Kick's live playlist needs a token that lasts about 10 minutes, so a static file can't hold it, and
 Kick's growing recording ends in #EXT-X-ENDLIST, so players stop where they caught up. This asks
@@ -12,6 +15,7 @@ so it can't be used to fetch Kick for anyone else. One request to Kick per chann
 most, however many people press play. Served on its own port (KICK_LIVE_PORT), apart from the
 service's /run and /event, so a public tunnel can point at this alone.
 """
+import gzip
 import json
 import os
 import re
@@ -24,20 +28,76 @@ import watch
 from common import ROOT
 
 CACHE_S = float(os.environ.get("KICK_LIVE_CACHE_S", "120"))  # well inside the token's ~10 minutes
-PATH = re.compile(r"^/kick/([a-z0-9_-]{1,30})\.(m3u8|jpg)$")
+PATH = re.compile(r"^/kick/([a-z0-9_-]{1,30})(?:\.(m3u8|jpg)|/rewind(?:/([a-z0-9]{1,16}))?\.m3u8)$")
+REWIND_CACHE_S = float(os.environ.get("KICK_REWIND_CACHE_S", "4"))  # under a piece's 12.5 s
+rewind_cache = {}  # recording playlist url -> (when, text)
 cache = {}  # channel -> (when, {"m3u8": playback url, "jpg": thumbnail} or None when offline)
 lock = threading.Lock()
 status = {"asked": 0, "kick": 0, "last": None}
 
 
-def allowed():
-    names = {"destiny"}
+def live_now():
     try:
-        live = json.loads((ROOT / "site" / "data" / "live-now.json").read_text(encoding="utf8"))
-        names |= {str(e.get("channel", "")).lower() for e in live.get("embeds") or []}
+        return json.loads((ROOT / "site" / "data" / "live-now.json").read_text(encoding="utf8"))
     except (OSError, ValueError):
-        pass
-    return names
+        return {}
+
+
+def allowed():
+    return {"destiny"} | {str(e.get("channel", "")).lower() for e in live_now().get("embeds") or []}
+
+
+def recording(channel):
+    """The master playlist of Kick's growing recording of the channel's live stream, or None."""
+    live = live_now()
+    if channel == "destiny":
+        return live.get("kick_src") if live.get("live") else None
+    return next((e.get("src") for e in live.get("embeds") or [] if str(e.get("channel", "")).lower() == channel), None)
+
+
+def kick_text(url):
+    """A playlist from Kick, shared by everyone asking within REWIND_CACHE_S."""
+    hit = rewind_cache.get(url)
+    if hit and time.time() - hit[0] < REWIND_CACHE_S:
+        return hit[1]
+    status["kick_playlists"] = status.get("kick_playlists", 0) + 1
+    text = watch.fetch(url, accept="application/vnd.apple.mpegurl").decode("utf8")
+    rewind_cache[url] = (time.time(), text)
+    for k in [k for k, v in rewind_cache.items() if time.time() - v[0] > 60]:
+        rewind_cache.pop(k, None)
+    return text
+
+
+def rewind_master(src):
+    """Kick's master playlist with each rendition pointed here; captions left out (their playlists
+    say finished, which would stop some players)."""
+    out = []
+    for line in kick_text(src).splitlines():
+        if line.startswith("#EXT-X-MEDIA:TYPE=SUBTITLES"):
+            continue
+        if line.startswith("#EXT-X-STREAM-INF"):
+            line = re.sub(r',SUBTITLES="[^"]*"', "", line)
+        elif line and not line.startswith("#"):
+            m = re.match(r"^([a-z0-9]{1,16})/playlist\.m3u8$", line)
+            if not m:
+                continue
+            line = f"rewind/{m[1]}.m3u8"
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def rewind_media(src, rendition):
+    """One rendition's playlist so far, without #EXT-X-ENDLIST (Kick writes it while the stream is
+    still going), so players keep reloading it; pieces point straight at Kick."""
+    base = src.rsplit("/", 1)[0] + f"/{rendition}/"
+    out = []
+    for line in kick_text(base + "playlist.m3u8").splitlines():
+        if line.startswith("#EXT-X-ENDLIST"):
+            continue
+        if line and not line.startswith("#") and "://" not in line:
+            line = base + line
+        out.append(line)
+    return "\n".join(out) + "\n"
 
 
 def playback(channel):
@@ -60,12 +120,17 @@ def playback(channel):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send(self, code, text, location=None):
+    def send(self, code, text, location=None, kind="text/plain; charset=utf-8"):
         body = text.encode()
+        zipped = len(body) > 1000 and "gzip" in self.headers.get("Accept-Encoding", "")
+        if zipped:
+            body = gzip.compress(body, 5)
         self.send_response(code)
         if location:
             self.send_header("Location", location)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -78,7 +143,9 @@ class Handler(BaseHTTPRequestHandler):
         if not m or m[1] not in allowed():
             return self.send(404, "not a channel this answers for\n")
         status["asked"] += 1
-        status["last"] = {"channel": m[1], "kind": m[2], "at": time.time()}
+        status["last"] = {"channel": m[1], "kind": m[2] or "rewind", "at": time.time()}
+        if not m[2]:
+            return self.rewind(m[1], m[3])
         try:
             url = (playback(m[1]) or {}).get(m[2])
         except Exception as e:
@@ -87,6 +154,19 @@ class Handler(BaseHTTPRequestHandler):
         if not url:
             return self.send(404, f"{m[1]} isn't live on Kick\n")
         self.send(302, "", location=url)
+
+    def rewind(self, channel, rendition):
+        src = recording(channel)
+        if not src:
+            return self.send(404, f"no recording of {channel}'s live stream yet\n")
+        try:
+            text = rewind_media(src, rendition) if rendition else rewind_master(src)
+        except urllib.error.HTTPError as e:
+            return self.send(404 if e.code in (403, 404) else 502, f"Kick answered {e.code}\n")
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "kick-live rewind:", channel, repr(e)[:200], flush=True)
+            return self.send(502, "Kick didn't answer\n")
+        self.send(200, text, kind="application/vnd.apple.mpegurl")
 
     do_HEAD = do_GET
 
