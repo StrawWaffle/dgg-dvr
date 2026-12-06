@@ -4,10 +4,11 @@
 import Shell from "../components/Shell.astro";
 ---
 <Shell>
-<!-- Where the first moment comes from: chat logs, Kick's recordings, YouTube's player. -->
+<!-- Where the first moment comes from: chat logs, Kick's recordings, YouTube's player (its script from youtube.com, its frame from youtube-nocookie.com). -->
 <link slot="head" rel="preconnect" href="https://vyneer.me" crossorigin>
 <link slot="head" rel="preconnect" href="https://stream.kick.com" crossorigin>
 <link slot="head" rel="preconnect" href="https://www.youtube.com">
+<link slot="head" rel="preconnect" href="https://www.youtube-nocookie.com">
 <link slot="head" rel="preconnect" href="https://i.ytimg.com">
 <script>
   import { startApp } from "../app";

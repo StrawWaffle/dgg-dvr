@@ -251,7 +251,8 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   } else {
     await youTubeApi();
     if (state.vod !== tape) return; // another tape was picked meanwhile
-    state.player = new window.YT!.Player("player", { videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
+    // youtube-nocookie.com: YouTube's privacy-enhanced mode, which YouTube says keeps nothing about the viewer until the video plays.
+    state.player = new window.YT!.Player("player", { host: YT_HOST, videoId: id, playerVars: { start: Math.floor(t || 0), rel: 0, playsinline: 1 }, events });
   }
   if (tape.custom) { status(); return; }
 }
@@ -309,15 +310,24 @@ function wire() {
 // Everything the first moment needs starts at once, side by side: the lists, the emote history,
 // YouTube's player script, and hls.js for Kick recordings (cached after the first visit).
 let youTube: Promise<void> | null = null;
-/** YouTube's IFrame API, loaded once. */
+/** Where the player's frame comes from: YouTube's privacy-enhanced mode. */
+const YT_HOST = "https://www.youtube-nocookie.com";
+/** YouTube's IFrame API, loaded once. Its script comes straight from the address found at build
+ *  time (astro.config.mjs): www.youtube.com/iframe_api, which only names it, sets YouTube's cookies,
+ *  so that is used only when the build didn't find it or the address no longer loads. */
 function youTubeApi(): Promise<void> {
   youTube ??= new Promise<void>((ok) => {
     if (window.YT && window.YT.loaded) { ok(); return; }
     const before = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => { before?.(); ok(); };
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    document.head.append(s);
+    const load = (src: string, fallback?: string) => {
+      const s = document.createElement("script");
+      s.src = src;
+      if (fallback) s.onerror = () => { s.remove(); load(fallback); };
+      document.head.append(s);
+    };
+    const api = "https://www.youtube.com/iframe_api";
+    if (import.meta.env.YT_WIDGET) load(import.meta.env.YT_WIDGET, api); else load(api);
   });
   return youTube;
 }

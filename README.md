@@ -7,7 +7,10 @@ not linked from strawwaffle.dev yet), built with Astro and TypeScript and publis
 ## How it fits together
 
 - Video: OmniBased's YouTube uploads (channel `UClt_id2lCH-wIFjiMWSMCWA`),
-  full Kick VODs re-uploaded automatically, embedded with the YouTube player.
+  full Kick VODs re-uploaded automatically, embedded with YouTube's privacy-enhanced
+  player (youtube-nocookie.com). The build looks up the current `www-widgetapi.js` from
+  `www.youtube.com/iframe_api` so visitors' browsers skip that request, which sets YouTube's
+  cookies; the page falls back to it if the lookup failed.
 - Chat: `vyneer.me/tools/logs?from=…&to=…` (CORS `*`), fetched by the page in
   30-minute pieces.
 - Start times: `site/data/vods.json`, built ahead of time. No server needed;

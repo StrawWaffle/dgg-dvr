@@ -39,7 +39,7 @@ declare global {
   interface Window {
     YT?: {
       loaded?: number;
-      Player: new (el: string | HTMLElement, opts: { videoId: string; playerVars?: Record<string, number | string>; events?: PlayerEvents }) => Player;
+      Player: new (el: string | HTMLElement, opts: { host?: string; videoId: string; playerVars?: Record<string, number | string>; events?: PlayerEvents }) => Player;
     };
     onYouTubeIframeAPIReady?: () => void;
   }

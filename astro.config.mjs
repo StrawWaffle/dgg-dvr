@@ -112,6 +112,17 @@ const siteData = {
   },
 };
 
+// YouTube's player script, found at build time. The player's frame comes from youtube-nocookie.com,
+// but https://www.youtube.com/iframe_api, the usual way in, sets YouTube's cookies on every visit:
+// it only names the current www-widgetapi.js (which sets none), so the page loads that directly.
+// Without it (no network, or the address changed shape) the page falls back to iframe_api.
+const ytWidget = await fetch("https://www.youtube.com/iframe_api", { signal: AbortSignal.timeout(10000) })
+  .then((r) => (r.ok ? r.text() : ""))
+  .then((js) => /var scriptUrl = '([^']+)'/.exec(js)?.[1].replaceAll("\\/", "/") ?? "")
+  .then((u) => (/^https:\/\/www\.youtube\.com\/s\/player\/\w+\/www-widgetapi\.vflset\/www-widgetapi\.js$/.test(u) ? u : ""))
+  .catch(() => "");
+if (!ytWidget) console.warn("YouTube's widget script not found; the player loads iframe_api instead");
+
 // Served at https://strawwaffle.dev/dgg-dvr/ (GitHub Pages). site/ holds what is served as it
 // is: the lists the updater writes (site/data), the favicon and the Kick userscript.
 export default defineConfig({
@@ -120,4 +131,5 @@ export default defineConfig({
   publicDir: "site",
   build: { format: "file" },
   integrations: [siteData, modulePreload],
+  vite: { define: { "import.meta.env.YT_WIDGET": JSON.stringify(ytWidget) } },
 });
