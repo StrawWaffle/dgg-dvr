@@ -6,7 +6,9 @@ Each month is its own spreadsheet with a tab per week; its front page links to
 the other months. A month is downloaded whole as .xlsx (no Google account
 needed) and read with the standard library. Rows that link to a VOD with
 ?t=<seconds> and have a subject or topic become chapters:
-{youtube id: [[seconds, "Subject: Topic"], ...]}.
+{youtube id: [[seconds, "Subject: Topic"], ...]}. Where each chapter's row is goes to
+data/lwod-rows.json: {youtube id: [[seconds, sheet id, tab gid, row]]}, so the player can link
+a chapter to its row in the sheet (a tab's gid is only on the sheet's htmlview page).
 
 Without --all only the newest two months are fetched again; older months stay
 as last read.
@@ -24,6 +26,7 @@ from common import ROOT, get, load_json
 # December 2026; its front page links every other month, and newer months link back.
 START = "1yFOD3KR1BDesNQgjB9IQH7HNTIiPc5u1FswLc90w-P4"
 OUT = ROOT / "data" / "lwod.json"
+ROWS = ROOT / "data" / "lwod-rows.json"
 MONTHS = ROOT / "data" / "lwod-months.json"  # {"2026-12": sheet id}
 FIRST_MONTH = "2026-01"  # the index starts in 2026
 M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -47,6 +50,24 @@ def sheets(z):
         path = target if target.startswith("xl/") else "xl/" + target
         out.append((s.get("name"), path, path.replace("worksheets/", "worksheets/_rels/") + ".rels"))
     return out
+
+
+def tab_gids(sheet_id, cache=True):
+    """{tab name as the .xlsx export names it: gid}, from the sheet's htmlview page, which lists every
+    tab with its gid. The export drops what Excel doesn't allow in a name (01/12-07/12/2026 is
+    0112-07122026 there) and cuts it at 31 characters."""
+    page = get(f"https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview", pace=5, cache=cache).decode("utf8", "replace")
+    out = {}
+    for name, gid in re.findall(r'items\.push\(\{name: "((?:[^"\\]|\\.)*)", pageUrl: "[^"]*?gid=(\d+)', page):
+        # The name is a JavaScript string: \/ for /, \xNN for some characters, \" for a quote.
+        name = re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m[1], 16)), name).replace("\\/", "/").replace('\\"', '"')
+        out[re.sub(r"[\\/?*\[\]:]", "", name)[:31]] = gid
+    return out
+
+
+def row_refs(refs, sheet_id, gids):
+    """{video: {seconds: (tab, row)}} -> {video: [[seconds, sheet id, gid, row]]}, tabs without a gid left out."""
+    return {v: [[t, sheet_id, gids[tab], r] for t, (tab, r) in sorted(m.items()) if tab in gids] for v, m in refs.items()}
 
 
 def cells(z, path, rels_path, strings):
@@ -103,8 +124,8 @@ def this_month(z, strings):
     return None
 
 
-def chapters(z, strings):
-    """{video id: [[seconds, label]]} from every weekly tab."""
+def chapters(z, strings, refs=None):
+    """{video id: [[seconds, label]]} from every weekly tab; `refs` gets {video: {seconds: (tab, row)}}."""
     out = {}
     for name, path, rels in sheets(z)[1:]:
         grid = cells(z, path, rels, strings)
@@ -125,16 +146,19 @@ def chapters(z, strings):
             subject, topic = row.get(cs, ("", None))[0], row.get(ct, ("", None))[0]
             if m and t and (subject or topic):
                 out.setdefault(m[1], []).append([int(t[1]), f"{subject}: {topic}" if subject and topic else subject or topic])
+                if refs is not None:
+                    refs.setdefault(m[1], {}).setdefault(int(t[1]), (name, r))
     return {k: sorted(v) for k, v in out.items()}
 
 
 def main(refresh_all=False):
     months = load_json(MONTHS, {})  # {"YYYY-MM": sheet id}
     lwod = load_json(OUT, {})
+    rows = load_json(ROWS, {})
     known = {v: k for k, v in months.items()}
     recent = set(sorted(months)[-2:]) if months else set()
     # Read the newest two months (or START) fresh; follow every link to a sheet not seen before.
-    todo = [months[m] for m in sorted(recent)] or [START]
+    todo = [months[m] for m in sorted(months if refresh_all else recent)] or [START]
     done = set()
     while todo:
         sid = todo.pop(0)
@@ -154,11 +178,17 @@ def main(refresh_all=False):
         todo += [x for x in linked_sheets(z, strings) if x not in done and x not in known]
         if month < FIRST_MONTH:
             continue
-        found = chapters(z, strings)
+        refs = {}
+        found = chapters(z, strings, refs)
         lwod.update(found)
+        try:
+            rows.update(row_refs(refs, sid, tab_gids(sid, cache=not fresh)))
+        except OSError as e:  # the links are a nicety: chapters still go out without them
+            print(f"{month}: no tab ids ({e})", flush=True)
         print(f"{month}: {len(found)} videos, {sum(len(v) for v in found.values())} chapters", flush=True)
     OUT.write_text(json.dumps(lwod, separators=(",", ":"), ensure_ascii=False), encoding="utf8")
     MONTHS.write_text(json.dumps(dict(sorted(months.items())), indent=1), encoding="utf8")
+    ROWS.write_text(json.dumps(dict(sorted(rows.items())), separators=(",", ":")), encoding="utf8")
     return lwod
 
 

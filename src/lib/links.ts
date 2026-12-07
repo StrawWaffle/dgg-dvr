@@ -46,3 +46,9 @@ export function kickWatchUrl(rec: { src: string; start?: number | null; title?: 
   if (t > 1) u.set("t", linkTime(t));
   return "watch.html?" + u;
 }
+
+/** A chapter's LWOD sheet row ("<sheet id>/<tab gid>/<row>", scripts/site-data.mjs) as a link to that row. */
+export function sheetRowUrl(ref: string): string | null {
+  const m = /^([\w-]+)\/(\d+)\/(\d+)$/.exec(ref);
+  return m ? `https://docs.google.com/spreadsheets/d/${m[1]}/edit#gid=${m[2]}&range=A${m[3]}` : null;
+}

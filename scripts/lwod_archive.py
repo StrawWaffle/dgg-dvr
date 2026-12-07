@@ -15,7 +15,8 @@ stream is matched to an upload in data/vods.json:
      of the sheet's (sheet dates often have day and month swapped, so both readings count).
 Chapters that run past the upload's length are dropped with the stream.
 
-Writes {OmniBased video id: [[seconds, "Subject: Topic"], ...]}.
+Writes {OmniBased video id: [[seconds, "Subject: Topic"], ...]}, and where each chapter's row is
+to data/lwod-archive-rows.json ({video: [[seconds, sheet id, tab gid, row]]}, as lwod_sheet.py).
 """
 import json
 import re
@@ -32,6 +33,7 @@ import lwod_sheet as L
 
 MONTHS = ROOT / "data" / "cache" / "lwod-archive-months.json"
 OUT = ROOT / "data" / "lwod-archive.json"
+ROWS = ROOT / "data" / "lwod-archive-rows.json"
 YEARS = {"2022": "1KlalQBqcEo6x2a9D4a6CRPxe4Vlvv4BO", "2023": "1PZZStlbo9zjqujgFSm_yHp7J-RCx07mv",
          "2024": "1NoiEhxjkQzwEH2VGNp7xFUXEWaqxkV5X", "2025": "1phHjpp_z7I1l1X6W9ZautOfy-DEd9DYX"}
 EXCEL = date(1899, 12, 30)
@@ -111,7 +113,7 @@ def streams(z, strings, year):
             d = dates(get(cd)[0], year)
             title = get(title_col)[0]
             if d and title and not re.fullmatch(r"[\d.E-]+", title):
-                cur = {"dates": d, "title": title, "sources": set(), "chapters": []}
+                cur = {"dates": d, "title": title, "sources": set(), "chapters": [], "refs": {}}
                 out.append(cur)
                 continue
             if not cur:
@@ -131,6 +133,7 @@ def streams(z, strings, year):
                 continue
             label = f"{subject}: {topic}" if subject and topic and subject.lower() != topic.lower() else subject or topic
             cur["chapters"].append([t, label])
+            cur["refs"].setdefault(t, (name, r))
     return [s for s in out if s["chapters"]]
 
 
@@ -182,6 +185,8 @@ def main():
     for key, sid in sorted(months.items()):
         z = L.workbook(sid, "--refresh" not in sys.argv)
         got = streams(z, L.shared(z), key.split("|")[0])
+        for s in got:
+            s["sid"] = sid
         found += got
     got = match(found, vods)
     out, long = {}, 0
@@ -191,6 +196,17 @@ def main():
             long += 1
             continue
         out[vid] = ch
+    rows, gids = {}, {}
+    for vid in out:
+        s = found[got[vid][0]]
+        if s["sid"] not in gids:
+            try:
+                gids[s["sid"]] = L.tab_gids(s["sid"])
+            except OSError as e:
+                print(f"{s['sid']}: no tab ids ({e})")
+                gids[s["sid"]] = {}
+        rows.update(L.row_refs({vid: s["refs"]}, s["sid"], gids[s["sid"]]))
+    ROWS.write_text(json.dumps(dict(sorted(rows.items())), separators=(",", ":")), encoding="utf8")
     OUT.write_text(json.dumps(dict(sorted(out.items())), separators=(",", ":"), ensure_ascii=False), encoding="utf8")
     for y in ("2022", "2023", "2024", "2025"):
         n_s = sum(1 for s in found if min(s["dates"]).year == int(y))

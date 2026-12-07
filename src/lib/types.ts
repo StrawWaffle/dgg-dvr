@@ -12,9 +12,13 @@ export interface VodRecord {
   source: string;
   /** [video time, seconds chat is off there], measured per hour of video. */
   fixes: [number, number][];
-  /** [video time, "Kind: text"]. */
-  chapters: [number, string][];
+  /** [video time, "Kind: text"]. The player's copy (data/chapters) can add where the chapter's row
+   * is in the LWOD sheet as a third element, "<sheet id>/<tab gid>/<row>"; vods.json never has it. */
+  chapters: Chapter[];
 }
+
+/** A chapter: [video time, "Kind: text", LWOD sheet row?] (VodRecord.chapters). */
+export type Chapter = [t: number, label: string, row?: string];
 
 /** data/embeds.json: [start, end, platform, name, rank?] (rank 0 or none: the most watched). */
 export type EmbedRecord = [number, number, string, string, number?];

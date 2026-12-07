@@ -1,7 +1,7 @@
 // DGG DVR's player: a YouTube VOD (or a Kick recording) with destiny.gg chat replayed beside it.
 // Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json
 // (the player reads its copy without chapters, data/tapes.json; lib/tapes.ts).
-import type { KickRecord, Vod, VodRecord } from "../lib/types";
+import type { Chapter, KickRecord, Vod, VodRecord } from "../lib/types";
 import { isKickPlaylist, kickId, kickPathStart } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
@@ -357,11 +357,11 @@ function loadLists(): Promise<void> {
 }
 
 /** A stream's chapters (data/chapters/<bucket>.json, with its neighbours'), fetched once per bucket. */
-const buckets = new Map<number, Promise<Record<string, [number, string][]>>>();
+const buckets = new Map<number, Promise<Record<string, Chapter[]>>>();
 function chapterBucket(id: string) {
   const n = bucketOf(id);
   let b = buckets.get(n);
-  if (!b) { b = get<Record<string, [number, string][]>>(`data/chapters/${n}.json`).catch(() => { buckets.delete(n); return {}; }); buckets.set(n, b); }
+  if (!b) { b = get<Record<string, Chapter[]>>(`data/chapters/${n}.json`).catch(() => { buckets.delete(n); return {}; }); buckets.set(n, b); }
   return b;
 }
 async function withChapters(v: VodRecord): Promise<void> {

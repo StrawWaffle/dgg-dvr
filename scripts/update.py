@@ -55,7 +55,7 @@ RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for the
 # started by service.py when WHISPER_URL is set): leave this at 0 there.
 KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
-PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json",
+PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
              "site/data/live-now.json", "data/transcripts"]
 

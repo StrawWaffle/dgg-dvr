@@ -338,6 +338,12 @@ body.resizing iframe { pointer-events: none; }
 #chap-list .body { min-width: 0; }
 #chap-list .k { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
 #chap-list .x { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+#chap-list li { position: relative; }
+#chap-list a.row {
+  position: absolute; top: 5px; right: 10px; padding: 0 4px; font-size: 11px; letter-spacing: .04em;
+  color: var(--muted); text-decoration: none; border: 1px solid transparent;
+}
+#chap-list a.row:hover, #chap-list a.row:focus-visible { color: var(--vfd); border-color: var(--line-strong); }
 #chap-list li.now button { background: #1f2d29; box-shadow: inset 2px 0 var(--vfd); }
 #chap-list li.now .t { color: var(--vfd); }
 #chap-list li.skip .x, #chap-list li.skip .t { opacity: .45; }

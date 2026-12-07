@@ -4,6 +4,7 @@ import { $ } from "../ui/dom";
 import { Matrix, VFD, icon } from "../ui/display";
 import { cleanTitle, fmt } from "../lib/time";
 import { stamp } from "../lib/zones";
+import type { Chapter } from "../lib/types";
 import { now, state, vod } from "./state";
 import { kickExpiry } from "./kick";
 import { askStart } from "./pasted";
@@ -39,7 +40,7 @@ export function drawDisplay(t: number): void {
 // Beside the status line, how long the playing chapter has left; on the chapter keys, which chapter
 // each goes to (as chapterJump in main.ts: back is this chapter's start, or the one before within 3 s of it).
 let leftShown = "", keysFor = "";
-function chapterInfo(chs: [number, string][], i: number, t: number) {
+function chapterInfo(chs: Chapter[], i: number, t: number) {
   const end = chs[i + 1]?.[0] ?? vod().duration;
   const left = i >= 0 && end > t ? `${fmt(end - t)} LEFT IN CHAPTER` : "";
   if (left !== leftShown) { leftShown = left; $("ch-left").textContent = left; }

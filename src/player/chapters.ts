@@ -2,7 +2,7 @@
 // clicks to chapter starts, and the end card.
 import { KINDS, chapterBody, kindColor, kindOf, labelKind } from "../lib/kinds";
 import { cleanTitle, fmt } from "../lib/time";
-import { watchUrl } from "../lib/links";
+import { sheetRowUrl, watchUrl } from "../lib/links";
 import { $, store, stored, storedText, unstore } from "../ui/dom";
 import { icon } from "../ui/display";
 import { now, playing, state, vod } from "./state";
@@ -43,7 +43,7 @@ export function showSide(which: Side): void {
 function fillChapterList() {
   const list = $("chap-list");
   list.textContent = "";
-  (state.vod ? state.vod.chapters : []).forEach(([t, label], i) => {
+  (state.vod ? state.vod.chapters : []).forEach(([t, label, row], i) => {
     const k = kindOf(label);
     const li = document.createElement("li");
     const b = document.createElement("button");
@@ -53,6 +53,14 @@ function fillChapterList() {
     b.querySelector(".k")!.textContent = k >= 0 ? KINDS[k]![0].toUpperCase() : labelKind(label).toUpperCase();
     b.querySelector(".x")!.textContent = chapterBody(label);
     li.append(b);
+    const sheet = row && sheetRowUrl(row);
+    if (sheet) {
+      // Beside the button, not in it, so a click opens the sheet without seeking.
+      const a = document.createElement("a");
+      a.className = "row"; a.href = sheet; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "SHEET"; a.title = "Open this chapter's row in the Last Week on Destiny sheet (new tab)";
+      li.append(a);
+    }
     list.append(li);
   });
   saveRules();
