@@ -233,26 +233,44 @@ function kickOnly(): Rec[] {
 // and growing, so his live time isn't left empty or filled with "between streams" embeds. After it
 // ends it stays as "just ended" (Kick's copy) until data/kick-vods.json lists that copy (kickOnly)
 // or OmniBased's upload covers it. rank -2 marks it among the embed blocks.
-interface LiveNow { live: boolean; start?: number | null; kick_start?: number | null; title?: string; kick_src?: string | null; ended?: number }
+interface LiveNow { live: boolean; start?: number | null; kick_start?: number | null; title?: string; kick_src?: string | null; ended?: number; youtube?: string | null; youtube_start?: number | null }
 let liveNow: LiveNow = { live: false };
 const LIVE_MAX = 24 * 3600; // older than this the file is stale (the watcher stopped), not a stream
 const JUST_ENDED = 6 * 3600; // how long an ended stream waits for Kick's copy to be listed
 interface LiveSpan { a: number; e: number; live: boolean; title: string; href?: string }
+/** The player at the moment `u` (unix) of his stream: Kick's recording as it's written, or YouTube's
+ * live stream (the source live.html last used, else Kick), with destiny.gg chat. Before either is
+ * known, live.html, which says so. Ended: Kick's copy, an ordinary recording. */
+function liveUrl(u: number): string {
+  const d = liveNow;
+  let yt = false;
+  try { yt = localStorage.getItem("dvr:live.source") === "youtube"; } catch { /* no storage */ }
+  if (d.kick_src && !(yt && d.youtube && d.live)) {
+    const s = d.kick_start || d.start!;
+    return kickWatchUrl({ src: d.kick_src, start: s, title: `Destiny: ${(d.title || "").trim() || "live"}`, ...(d.live ? { live: true, channel: "destiny" } : {}) }, Math.max(0, u - s));
+  }
+  if (d.youtube && d.live) {
+    const s = d.youtube_start || d.start!, q = new URLSearchParams({ v: d.youtube, start: String(s), live: "1", ch: "destiny" });
+    if (u - s > 1) q.set("t", linkTime(u - s));
+    return "watch.html?" + q;
+  }
+  return "live.html";
+}
+const LIVE_EDGE = 20; // the badge starts this many seconds behind now: Kick's playlist is ~15 s behind
 function liveSpan(): LiveSpan | null {
   const d = liveNow, now = Date.now() / 1000, a = d.start || d.kick_start;
   if (!a || now - a > LIVE_MAX || a > now) return null;
   const title = (d.title || "").trim() || "Destiny";
-  if (d.live) return { a, e: now, live: true, title, href: "live.html" };
+  if (d.live) return { a, e: now, live: true, title, href: liveUrl(a) };
   if (!d.ended || now - d.ended > JUST_ENDED || d.ended <= a) return null;
   const listed = (s: number, e: number) => Math.min(e, d.ended!) - Math.max(s, a) > (d.ended! - a) / 2;
   if (state.vods.some((v) => listed(v.start, v.start + v.duration)) || kickOnly().some((r) => listed(r.start, r.end))) return null;
-  const href = d.kick_src ? kickWatchUrl({ src: d.kick_src, start: d.kick_start || a, title: `Destiny: ${title}` }) : undefined;
-  return href ? { a, e: d.ended, live: false, title, href } : { a, e: d.ended, live: false, title };
+  return d.kick_src ? { a, e: d.ended, live: false, title, href: liveUrl(a) } : { a, e: d.ended, live: false, title };
 }
 const liveText = (l: LiveSpan) => `${l.live ? "LIVE" : "JUST ENDED"} · ${l.title}`;
 function liveBlock(l: LiveSpan, a: number, e: number, x: number, w: number): EmbedBlock {
   const b: EmbedBlock = { emb: true, platform: "live", text: liveText(l), x, w, abs: a, end: e, rank: -2, rec: null, live: l.live };
-  if (l.href) b.href = l.href;
+  if (l.href) b.href = liveUrl(a); // from where this day's part starts; a click picks the moment
   return b;
 }
 /** The live blocks drawn now, to grow each minute without drawing everything again. */
@@ -262,12 +280,15 @@ function liveBadge() {
   const l = liveSpan();
   if (!el) {
     el = document.createElement("a");
-    el.id = "live-badge"; el.className = "live-badge"; el.href = "live.html";
-    el.title = "Destiny is live: watch from the start or any moment since, with destiny.gg chat";
+    el.id = "live-badge"; el.className = "live-badge";
+    el.title = "Destiny is live: watch it now with destiny.gg chat (the timeline's LIVE block starts anywhere since)";
     $("count").after(el);
   }
-  el.hidden = !l || !l.live;
-  if (l && l.live) el.textContent = `LIVE ${hm(Date.now() / 1000 - l.a)}`;
+  const on = !!l && l.live;
+  el.hidden = !on;
+  // In the count's place while he's live, so the bar keeps its width (a count while filtering stays).
+  $("count").classList.toggle("while-live", on && state.kind === null && !state.channel);
+  if (on) { el.textContent = `LIVE ${hm(Date.now() / 1000 - l!.a)}`; el.href = liveUrl(Date.now() / 1000 - LIVE_EDGE); }
 }
 const liveKey = () => JSON.stringify([liveNow.live, liveNow.start, liveNow.ended, liveNow.kick_src, liveNow.title]);
 async function fetchLive(): Promise<void> {
@@ -883,7 +904,7 @@ function tipText(b: Block): DocumentFragment {
     const l = liveSpan();
     line("k", b.live ? "Destiny · live now" : "Destiny · just ended · Kick's recording");
     if (l) line("", l.title);
-    if (b.live) line("m", `Live since ${clock(b.abs)} ${zoneShort()} (${hm(Date.now() / 1000 - (l ? l.a : b.abs))}) · ${touch.matches ? "Tap again" : "Click"} to watch from the start or any moment since, with destiny.gg chat`);
+    if (b.live) line("m", `Live since ${clock(l ? l.a : b.abs)} ${zoneShort()} (${hm(Date.now() / 1000 - (l ? l.a : b.abs))}) · ${touch.matches ? "Tap again" : "Click"} to watch from that moment with destiny.gg chat; LIVE at the top goes to now`);
     else line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()} · ${b.href ? `${touch.matches ? "Tap again" : "Click"} to watch Kick's copy with destiny.gg chat; ` : ""}the full recording turns up here within the hour`);
   } else if (b.emb && b.rank < 0 && b.rec) {
     line("k", "Destiny · Kick's recording · not on YouTube yet");
@@ -1014,7 +1035,7 @@ function shelfKey(e: KeyboardEvent, row: HTMLElement) {
 }
 function openBlock(el: Element) {
   const b = blockOf.get(el)!;
-  if (b.emb) { if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) location.href = b.href; }
+  if (b.emb) { if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) go(b.href); }
   else go(watchUrl(b.v.id, b.at));
 }
 
@@ -1076,10 +1097,11 @@ export function initGuide(): void {
     if (!any && armed) { armed = null; tip.hidden = true; }
     const el = (e.target as Element).closest("a.blk");
     const b = el ? blockOf.get(el) : undefined;
-    if (!el || !b || (!b.emb && b.kind >= 0) || (b.emb && !b.rec)) return; // the live block: a plain link
+    if (!el || !b || (!b.emb && b.kind >= 0) || (b.emb && !b.rec && b.rank !== -2)) return;
     // An embed, or a stream with no breakdown: start where it was clicked.
     e.preventDefault();
     const r = el.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
+    if (b.emb && b.rank === -2) { go(liveUrl(b.abs + f * (b.end - b.abs))); return; }
     go(b.emb ? kickUrl(b.rec!, b.text, b.abs + f * (b.end - b.abs)) : watchUrl(b.v.id, b.at + f * b.w));
   });
 
