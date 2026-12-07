@@ -5,6 +5,7 @@
 import { state } from "./state";
 import { toast } from "./chapters";
 import type { Vod } from "../lib/types";
+import { fetchNow } from "../lib/now";
 
 const EDGE = 30; // seconds from the end that count as caught up (Kick's recording reloads every ~15 s)
 const AGAIN = 120;
@@ -18,18 +19,15 @@ export function bigscreenUrl(channel: string | undefined): string {
 // asked once per tape against data/live-now.json, which the updater keeps current. Kick's playlist
 // is still reloaded (harmless), but there's no live edge to catch up with.
 let askedFor: Vod | null = null;
-interface LiveNow { live?: boolean; kick_src?: string | null; youtube?: string | null; embeds?: { src: string }[] }
 function stillLive(v: Vod): void {
   if (askedFor === v) return;
   askedFor = v;
-  fetch(`data/live-now.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" })
-    .then((r) => (r.ok ? (r.json() as Promise<LiveNow>) : null))
-    .then((d) => {
-      if (!d) return;
-      const on = v.kick ? (d.live && d.kick_src === v.kick) || !!d.embeds?.some((e) => e.src === v.kick) : !!d.live && d.youtube === v.id;
-      if (!on) v.live = false;
-    })
-    .catch(() => {});
+  void fetchNow().then((d) => {
+    if (!d) return;
+    const on = v.kick ? (d.live && d.kick_src === v.kick) || !!d.embeds?.some((e) => e.src === v.kick)
+      : (!!d.live && d.youtube === v.id) || !!d.top?.some((e) => e.youtube === v.id);
+    if (!on) v.live = false;
+  });
 }
 
 export function liveTick(t: number): void {

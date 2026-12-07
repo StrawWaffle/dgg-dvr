@@ -179,6 +179,15 @@ One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tun
   every item carries the dot-matrix logo `site/icons/stremio-logo.png` (without one Stremio draws the title huge
   and cut off). Those files also work as an addon on their own (`stremio/manifest.json`), without live.
 
+**`/now.json`**, for the site: `live-now.json` as the watcher keeps it, plus `top`, chat's embeds on every platform
+(rank, platform, id, name, title, count in chat, picture, bigscreen link, and `kick` {src, start, title} or `youtube`
+where it plays in the player). Answered from what the addon keeps, so a request never adds one to the archive or a
+platform. The overview reads it every minute while the page is visible (falling back to `data/live-now.json`) for the
+LIVE block and badge, anythingelse's green button (the watcher follows anythingelse whether or not chat has it up),
+the 24 h view's current embed (clickable up to the now-line) and boring mode's LIVE NOW shelf. Every 5 minutes it
+also reads `data/version.json` (written by the build: a hash of the lists it reads and one of its code): new lists are
+fetched and drawn in place, new code offers a reload. The service worker never caches either file.
+
 Kick live (`scripts/kick_live.py`): Kick's growing recording says `#EXT-X-ENDLIST` (players stop where they caught
 up), and the live playlist needs a token that lasts about 10 minutes. So `GET /kick/<channel>.m3u8` redirects to
 Kick's live playlist, asking Kick at most once per channel per 2 minutes, `/kick/<channel>.jpg` to the stream's

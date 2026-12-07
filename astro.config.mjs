@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,6 +110,14 @@ const siteData = {
       await writeFile(join(out, "data", "thumbs.json"), JSON.stringify(hashes));
       await mkdir(join(out, "data", "kick-thumbs"), { recursive: true });
       for (const [name, from] of await kickPictures(hashes, thumbsCache)) await copyFile(from, join(out, "data", "kick-thumbs", name));
+      // data/version.json: what an open overview checks every few minutes (src/guide/guide.ts). "data"
+      // changes with the lists it reads, "code" with the code and styles (their names carry their hash).
+      const hash = (parts) => { const h = createHash("sha256"); for (const p of parts) h.update(p).update("|"); return h.digest("hex").slice(0, 16); };
+      const lists = ["tapes.json", "embeds.json", "kick-vods.json", "thumbs.json", "vods.json"];
+      const data = hash(await Promise.all(lists.map((f) => readFile(join(out, "data", f)).catch(() => ""))));
+      const code = hash((await readdir(join(out, "_astro"))).filter((f) => /\.(js|css)$/.test(f)).sort());
+      await writeFile(join(out, "data", "version.json"), JSON.stringify({ data, code }));
+      logger.info(`version: data ${data}, code ${code}`);
     },
   },
 };
