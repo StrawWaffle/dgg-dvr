@@ -110,6 +110,17 @@ class Addon(unittest.TestCase):
         self.assertTrue(metas[2]["poster"].endswith("/icons/live/linkers.png"))
         self.assertIn("1 in destiny.gg chat is watching", metas[3]["description"])
 
+    def test_now(self):
+        body = live_addon.now("https://h")
+        self.assertFalse(body["live"])
+        self.assertEqual(body["embeds"], [{"channel": "gemzar", "src": REC}])  # live-now.json as it is
+        top = body["top"]
+        self.assertEqual([(t["rank"], t["platform"], t["id"]) for t in top], [(0, "kick", "Gemzar"), (1, "twitch", "emiru"), (2, "linkers", "pizza"), (3, "facebook", "x")])
+        self.assertEqual(top[0]["kick"]["src"], REC)  # the watcher's recording, matched in any case
+        self.assertNotIn("kick", top[1])
+        self.assertEqual(top[1]["picture"], "https://h/twitch/emiru.jpg")
+        self.assertEqual(top[3]["bigscreen"], "https://www.destiny.gg/bigscreen#facebook/x")
+
     def test_archive_is_handed_on(self):
         code, body = live_addon.addon("catalog/movie/dggdvr-streams/genre=2025&skip=100.json", "https://h")
         self.assertEqual((code, self.pages[-1]), (200, "catalog/movie/dggdvr-streams/genre=2025&skip=100.json"))

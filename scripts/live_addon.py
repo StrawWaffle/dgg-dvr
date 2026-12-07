@@ -8,6 +8,7 @@ he's live. Everything is answered on request, so it's never behind.
     /twitch/<channel>.m3u8, /rumble/<id>.m3u8, /angelthump/<channel>.m3u8
                                                                   302 to the stream, looked up on play
     /twitch/<channel>.jpg, /rumble/<id>.jpg                       302 to its current picture
+    /now.json                                                     the overview's live data (now())
 
 Kick has its own routes (kick_live.py). YouTube plays by id in the apps, so it needs none. The
 lookups are Glorp's (shared/.../video/Resolver.kt, Rumble.kt, AngelThump.kt): Twitch's web player
@@ -196,20 +197,45 @@ def items(base):
     for e in embeds():
         p, i = e["platform"], e["id"]
         name = e["title"] if p == "youtube" and e["title"] else (e["title"] or i)
-        if p == "youtube":
-            poster = f"https://i.ytimg.com/vi/{urllib.parse.quote(i)}/hqdefault.jpg"
-        elif p in ("kick", "twitch", "rumble"):
-            poster = f"{base}/{p}/{i}.jpg"
-        elif p == "angelthump":
-            poster = f"https://thumbnail.angelthump.com/thumbnails/{urllib.parse.quote(i.lower())}.jpeg"
-        else:
-            poster = f"{POSTERS}/{p if p in PLATFORMS else 'live'}.png"
+        poster = picture(base, p, i)
         where = PLATFORMS.get(p, p)
         out.append({"id": item_id(p, i), "type": "movie", "name": name, "poster": poster, "background": poster,
                     "posterShape": "landscape", "logo": LOGO,
                     "releaseInfo": f"{e['count']} in chat · {where}",
                     "description": f"{i} on {where}. {e['count']} in destiny.gg chat {'is' if e['count'] == 1 else 'are'} watching it."})
     return out
+
+
+def picture(base, platform, id_):
+    if platform == "youtube":
+        return f"https://i.ytimg.com/vi/{urllib.parse.quote(id_)}/hqdefault.jpg"
+    if platform in ("kick", "twitch", "rumble"):
+        return f"{base}/{platform}/{id_}.jpg"
+    if platform == "angelthump":
+        return f"https://thumbnail.angelthump.com/thumbnails/{urllib.parse.quote(id_.lower())}.jpeg"
+    return f"{POSTERS}/{platform if platform in PLATFORMS else 'live'}.png"
+
+
+def now(base):
+    """GET /now.json, for the site's overview (read every minute while a page is open): live-now.json as
+    the watcher keeps it (Destiny, and the growing Kick recordings it follows: chat's top Kick embeds
+    and anythingelse), plus "top", chat's embeds on every platform, most watched first, each with where
+    it plays. Answered from what's kept here; no request goes out that embeds() wouldn't make anyway."""
+    live = kick_live.live_now()
+    recs = {str(e.get("channel", "")).lower(): e for e in live.get("embeds") or []}
+    top = []
+    for rank, e in enumerate(embeds()):
+        p, i = e["platform"], e["id"]
+        row = {"rank": rank, "platform": p, "id": i, "where": PLATFORMS.get(p, p),
+               "name": "YouTube" if p == "youtube" else i, "title": e["title"], "count": e["count"],
+               "picture": picture(base, p, i), "bigscreen": f"https://www.destiny.gg/bigscreen#{p}/{i}"}
+        if p == "youtube":
+            row["youtube"] = i
+        rec = recs.get(i.lower()) if p == "kick" else None
+        if rec and rec.get("src"):
+            row["kick"] = {"src": rec["src"], "start": rec.get("start"), "title": rec.get("title") or ""}
+        top.append(row)
+    return {**live, "top": top, "now": int(time.time())}
 
 
 def bigscreen(platform, id_):

@@ -166,6 +166,13 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get("Host", "")
         base = ("http://" if host.startswith(("127.0.0.1", "localhost")) else "https://") + host
         # The addon: at the root (its address is <host>/manifest.json), and under /live/ as first published.
+        if path == "/now.json":
+            try:
+                self.json(200, live_addon.now(base))
+            except Exception as e:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "now.json:", repr(e)[:200], flush=True)
+                self.json(502, {"error": "not available"})
+            return True
         sub = path[len("/live/"):] if path.startswith("/live/") else path[1:]
         if sub == "manifest.json" or sub.startswith(("catalog/", "meta/", "stream/")):
             try:

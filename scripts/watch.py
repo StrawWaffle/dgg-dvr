@@ -13,7 +13,7 @@
 - Top embeds: the archive's /embeds (on the shared network, free) gives what chat is
   watching. A Kick channel in the top three is followed while it's live (Kick's
   livestream API every KICK_EVERY); its growing recording goes into live-now.json's
-  "embeds" for the live page while chat has it up; when it goes offline, update.py --kick <channel> runs
+  "embeds" for the live page while chat has it up (anythingelse always, chat or not: ALWAYS); when it goes offline, update.py --kick <channel> runs
   every TRY_EVERY until its recording is on the site, for up to TRY_FOR. The 6-hourly
   full update still looks for anything missed.
 
@@ -45,6 +45,8 @@ FEED_EVERY = float(os.environ.get("FEED_EVERY_MIN", "3")) * 60
 FEED_FOR = float(os.environ.get("WATCH_HOURS", "12")) * 3600
 FORGET = 12 * 3600  # a followed channel nobody embedded for this long is dropped
 EMBED_GONE = 30 * 60  # a live embed leaves the live page once it's been out of the top three this long
+# Followed whether or not chat has it up: the overview's second channel, which gets its own LIVE button.
+ALWAYS = ("anythingelse",)
 
 
 def log(*a):
@@ -208,6 +210,8 @@ class Watcher:
 
     def check_followed(self, now):
         changed = False
+        for ch in ALWAYS:
+            self.followed.setdefault(ch, {"since": now, "seen": now, "live": None, "checked": 0})["seen"] = now
         for ch, f in list(self.followed.items()):
             if now - f["checked"] < KICK_EVERY:
                 continue
@@ -216,6 +220,8 @@ class Watcher:
             if live is None:
                 continue
             if live:
+                if not f["live"]:
+                    f["since"] = now
                 f["live"] = True
                 # Kick's recording of it so far, for the live page (looked for every KICK_EVERY until found).
                 if ch not in self.live_embeds and now - f["seen"] < EMBED_GONE:
@@ -228,6 +234,12 @@ class Watcher:
                 continue
             if self.live_embeds.pop(ch, None):
                 changed = True
+            if ch in ALWAYS:  # stays followed, checked every KICK_EVERY
+                if f["live"]:
+                    log(ch, "went offline")
+                    self.looking[ch] = {"after": f["since"], "until": now + TRY_FOR, "tried": 0}
+                f["live"] = False
+                continue
             if f["live"]:  # was live while we followed it: its recording should be on Kick soon
                 log(ch, "went offline")
                 self.looking[ch] = {"after": f["since"], "until": now + TRY_FOR, "tried": 0}
