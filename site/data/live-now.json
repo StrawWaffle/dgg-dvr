@@ -9,18 +9,6 @@
  "kick_id": "01a25245-2180-7c0b-a0f3-c4d99e54bbb6",
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/7/13/13/EnURVlmUXi57/media/hls/master.m3u8",
-   "start": 1796649196,
-   "title": "Dan Wars: Revenge of the Moot - News & Politics - Something Else?"
-  },
-  {
-   "channel": "drt0",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/7/20/48/fKaOjeOISlp1/media/hls/master.m3u8",
-   "start": 1796676508,
-   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
-  },
-  {
    "channel": "lonerbox",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/RhRjb7ZIhbd8/2026/12/7/16/0/InL4D2xtQsUd/media/hls/master.m3u8",
    "start": 1796659238,
