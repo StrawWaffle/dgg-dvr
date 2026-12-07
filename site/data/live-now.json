@@ -9,11 +9,17 @@
  "kick_id": "01a24d31-5f38-7053-a932-fe6e07512325",
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/7/5/48/h4jw0laS62xK/media/hls/master.m3u8",
+   "start": 1796622512,
+   "title": "Dan Wars: Revenge of the Moot - News & Politics - Something Else?"
+  },
+  {
    "channel": "xqc",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/6/23/39/3MMmNNyyDTBM/media/hls/master.m3u8",
    "start": 1796600364,
    "title": "4908304982309495798598475934795634586754572"
   }
  ],
- "checked": 1796621114
+ "checked": 1796622570
 }
