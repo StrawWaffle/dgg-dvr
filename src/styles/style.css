@@ -245,14 +245,14 @@ button { font: inherit; color: inherit; }
 /* The side panel's tabs, and the chapter list. */
 #side-tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
 #side-tabs .tabs { display: contents; } /* the tabs alone in their tablist (⚙ isn't one); laid out as before */
-#side-tabs[hidden], #lines[hidden], #chap-list[hidden] { display: none; }
+#side-tabs[hidden], #lines[hidden], #chap-list[hidden], #read-panel[hidden] { display: none; }
 #side-tabs button {
   flex: 1; height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent;
   color: var(--muted); font: 13px var(--mono); letter-spacing: .06em; cursor: pointer;
 }
 #side-tabs button:hover { color: var(--text); }
 #side-tabs { position: relative; }
-#side-tabs #tab-chapters[hidden] { display: none; }
+#side-tabs :is(#ptab-chapters, #ptab-said)[hidden] { display: none; }
 #side-tabs #chat-opts { flex: none; width: 36px; font: 15px/1 system-ui, sans-serif; }
 #side-tabs #chat-opts[aria-expanded="true"] { color: var(--vfd); }
 #chat-menu {
@@ -272,6 +272,23 @@ button { font: inherit; color: inherit; }
 }
 #chat-menu .sizes button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
 /* Search this stream's chat. */
+/* SAID: the transcript, following the video (readalong.ts). */
+#read-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+#read-list { position: relative; list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; font-size: 13px; }
+#read-list button {
+  display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: start; width: 100%;
+  padding: 4px 10px; background: none; border: 0; text-align: left; color: var(--muted); font: inherit; cursor: pointer; line-height: 1.4;
+}
+#read-list button:hover { background: #1f2d29; color: var(--text); }
+#read-list .t { color: var(--vfd-dim); text-align: right; font: 11px var(--mono); padding-top: 2px; }
+#read-list li.now button { background: #1f2d29; box-shadow: inset 2px 0 var(--vfd); color: var(--text); }
+#read-list li.now .t { color: var(--vfd); }
+#read-list li.none { padding: 8px 10px; color: var(--muted); }
+#read-back {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 10px;
+  background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer;
+}
+#read-back[hidden] { display: none; }
 #search-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #search-panel[hidden] { display: none; }
 #search-form { padding: 8px 10px 0; }

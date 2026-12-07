@@ -194,3 +194,16 @@ describe("search syntax, as Filmot's", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("read-along", () => {
+  it("finds the line playing", async () => {
+    const { lineAt } = await import("../src/lib/said");
+    const lines = [{ t: 0 }, { t: 10 }, { t: 20 }];
+    expect(lineAt(lines, -5)).toBe(-1);
+    expect(lineAt([{ t: 5 }], 0)).toBe(-1);
+    expect(lineAt(lines, 0)).toBe(0);
+    expect(lineAt(lines, 9.4)).toBe(0);
+    expect(lineAt(lines, 19.6)).toBe(2);
+    expect(lineAt(lines, 999)).toBe(2);
+  });
+});

@@ -21,18 +21,22 @@ const chapterKind = (i: number) => kindOf(vod().chapters[i]![1]);
 const chapterText = (i: number) => chapterBody(vod().chapters[i]![1]);
 const kindName = (i: number) => KINDS[chapterKind(i)]![0];
 
-// ---------- the side panel: chat, chapters, or a search of this stream's chat ----------
-type Side = "chat" | "chapters" | "search";
+// ---------- the side panel: chat, chapters, what was said (readalong.ts), or a search ----------
+type Side = "chat" | "chapters" | "said" | "search";
 export let side: Side = "chat";
+/** Whether the tape has a transcript (readalong.ts finds out after it opens). */
+let hasSaid = false;
+export function setHasSaid(has: boolean): void { hasSaid = has; $("ptab-said").hidden = !has; if (!has && !$("read-panel").hidden) showSide(side); }
 export function showSide(which: Side): void {
   side = which;
   store("dvr:side", which);
   const hasCh = !!(state.vod && state.vod.chapters.length);
-  if (which === "chapters" && !hasCh) which = "chat";
+  if ((which === "chapters" && !hasCh) || (which === "said" && !hasSaid)) which = "chat";
   $("side-tabs").hidden = false;
-  $("tab-chapters").hidden = !hasCh;
-  for (const [tab, panel] of [["chat", "lines"], ["chapters", "chap-list"], ["search", "search-panel"]] as const) {
-    $(`tab-${tab}`).setAttribute("aria-selected", String(which === tab));
+  $("ptab-chapters").hidden = !hasCh;
+  $("ptab-said").hidden = !hasSaid;
+  for (const [tab, panel] of [["chat", "lines"], ["chapters", "chap-list"], ["said", "read-panel"], ["search", "search-panel"]] as const) {
+    $(`ptab-${tab}`).setAttribute("aria-selected", String(which === tab));
     $(panel).hidden = which !== tab;
   }
   $("resume").hidden = which !== "chat" || pinned;
@@ -277,14 +281,14 @@ export function chaptersOpened(): void {
 
 export function initChapters(): void {
   const saved = storedText("dvr:side", "chat");
-  side = saved === "chapters" || saved === "search" ? saved : "chat";
+  side = saved === "chapters" || saved === "said" || saved === "search" ? saved : "chat";
   rules = stored<Record<string, Rule> | null>("dvr:chapters", null)
     ?? Object.fromEntries(stored<string[]>("dvr:skip", []).map((k) => [k, "skip" as Rule])); // the first version's list
   fastRate = stored<number>("dvr:fast", 2) || 2;
 
-  $("tab-chat").onclick = () => showSide("chat");
-  $("tab-chapters").onclick = () => showSide("chapters");
-  $("tab-search").onclick = () => showSide("search");
+  $("ptab-chat").onclick = () => showSide("chat");
+  $("ptab-chapters").onclick = () => showSide("chapters");
+  $("ptab-search").onclick = () => showSide("search");
   $("chap-list").addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLElement>("button[data-i]");
     if (!b || !state.ready) return;

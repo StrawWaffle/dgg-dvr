@@ -310,3 +310,13 @@ export async function cats(): Promise<Map<string, Cat>> {
   const ix = await loadIndex();
   return new Map(ix.streams.map((s) => [s[0], s[3] ?? "dy"]));
 }
+
+/** The last line starting at or before t (-1: before the first). */
+export function lineAt(list: { t: number }[], t: number): number {
+  let lo = 0, hi = list.length - 1, at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid]!.t <= t + 0.5) { at = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return at;
+}

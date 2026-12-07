@@ -16,6 +16,7 @@ import { initMedia, mediaTick } from "./media";
 import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
 import { drawHeat, initHeat, resetHeat } from "./heat";
 import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
+import { initSaid, saidOpened, saidTick } from "./readalong";
 import { initQol, shot } from "./qol";
 import { clipTapeChanged, initClip } from "./clip";
 import { initSearch, openSaid } from "./search";
@@ -149,6 +150,7 @@ async function tick() {
   drawDisplay(t);
   if (!state.ready) return; // chat shows the opening moment while the player starts
   chapterTick(t);
+  saidTick(t);
   mediaTick(t);
   savePosition(t);
   if (route() === "player") followUrl(t);
@@ -217,6 +219,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   $<HTMLSelectElement>("vod").value = id;
   $("ch-prev").hidden = $("ch-next").hidden = !tape.chapters.length;
   chaptersOpened();
+  void saidOpened();
   resetHeat();
   setAddress(shareUrl(t || 0, msg));
   // Chat, and the emotes and flairs of the moment, load while the player starts.
@@ -438,6 +441,7 @@ export function initPlayer(): void {
   wire();
   initPasted();
   initChapters();
+  initSaid();
   initQol();
   initClip();
   initSearch();
