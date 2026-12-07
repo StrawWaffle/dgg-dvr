@@ -77,7 +77,8 @@ function sleepTick() {
 
 // ---------- chat options: timestamps, flairs, text size, which side ----------
 // From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
-const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true]] as const;
+const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true],
+  ["nsfw", "MESSAGES MARKED NSFW", true], ["nsfl", "MESSAGES MARKED NSFL", true]] as const; // off: those messages hide (chat.ts marks them)
 let chatOpts: Record<string, unknown> & { size?: string; side?: string } = {};
 function applyChatOpts() {
   const lines = $("lines");

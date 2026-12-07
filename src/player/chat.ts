@@ -3,6 +3,7 @@
 import type { ChatMessage } from "../lib/types";
 import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib/emotes";
 import { fmt, iso } from "../lib/time";
+import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chattext";
 import { $ } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
 import { copy, status } from "./deck";
@@ -170,11 +171,25 @@ function emoteEl(name: string) {
   d.setAttribute("role", "img"); d.setAttribute("aria-label", name);
   return d;
 }
+// A message saying NSFW, NSFL or SPOILERS marks its links (chat-gui's nsfw-link etc.: a dashed
+// underline in red, yellow or pink); ||text|| is hidden until clicked.
+const TAG_TITLE: Record<string, string> = { nsfw: "Marked NSFW", nsfl: "Marked NSFL", spoilers: "Marked as spoilers" };
 function renderText(text: string, ts: number) {
   const outer = document.createElement("span");
   outer.className = "text";
   let el = outer;
   if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
+  const tag = linkTag(text);
+  spoilerParts(text).forEach((part, i) => {
+    if (!(i % 2)) { words(el, part, ts, tag); return; }
+    const sp = document.createElement("span");
+    sp.className = "spoiler"; sp.title = "Spoiler: click to show";
+    words(sp, part, ts, tag);
+    el.append(sp);
+  });
+  return outer;
+}
+function words(el: HTMLElement, text: string, ts: number, tag: LinkTag) {
   for (const [i, word] of text.split(/(\s+)/).entries()) {
     if (i % 2) { el.append(word); continue; }
     const em = emoteAt(word, ts), nm = em ? null : /^@?([A-Za-z0-9_]{3,})[^A-Za-z0-9_]*$/.exec(word);
@@ -187,11 +202,11 @@ function renderText(text: string, ts: number) {
     }
     else if (/^https?:\/\/\S+$/i.test(word)) {
       const a = document.createElement("a");
-      a.className = "externallink"; a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      a.className = "externallink" + (tag ? ` ${tag}-link` : ""); a.href = word; a.textContent = word; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+      if (tag) a.title = TAG_TITLE[tag]!;
       el.append(a);
     } else el.append(word);
   }
-  return outer;
 }
 function timeEl(m: ChatMessage, li: HTMLElement) {
   const t = document.createElement("time");
@@ -206,6 +221,11 @@ function line(m: ChatMessage) {
   li.dataset.key = `${m.ts}-${m.nick}`;
   li.dataset.username = m.nick.toLowerCase();
   li.className = ["msg-chat", "msg-user", ...m.flairs.filter((f) => /^[\w-]+$/.test(f))].join(" ");
+  if (li.dataset.username === "destiny") li.classList.add("msg-destiny");
+  const tag = linkTag(m.text);
+  if (tag === "nsfw" || tag === "nsfl") li.classList.add(`msg-${tag}`); // the ⚙ menu can hide these
+  const named = mentionedWords(m.text, m.nick);
+  if (named.length) li.dataset.mentioned = named.join(" "); // harsh hiding (chatters.ts)
   li.append(timeEl(m, li));
   let color: string | null = null, best = Infinity;
   const features = document.createElement("span");
@@ -326,6 +346,10 @@ export function initChat(): void {
   lines.addEventListener("scroll", () => {
     pinned = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
     $("resume").hidden = pinned;
+  });
+  lines.addEventListener("click", (e) => {
+    const sp = (e.target as Element).closest(".spoiler");
+    if (sp && !(e.target as Element).closest("a")) sp.classList.toggle("shown");
   });
   $("resume").onclick = () => { pinned = true; lines.scrollTop = lines.scrollHeight; $("resume").hidden = true; };
 }

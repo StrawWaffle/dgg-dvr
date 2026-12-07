@@ -208,6 +208,19 @@ button { font: inherit; color: inherit; }
    tall emotes over the line above, as on the site. Its ::before/::after effects stay inside the emote. */
 #lines .emote { display: inline-block; position: relative; overflow: hidden; text-indent: -999em; }
 #lines .greentext { color: var(--green); }
+/* As destiny.gg: a message saying NSFW, NSFL or SPOILERS gives its links a dashed underline. */
+#lines a:is(.nsfw-link, .nsfl-link, .spoilers-link) { text-decoration: none; border-bottom: 1px dashed; }
+#lines a.nsfw-link { border-bottom-color: #ff0000; }
+#lines a.nsfl-link { border-bottom-color: #fff000; }
+#lines a.spoilers-link { border-bottom-color: #ff80ce; }
+#lines.no-nsfw li.msg-nsfw, #lines.no-nsfl li.msg-nsfl { display: none; }
+/* ||spoiler||: a dark bar until clicked. */
+#lines .spoiler { background: #3a3d42; color: transparent; border-radius: 2px; cursor: pointer; }
+#lines .spoiler > * { visibility: hidden; }
+#lines .spoiler.shown { background: #2a2d31; color: inherit; }
+#lines .spoiler.shown > * { visibility: visible; }
+/* Destiny's own messages: destiny.gg's highlight blue. */
+#lines li.msg-destiny { background: #06263e; box-shadow: inset 2px 0 #02c2ff; }
 #lines a.externallink { color: #8fb8de; }
 /* Combos: "N X HITS" while counting, "C-C-C-COMBO" once broken; bigger with the count. */
 #lines .chat-combo { display: inline-block; position: relative; padding-left: .6em; line-height: 2em; color: #dedede; }
@@ -302,6 +315,9 @@ button { font: inherit; color: inherit; }
 #user-menu p { margin: 2px 6px 6px; color: var(--vfd); overflow: hidden; text-overflow: ellipsis; }
 #user-menu button { padding: 5px 6px; background: none; border: 0; border-radius: 3px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
 #user-menu button:hover { background: #1f2d29; color: var(--vfd); }
+#chat-menu .ignore { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+#chat-menu .ignore input[type=text] { width: 100%; box-sizing: border-box; padding: 4px 6px; background: var(--glass); border: 1px solid var(--line-strong); color: var(--text); font: inherit; }
+#chat-menu .ignore input[type=text]:focus { outline: none; border-color: var(--vfd); }
 #chat-menu .people { margin-top: 10px; max-height: 160px; overflow-y: auto; }
 #chat-menu .people .k { margin: 6px 0 3px; color: var(--muted); font-size: 11px; }
 #chat-menu .people .who { display: flex; justify-content: space-between; align-items: center; color: var(--text); }

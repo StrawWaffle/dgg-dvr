@@ -1,11 +1,14 @@
 // Chatters: click a name in chat to highlight or hide them (the lists live in this browser and
 // show in the ⚙ menu); click a name mentioned in a message to follow the conversation between the
 // two (everyone else fades, until × or Esc); and the chat column's width, dragged at its inner edge.
+// Names can also be typed into the ⚙ menu to hide them, and HARSH also hides messages that mention
+// a hidden name (destiny.gg's "Harsh ignore").
 import { $, pageZoom, store, stored, unstore } from "../ui/dom";
+import { typedNames } from "../lib/chattext";
 import { osd } from "./deck";
 import { showSide } from "./chapters";
 
-let people: { hl: string[]; hide: string[] } = { hl: [], hide: [] };
+let people: { hl: string[]; hide: string[]; harsh?: boolean } = { hl: [], hide: [] };
 let css: HTMLStyleElement;
 let convo: [string, string] | null = null, convoCss: HTMLStyleElement; // lower case, as data-username
 
@@ -21,8 +24,10 @@ function setConvo(pair: [string, string] | null, shown: [string, string] = ["", 
 function applyPeople() {
   const sel = (n: string) => `#lines li[data-username="${CSS.escape(n)}"]`;
   css.textContent = people.hl.map((n) => `${sel(n)} { background: #262212; box-shadow: inset 2px 0 #c9a640; }`).join("\n")
-    + "\n" + people.hide.map((n) => `${sel(n)} { display: none; }`).join("\n");
+    + "\n" + people.hide.map((n) => `${sel(n)} { display: none; }`).join("\n")
+    + (people.harsh ? "\n" + people.hide.map((n) => `#lines li[data-mentioned~="${CSS.escape(n)}"] { display: none; }`).join("\n") : "");
   store("dvr:people", people);
+  $<HTMLInputElement>("harsh").checked = !!people.harsh;
   const box = $("chat-menu").querySelector(".people")!;
   box.textContent = "";
   for (const [list, label] of [["hl", "HIGHLIGHTED"], ["hide", "HIDDEN"]] as const) {
@@ -96,9 +101,25 @@ export function initChatters(): void {
   document.addEventListener("click", (e) => { if (!userMenu.hidden && !(e.target as Element).closest("#user-menu")) userMenu.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") userMenu.hidden = true; });
   $("lines").addEventListener("scroll", () => (userMenu.hidden = true));
+  const form = document.createElement("form");
+  form.className = "ignore";
+  form.innerHTML = `<input type="text" placeholder="Hide a name (Enter)" aria-label="Hide chatters by name, separated by spaces" autocomplete="off" spellcheck="false">`
+    + `<label title="Also hide messages that mention a hidden name"><input type="checkbox" id="harsh">HARSH: ALSO HIDE MENTIONS</label>`;
+  const typed = form.querySelector<HTMLInputElement>("input[type=text]")!;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const names = typedNames(typed.value);
+    if (!names.length) return;
+    people.hl = people.hl.filter((n) => !names.includes(n));
+    people.hide = [...new Set([...people.hide, ...names])];
+    typed.value = "";
+    applyPeople();
+    osd(`HIDING ${names.join(", ").toUpperCase()}`);
+  };
+  form.querySelector<HTMLInputElement>("#harsh")!.onchange = (e) => { people.harsh = (e.target as HTMLInputElement).checked; applyPeople(); };
   const box = document.createElement("div");
   box.className = "people";
-  $("chat-menu").append(box);
+  $("chat-menu").append(form, box);
   applyPeople();
 
   const w = stored<number>("dvr:chatw", 0);
