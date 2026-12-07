@@ -13,6 +13,7 @@ import { KINDS, chapterBody, kindOf } from "../lib/kinds";
 import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/time";
 import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
+import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type TopEmbed } from "../lib/now";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -23,7 +24,10 @@ interface Seg { a: number; e: number; kind: number; text: string; low?: string }
 interface StreamBlock extends Seg { emb?: false; x: number; w: number; v: VodRecord; at: number; abs?: number }
 /** A Kick recording of an embedded channel, while Kick keeps it. */
 interface Rec { channel: string; start: number; end: number; expires: number; src: string; title: string; thumb?: string | undefined }
-interface EmbedBlock { emb: true; platform: string; text: string; x: number; w: number; abs: number; end: number; rank: number; rec: Rec | null; low?: string; href?: string; live?: boolean }
+interface EmbedBlock {
+  emb: true; platform: string; text: string; x: number; w: number; abs: number; end: number; rank: number; rec: Rec | null; low?: string; href?: string; live?: boolean;
+  top?: TopEmbed; ext?: boolean; // chat's embed now (/now.json), up to the now-line; ext: it plays on destiny.gg's bigscreen
+}
 type Block = StreamBlock | EmbedBlock;
 /** What keys and RANDOM need of a row or tile. */
 interface RowRef { vods: VodRecord[]; url?: string; d0?: number; d1?: number }
@@ -146,7 +150,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const embeds = state.embedRank < 0 ? [] : state.embeds.filter((r) => (r[4] || 0) === state.embedRank).sort((a, b) => b[0] - a[0]);
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
-  const pending = kickOnly(), lv = liveSpan();
+  const pending = kickOnly(), lv = liveSpan(), lt = liveTop();
   let next1: number | null = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
@@ -192,6 +196,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
     }
     const dow = cal.getUTCDay();
     const now = Date.now() / 1000;
+    if (lt && now >= d0 && now < d1) liveTopBlock(blocks, cover, lt, d0, d1, span, now);
     rows.push({
       month: y * 12 + m - 1, y, m, label: dayLabel({ dow, m, d: dd }), d0, d1,
       weekend: dow === 0 || dow === 6, span, vods, blocks, marks,
@@ -200,6 +205,30 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
     next1 = d0;
   }
   return { rows, span, ticks: Array.from({ length: 9 }, (_, i): [number, string] => [i * 10800, `${pad(i * 3 % 24)}:00`]) };
+}
+
+// Chat's embed of the rank the 24 h view shows, while it's up and Destiny isn't live (/now.json).
+function liveTop(): TopEmbed | null {
+  if (state.embedRank < 0 || liveNow.live) return null;
+  return liveNow.top?.find((e) => e.rank === state.embedRank) ?? null;
+}
+const sameEmbed = (b: EmbedBlock, e: TopEmbed) => b.platform === e.platform && [e.id.toLowerCase(), e.title.toLowerCase()].includes(b.text.toLowerCase());
+const topStart = (e: TopEmbed, at: number) => Math.max(0, at - (e.kick?.start ?? at));
+/** The embed chat has up now, drawn up to the now-line and clickable: that rank's last block from
+ * data/embeds.json carried on to now when it's the same embed (the list runs an hour or two behind),
+ * otherwise a new block from at most 15 minutes back. */
+function liveTopBlock(blocks: Block[], cover: [number, number][], e: TopEmbed, d0: number, d1: number, span: number, now: number) {
+  const mine = blocks.filter((b): b is EmbedBlock => !!b.emb && b.rank === state.embedRank && b.abs < now);
+  let b = mine.reduce<EmbedBlock | null>((m, x) => (!m || x.end > m.end ? x : m), null);
+  if (!b || !sameEmbed(b, e) || now - b.end > 3 * 3600) {
+    let a = Math.max(d0, now - 900, b ? Math.min(b.end, now) : d0);
+    for (const [c0, c1] of cover) if (c1 > a && c0 < now) a = Math.max(a, Math.min(c1, now));
+    if (now - a < 60) return;
+    b = { emb: true, platform: e.platform, text: e.platform === "youtube" ? e.title : e.id, x: (a - d0) / (d1 - d0) * span, w: 0, abs: a, end: now, rank: state.embedRank, rec: null };
+    blocks.push(b);
+  }
+  const t = embedTarget(e, topStart(e, b.abs));
+  b.end = now; b.w = (now - b.abs) / (d1 - d0) * span; b.rec = null; b.top = e; b.live = true; b.href = t.href; b.ext = t.external;
 }
 
 // The Kick recording of an embedded channel that was live during [a, e), while Kick still has it
@@ -233,7 +262,6 @@ function kickOnly(): Rec[] {
 // and growing, so his live time isn't left empty or filled with "between streams" embeds. After it
 // ends it stays as "just ended" (Kick's copy) until data/kick-vods.json lists that copy (kickOnly)
 // or OmniBased's upload covers it. rank -2 marks it among the embed blocks.
-interface LiveNow { live: boolean; start?: number | null; kick_start?: number | null; title?: string; kick_src?: string | null; ended?: number; youtube?: string | null; youtube_start?: number | null }
 let liveNow: LiveNow = { live: false };
 const LIVE_MAX = 24 * 3600; // older than this the file is stale (the watcher stopped), not a stream
 const JUST_ENDED = 6 * 3600; // how long an ended stream waits for Kick's copy to be listed
@@ -285,20 +313,37 @@ function liveBadge() {
   }
   const on = !!l && l.live;
   el.hidden = !on;
-  // In the count's place while he's live, so the bar keeps its width (a count while filtering stays).
-  $("count").classList.toggle("while-live", on && state.kind === null && !state.channel);
+  // anythingelse live on Kick (the watcher follows it whether or not chat has it up): its own button, green.
+  let ae = document.getElementById("ae-badge") as HTMLAnchorElement | null;
+  if (!ae) {
+    ae = document.createElement("a");
+    ae.id = "ae-badge"; ae.className = "live-badge other"; ae.textContent = "ANYTHINGELSE";
+    el.after(ae);
+  }
+  const rec = liveRec(liveNow, "anythingelse");
+  ae.hidden = !rec;
+  // Both at once take less room than the count they replace only if both are short: LIVE and AE.
+  const both = on && !!rec;
+  ae.textContent = both ? "AE" : "ANYTHINGELSE";
+  if (both) ae.setAttribute("aria-label", "AE: anythingelse, live on Kick"); else ae.removeAttribute("aria-label");
+  if (rec) {
+    ae.href = kickWatchUrl({ src: rec.src, start: rec.start ?? null, title: `anythingelse: ${(rec.title || "").trim() || "live"}`, live: true, channel: "anythingelse" });
+    ae.title = `anythingelse is live on Kick${rec.title ? `: ${rec.title.trim()}` : ""}. Watch from the start with destiny.gg chat`;
+  }
+  // In the count's place while either is live, so the bar keeps its width (a count while filtering stays).
+  $("count").classList.toggle("while-live", (on || !!rec) && state.kind === null && !state.channel);
   if (on) {
-    el.textContent = `LIVE ${hm(Date.now() / 1000 - l!.a)}`;
+    el.textContent = both ? "LIVE" : `LIVE ${hm(Date.now() / 1000 - l!.a)}`;
     const href = liveUrl(l!.a); // from the start
     if (href) el.href = href; else el.removeAttribute("href");
   }
 }
-const liveKey = () => JSON.stringify([liveNow.live, liveNow.start, liveNow.ended, liveNow.kick_src, liveNow.title]);
+// What, changed, draws the overview again; counts and titles alone are updated in place.
+const liveKey = () => JSON.stringify([liveNow.live, liveNow.start, liveNow.ended, liveNow.kick_src, liveNow.youtube, liveNow.title,
+  (liveNow.embeds || []).map((e) => e.src), (liveNow.top || []).map((e) => [e.platform, e.id, e.kick?.src])]);
 async function fetchLive(): Promise<void> {
-  try {
-    const r = await fetch(`data/live-now.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
-    if (r.ok) liveNow = await r.json() as LiveNow;
-  } catch { /* offline: keep what we had */ }
+  const d = await fetchNow();
+  if (d) liveNow = d; // neither answered (offline): keep what we had
 }
 /** Every minute: the live block and badge grow; a change (live, ended, new day) draws again. */
 async function liveTick() {
@@ -309,9 +354,12 @@ async function liveTick() {
   const newDay = state.view === "clock" && state.rows.length && state.rows[0]!.d1! <= now;
   if (liveKey() !== before || newDay) { redraw(); return; }
   liveBadge();
+  if (state.view === "list") liveRow();
   for (const { el, b, d0, d1, span } of liveEls) {
     if (!b.live) continue;
-    b.end = Math.min(now, d1); b.text = liveText(liveSpan() ?? { a: b.abs, e: now, live: true, title: liveNow.title || "Destiny" });
+    if (b.top) b.top = liveNow.top?.find((e) => e.platform === b.top!.platform && e.id === b.top!.id) ?? b.top; // its count
+    b.end = Math.min(now, d1);
+    if (b.rank === -2) b.text = liveText(liveSpan() ?? { a: b.abs, e: now, live: true, title: liveNow.title || "Destiny" });
     b.w = Math.min(span - b.x, (b.end - b.abs) / (d1 - d0) * span);
     el.style.width = (b.w / span * 100) + "%";
   }
@@ -363,13 +411,16 @@ function renderGuide(): number {
     track.className = "track";
     for (const b of r.blocks) {
       const el = document.createElement(b.emb && !b.rec && !b.href ? "span" : "a");
-      el.className = "blk" + (b.emb ? (b.rank === -2 ? " emb live" + (b.live ? " on" : " own") : " emb" + (b.rec ? " play" : "") + (b.rank < 0 ? " own" : "")) : b.kind < 0 ? " plain" : "");
+      el.className = "blk" + (b.emb ? (b.rank === -2 ? " emb live" + (b.live ? " on" : " own")
+        : " emb" + (b.top ? (b.ext ? " ext" : " play") + " now" : b.rec ? " play" : "") + (b.rank < 0 ? " own" : "")) : b.kind < 0 ? " plain" : "");
       el.style.left = (b.x / span * 100) + "%";
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
         el.dataset.p = PLATFORM[b.platform] || b.platform;
         if (b.rec) (el as HTMLAnchorElement).href = kickUrl(b.rec, b.text, b.abs);
         else if (b.href) (el as HTMLAnchorElement).href = b.href;
+        if (b.ext) { (el as HTMLAnchorElement).target = "_blank"; (el as HTMLAnchorElement).rel = "noopener"; }
+        if (b.top) liveEls.push({ el, b, d0: r.d0 ?? b.abs, d1: r.d1 ?? b.abs + span, span });
         if (b.rank === -2) { el.dataset.p = b.live ? "●" : "K"; liveEls.push({ el, b, d0: r.d0 ?? b.abs, d1: r.d1 ?? b.abs + span, span }); }
         if (filtering && !embMatches(b)) el.classList.add("dim");
       } else {
@@ -379,6 +430,7 @@ function renderGuide(): number {
       }
       if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
       else if (b.emb && b.rank === -2) el.setAttribute("aria-label", b.text);
+      else if (b.emb && b.top) el.setAttribute("aria-label", `${b.text}, live now${b.ext ? " on destiny.gg's bigscreen" : ""}`);
       else if (!b.emb || b.rec) el.setAttribute("aria-label", b.emb ? `${b.text}'s Kick recording` : `${b.kind >= 0 ? KINDS[b.kind]![0] + ": " : ""}${chapterBody(b.text)}`); // too narrow for its text
       blockOf.set(el, b);
       track.append(el);
@@ -449,7 +501,7 @@ function renderList(): number {
   }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i]!.v.start, state.tz).y, () => true,
   (i) => watchUrl(items[i]!.v.id, items[i]!.hit ? items[i]!.hit!.a : 0));
   eager = 0; // the shelves go on top, so their first pictures are on screen too
-  if (!filtering) { chatWatchedRow(); continueRow(); kickOnlyRow(); } // each goes on top: the newest stream first
+  if (!filtering) { chatWatchedRow(); continueRow(); kickOnlyRow(); liveRow(); } // each goes on top: what's live first
   tileWidth();
   return items.length;
 }
@@ -519,13 +571,22 @@ function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
 
 // A Kick recording as a tile: Kick's thumbnail with the channel's name on it, or without one the
 // name in its place.
-interface KickTileInfo { href: string; name: string; title: string; when: number; exp?: number | null; prog?: number; watched?: number; thumb?: string | undefined }
-function kickTile({ href, name, title, when, exp, prog, watched, thumb }: KickTileInfo): HTMLAnchorElement {
+// Live tiles (LIVE NOW) say what's on instead of a date (`note`), name their platform in the
+// corner (`badge`, red while `live` is Destiny's own) and open bigscreen in a new tab (`external`).
+interface KickTileInfo {
+  href: string; name: string; title: string; when: number; exp?: number | null; prog?: number; watched?: number; thumb?: string | undefined;
+  badge?: string; note?: string; live?: boolean; external?: boolean;
+}
+function kickTile({ href, name, title, when, exp, prog, watched, thumb, badge, note, live, external }: KickTileInfo): HTMLAnchorElement {
   const a = document.createElement("a"), p = zoneParts(when, state.tz);
   a.className = "tile"; a.href = href;
-  a.innerHTML = `<div class="th kth${thumb ? " pic" : ""}">${thumb ? `<img ${firstPics()} alt="">` : ""}<span class="kname"></span><span class="len">KICK</span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
-    + `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`
+  if (external) { a.target = "_blank"; a.rel = "noopener"; }
+  a.innerHTML = `<div class="th kth${thumb ? " pic" : ""}">${thumb ? `<img ${firstPics()} alt="">` : ""}<span class="kname"></span><span class="len${live ? " on" : ""}"></span>${prog ? `<span class="prog" style="width:${Math.min(100, prog)}%"></span>` : ""}</div>`
+    + (note !== undefined ? `<div class="meta"><span class="m"></span></div>`
+      : `<div class="meta"><span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span> <span class="m">${clock(when)}${watched ? ` · chat watched ${hm(watched)}` : ""}${exp ? ` · Kick keeps it until ${shortDate(exp)}` : ""}</span></div>`)
     + `<div class="ti"></div>`;
+  a.querySelector(".len")!.textContent = badge ?? "KICK";
+  if (note !== undefined) a.querySelector(".meta .m")!.textContent = note;
   a.querySelector(".kname")!.textContent = name;
   a.querySelector(".ti")!.textContent = title;
   if (thumb) {
@@ -629,6 +690,55 @@ function continueRow() {
     s.h.remove(); s.row.remove();
   };
   const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
+}
+
+// LIVE NOW, above every other shelf: Destiny while he's live, then what chat has up now (/now.json),
+// then anythingelse if it's live on Kick and chat hasn't it up. Each minute (liveTick) the tiles'
+// counts change in place; a different set of tiles is drawn again, the page kept where it was.
+let liveShelf: { h: HTMLElement; row: HTMLElement; key: string } | null = null;
+const NOW_BASE = new URL(NOW_URL).origin;
+interface LiveTile { key: string; info: KickTileInfo }
+function liveTiles(): LiveTile[] {
+  const out: LiveTile[] = [], now = Date.now() / 1000, l = liveSpan();
+  if (l?.live) {
+    const pic = liveNow.kick_start ? `${NOW_BASE}/kick/destiny.jpg` : liveNow.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(liveNow.youtube)}/mqdefault_live.jpg` : undefined;
+    out.push({ key: "destiny", info: { href: l.href ?? "https://www.destiny.gg/bigscreen", external: !l.href, name: "DESTINY", title: l.title, when: l.a, thumb: pic,
+      badge: "LIVE", live: true, note: `Live since ${clock(l.a)} · ${hm(now - l.a)}` } });
+  }
+  for (const e of liveNow.top || []) {
+    const t = embedTarget(e);
+    out.push({ key: `${e.platform}/${e.id}`, info: { href: t.href, external: t.external, name: e.platform === "youtube" ? "YOUTUBE" : e.id, title: e.title, when: now,
+      thumb: e.picture, badge: e.platform === "youtube" ? "YT" : e.where.toUpperCase(), note: `${e.count} in chat watching${t.external ? " · on bigscreen" : ""}` } });
+  }
+  const ae = liveRec(liveNow, "anythingelse");
+  if (ae && !out.some((x) => x.key.toLowerCase() === "kick/anythingelse")) {
+    out.push({ key: "kick/anythingelse", info: { href: kickWatchUrl({ src: ae.src, start: ae.start ?? null, title: `anythingelse: ${(ae.title || "").trim() || "live"}`, live: true, channel: "anythingelse" }),
+      name: "anythingelse", title: ae.title || "", when: now, thumb: `${NOW_BASE}/kick/anythingelse.jpg`, badge: "KICK", note: "Live on Kick" } });
+  }
+  return out;
+}
+function liveRow() {
+  if (state.view !== "list" || state.channel || state.kind !== null) return;
+  const tiles = liveTiles(), key = tiles.map((t) => t.key).join("|");
+  const old = liveShelf && liveShelf.h.isConnected ? liveShelf : null;
+  if (old && old.key === key) { // the same tiles: new counts and links
+    [...old.row.children].forEach((a, i) => {
+      const t = tiles[i]!.info;
+      (a as HTMLAnchorElement).href = t.href;
+      a.querySelector(".meta .m")!.textContent = t.note!;
+      a.querySelector(".ti")!.textContent = t.title;
+    });
+    return;
+  }
+  const h0 = document.documentElement.scrollHeight;
+  if (old) { old.h.remove(); old.row.remove(); }
+  liveShelf = null;
+  if (tiles.length) {
+    const s = shelf("live", "LIVE NOW", tiles.map((t) => kickTile(t.info)), null);
+    s.h.classList.add("live-shelf");
+    liveShelf = { h: s.h, row: s.row, key };
+  }
+  if (old && scrollY > 0) scrollBy(0, document.documentElement.scrollHeight - h0); // stay on what was on screen
 }
 
 // Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top. Only those newer
@@ -913,6 +1023,12 @@ function tipText(b: Block): DocumentFragment {
     line("k", "Destiny · Kick's recording · not on YouTube yet");
     if (b.rec.title) line("", b.rec.title);
     line("m", `${clock(b.rec.start)}–${clock(b.rec.end)} ${zoneShort()} · ${touch.matches ? "Tap again" : "Click"} to watch it with destiny.gg chat; OmniBased's upload with chapters replaces it when it's in`);
+  } else if (b.emb && b.top) {
+    const e = b.top, how = touch.matches ? "Tap again" : "Click";
+    line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed now · ${e.where} · ${e.platform === "youtube" ? "YouTube" : e.id}`);
+    if (e.title) line("", e.title);
+    line("m", `${e.count} in destiny.gg chat ${e.count === 1 ? "is" : "are"} watching it · ${b.ext ? `${how} to open it on destiny.gg's bigscreen (new tab)`
+      : e.platform === "kick" ? `${how} to watch Kick's recording of it so far, from that moment, with destiny.gg chat` : `${how} to watch it here, live, with destiny.gg chat`}`);
   } else if (b.emb) {
     line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
@@ -1038,7 +1154,7 @@ function shelfKey(e: KeyboardEvent, row: HTMLElement) {
 }
 function openBlock(el: Element) {
   const b = blockOf.get(el)!;
-  if (b.emb) { if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) go(b.href); }
+  if (b.emb) { if (b.ext) window.open(b.href, "_blank", "noopener"); else if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) go(b.href); }
   else go(watchUrl(b.v.id, b.at));
 }
 
@@ -1100,6 +1216,13 @@ export function initGuide(): void {
     if (!any && armed) { armed = null; tip.hidden = true; }
     const el = (e.target as Element).closest("a.blk");
     const b = el ? blockOf.get(el) : undefined;
+    if (el && b?.emb && b.top) { // chat's embed now: Kick's recording from the moment clicked; the others as linked
+      if (b.ext) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), at = b.abs + (e.clientX - r.left) / r.width * (b.end - b.abs);
+      go(embedTarget(b.top, topStart(b.top, at)).href);
+      return;
+    }
     if (!el || !b || (!b.emb && b.kind >= 0) || (b.emb && !b.rec && b.rank !== -2)) return;
     // An embed, or a stream with no breakdown: start where it was clicked.
     e.preventDefault();
@@ -1223,7 +1346,9 @@ export function initGuide(): void {
       fetch("data/thumbs.json").then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
       fetchLive(),
     ]);
-    setInterval(() => void liveTick(), 60000);
+    whileVisible(() => void liveTick(), 60000);
+    void checkVersion();
+    whileVisible(() => void checkVersion(), 5 * 60000, 60000);
     thumbs = hashes;
     state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
     state.embeds = embeds;
@@ -1247,6 +1372,50 @@ export function initGuide(): void {
   $("gzoom").addEventListener("click", () => { setZoom(ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length]!); store("dvr:zoom", zoom); });
   const ticks = $("ticks");
   guide.addEventListener("scroll", () => { ticks.style.transform = guide.scrollLeft ? `translateX(${-guide.scrollLeft}px)` : ""; }, { passive: true });
+}
+
+// ---------- keeping up to date ----------
+// The build writes data/version.json, {data, code}: a hash of the lists this page reads and one of its
+// code (astro.config.mjs). It's asked every 5 minutes while the page is visible. New lists are fetched
+// and drawn where they are, scrolled and picked as they were; new code shows a note offering a reload.
+interface Version { data: string; code: string }
+let version: Version | null = null;
+async function checkVersion() {
+  let v: Version;
+  try {
+    const r = await fetch(`data/version.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    v = await r.json() as Version;
+  } catch { return; }
+  if (!version) { version = v; return; }
+  if (v.code !== version.code) newVersionNote();
+  if (v.data !== version.data && await refreshData()) version = { ...version, data: v.data };
+}
+function newVersionNote() {
+  if (document.getElementById("new-version")) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.id = "new-version"; b.textContent = "NEW VERSION · RELOAD";
+  b.title = "DGG DVR has changed since this page opened. Reload to get it (where you are is kept)";
+  b.onclick = () => location.reload();
+  document.body.append(b);
+}
+/** The lists again, as the first load fetches them (asked to check with the server, not the browser's copy). */
+async function refreshData(): Promise<boolean> {
+  const get = <T,>(path: string, fallback: T): Promise<T> => fetch(path, { cache: "no-cache" }).then((r) => (r.ok ? r.json() as Promise<T> : fallback)).catch(() => fallback);
+  const [rows, embeds, kick, hashes, vods] = await Promise.all([
+    get<TapeRow[] | null>("data/tapes.json", null), get<EmbedRecord[]>("data/embeds.json", state.embeds),
+    get<KickRecord[]>("data/kick-vods.json", state.kick), get<Record<string, string>>("data/thumbs.json", thumbs), get<VodRecord[] | null>("data/vods.json", null),
+  ]);
+  if (!rows?.length) return false;
+  const full = new Map((vods || []).map((v) => [v.id, v])), had = new Map(state.vods.map((v) => [v.id, v]));
+  state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
+  for (const v of state.vods) v.chapters = full.get(v.id)?.chapters ?? had.get(v.id)?.chapters ?? v.chapters;
+  state.embeds = embeds; state.kick = kick; thumbs = hashes;
+  segsOf = new WeakMap();
+  if (searchMod) void searchMod.then((m) => m.chaptersArrived(searching));
+  if (!active || searching || !guide.childElementCount) unseen = true;
+  else redraw();
+  return true;
 }
 
 /** When the pictures asked for at once (firstPics) have come, or failed. */

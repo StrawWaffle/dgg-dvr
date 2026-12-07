@@ -97,6 +97,11 @@
 .live-badge:hover, .live-badge:focus-visible { border-color: #ff5a4f; }
 .live-badge[hidden] { display: none; }
 #count.while-live { display: none; }
+/* anythingelse live on Kick: green, like ▶ PLAYS HERE, so it isn't read as Destiny's own. */
+.live-badge.other { border-color: #3c7a26; color: #d9f5cf; background: #1a2b16; }
+.live-badge.other::before { content: "▶ "; color: #53fc18; animation: none; }
+.live-badge.other:hover, .live-badge.other:focus-visible { border-color: #53fc18; }
+.live-badge + .live-badge { margin-left: 6px; }
 /* The paste box gives way like the search box, so one more group (boring mode's channels, the LIVE
    badge) doesn't wrap the bar onto a second line in one view and not the others. */
 #gpaste-form { flex: 1 1 0; min-width: 150px; max-width: 264px; }
@@ -180,6 +185,11 @@
 @media (prefers-reduced-motion: reduce) { .blk.emb.live.on::before, .live-badge::before { animation: none; } }
 .blk.cur { outline: 2px solid var(--vfd); outline-offset: -2px; z-index: 2; }
 .blk.emb.play:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
+/* Chat's embed now (/now.json), up to the now-line: plays here (.play), or opens bigscreen (.ext). */
+.blk.emb.now { font-style: normal; box-shadow: inset 0 0 0 1px #3c7a26; }
+.blk.emb.ext { background: #1a2321; color: #8fb3a8; cursor: pointer; }
+.blk.emb.ext::before { content: "↗ " attr(data-p); color: #53fc18; }
+.blk.emb.ext:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .blk.dim { opacity: .14; }
 .blk:hover:not(.emb) { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .mark { position: absolute; top: -1px; bottom: -1px; width: 2px; background: #fff; pointer-events: none; z-index: 2; }
@@ -253,6 +263,7 @@
 .tile .kth { display: flex; align-items: center; justify-content: center; background-color: #0c1110; }
 .tile .kname { max-width: calc(100% - 16px); color: var(--vfd); font: 30px/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .kth .len { color: #53fc18; }
+.tile .kth .len.on { color: #ffd9d6; background: #5c1d1d; } /* Destiny live, in LIVE NOW */
 /* With Kick's thumbnail: the name moves to a caption in the corner. */
 .tile .kth.pic .kname { position: absolute; left: 4px; bottom: 8px; max-width: calc(100% - 80px); padding: 2px 5px 1px; background: var(--glass); font-size: 18px; }
 #legend .play { color: #53fc18; font-size: 12px; align-self: center; margin-left: 4px; cursor: help; }

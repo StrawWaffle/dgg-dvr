@@ -68,6 +68,12 @@
     .blk.emb.live.own::before { color: #1d6b0e; }
     .live-badge { background: #f3cfc9; color: #6b1410; border-color: #c0392f; }
     .live-badge::before { color: #b3261e; }
+    .live-badge.other { background: #d4e6cc; color: #17400c; border-color: #3f7a2a; }
+    .live-badge.other::before { color: #1d6b0e; }
+    .blk.emb.ext { background: #c8d5cb; color: #1c4a3d; }
+    .blk.emb.ext::before { color: #1d6b0e; }
+    .blk.emb.now { box-shadow: inset 0 0 0 1px #3f7a2a; }
+    .tile .kth .len.on { color: #6b1410; background: #f3cfc9; }
     .mark { background: #22231f; }
     .tile .th { border-color: #c9c1ae; box-shadow: 0 1px 2px rgba(60, 50, 30, .16); }
     .tile .kth, .said-pic { background-color: #22231f; }

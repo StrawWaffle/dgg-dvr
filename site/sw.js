@@ -5,7 +5,9 @@
 //   - the transcript search's files (data/said/, asked for with ?v=<their version>),
 //   - chat from vyneer.me for hours long past, which can't change any more: watching a stream again
 //     doesn't ask vyneer for it twice.
-// Everything else (the pages, the lists, the videos) goes to the network as usual.
+// Everything else (the pages, the lists, the videos) goes to the network as usual, and these never
+// touch the cache: data/version.json and data/live-now.json, which an open overview polls for changes,
+// and the home server's /now.json (another origin).
 const ASSETS = "dvr-assets-1", CHAT = "dvr-chat-1";
 const KEEP = { [ASSETS]: 3000, [CHAT]: 400 }; // entries; the oldest go first
 const scope = new URL(self.registration.scope);
@@ -30,6 +32,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
+  if (u.origin === scope.origin && /\/data\/(version|live-now)\.json$/.test(u.pathname)) return;
   if (immutable(u)) e.respondWith(cacheFirst(ASSETS, req));
   else if (pastChat(u)) e.respondWith(cacheFirst(CHAT, req));
 });
