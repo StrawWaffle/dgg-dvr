@@ -23,13 +23,13 @@ interface Seg { a: number; e: number; kind: number; text: string; low?: string }
 interface StreamBlock extends Seg { emb?: false; x: number; w: number; v: VodRecord; at: number; abs?: number }
 /** A Kick recording of an embedded channel, while Kick keeps it. */
 interface Rec { channel: string; start: number; end: number; expires: number; src: string; title: string; thumb?: string | undefined }
-interface EmbedBlock { emb: true; platform: string; text: string; x: number; w: number; abs: number; end: number; rank: number; rec: Rec | null; low?: string }
+interface EmbedBlock { emb: true; platform: string; text: string; x: number; w: number; abs: number; end: number; rank: number; rec: Rec | null; low?: string; href?: string; live?: boolean }
 type Block = StreamBlock | EmbedBlock;
 /** What keys and RANDOM need of a row or tile. */
 interface RowRef { vods: VodRecord[]; url?: string; d0?: number; d1?: number }
 interface Row extends RowRef {
   month: number; y: number; m: number; label: string; weekend: boolean; sub?: string; span: number;
-  blocks: Block[]; marks: number[]; now?: number | null; any?: boolean;
+  blocks: Block[]; marks: number[]; now?: number | null; any?: boolean; live?: boolean;
 }
 interface Position { t: number; at?: number }
 interface KickRecent { src: string; start: number | null; title: string; exp: number | null; at: number }
@@ -108,8 +108,18 @@ function matches(s: Seg, v: VodRecord): boolean {
 
 // ---------- rows ----------
 function streamRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
-  const span = Math.max(12, Math.ceil(Math.max(...state.vods.map((v) => v.duration)) / 7200) * 2) * 3600;
+  const lv = liveSpan();
+  const span = Math.max(12, Math.ceil(Math.max(lv ? lv.e - lv.a : 0, ...state.vods.map((v) => v.duration)) / 7200) * 2) * 3600;
   const rows: Row[] = [];
+  if (lv) {
+    const p = zoneParts(lv.a, state.tz);
+    const row: Row = {
+      month: p.y * 12 + p.m - 1, y: p.y, m: p.m, label: lv.live ? "LIVE NOW" : "JUST ENDED", weekend: false, live: true,
+      sub: `${hm(lv.e - lv.a)} ${lv.title}`, span, vods: [], marks: [], blocks: [liveBlock(lv, lv.a, lv.e, 0, lv.e - lv.a)],
+    };
+    if (lv.href) row.url = lv.href;
+    rows.push(row);
+  }
   for (const v of state.vods) {
     const p = zoneParts(v.start, state.tz);
     rows.push({
@@ -136,7 +146,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const embeds = state.embedRank < 0 ? [] : state.embeds.filter((r) => (r[4] || 0) === state.embedRank).sort((a, b) => b[0] - a[0]);
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
-  const pending = kickOnly();
+  const pending = kickOnly(), lv = liveSpan();
   let next1: number | null = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
@@ -163,6 +173,10 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
       if (e <= a) continue;
       cover.push([rec.start, rec.end]);
       blocks.push({ emb: true, platform: "kick", text: "Destiny", x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e, rank: -1, rec });
+    }
+    if (lv) { // his live time is his: no "between streams" embeds over it
+      const a = Math.max(lv.a, d0), e = Math.min(lv.e, d1);
+      if (e > a) { cover.push([lv.a, lv.e]); blocks.push(liveBlock(lv, a, e, (a - d0) / (d1 - d0) * span, (e - a) / (d1 - d0) * span)); }
     }
     if (embeds.length) {
       while (embedFrom < embeds.length && embeds[embedFrom]![0] >= d1) embedFrom++;
@@ -214,6 +228,78 @@ function kickOnly(): Rec[] {
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
 }
 
+// ---------- live ----------
+// Destiny's stream while it's live (data/live-now.json, from the updater's watcher), drawn up to now
+// and growing, so his live time isn't left empty or filled with "between streams" embeds. After it
+// ends it stays as "just ended" (Kick's copy) until data/kick-vods.json lists that copy (kickOnly)
+// or OmniBased's upload covers it. rank -2 marks it among the embed blocks.
+interface LiveNow { live: boolean; start?: number | null; kick_start?: number | null; title?: string; kick_src?: string | null; ended?: number }
+let liveNow: LiveNow = { live: false };
+const LIVE_MAX = 24 * 3600; // older than this the file is stale (the watcher stopped), not a stream
+const JUST_ENDED = 6 * 3600; // how long an ended stream waits for Kick's copy to be listed
+interface LiveSpan { a: number; e: number; live: boolean; title: string; href?: string }
+function liveSpan(): LiveSpan | null {
+  const d = liveNow, now = Date.now() / 1000, a = d.start || d.kick_start;
+  if (!a || now - a > LIVE_MAX || a > now) return null;
+  const title = (d.title || "").trim() || "Destiny";
+  if (d.live) return { a, e: now, live: true, title, href: "live.html" };
+  if (!d.ended || now - d.ended > JUST_ENDED || d.ended <= a) return null;
+  const listed = (s: number, e: number) => Math.min(e, d.ended!) - Math.max(s, a) > (d.ended! - a) / 2;
+  if (state.vods.some((v) => listed(v.start, v.start + v.duration)) || kickOnly().some((r) => listed(r.start, r.end))) return null;
+  const href = d.kick_src ? kickWatchUrl({ src: d.kick_src, start: d.kick_start || a, title: `Destiny: ${title}` }) : undefined;
+  return href ? { a, e: d.ended, live: false, title, href } : { a, e: d.ended, live: false, title };
+}
+const liveText = (l: LiveSpan) => `${l.live ? "LIVE" : "JUST ENDED"} · ${l.title}`;
+function liveBlock(l: LiveSpan, a: number, e: number, x: number, w: number): EmbedBlock {
+  const b: EmbedBlock = { emb: true, platform: "live", text: liveText(l), x, w, abs: a, end: e, rank: -2, rec: null, live: l.live };
+  if (l.href) b.href = l.href;
+  return b;
+}
+/** The live blocks drawn now, to grow each minute without drawing everything again. */
+let liveEls: { el: HTMLElement; b: EmbedBlock; d0: number; d1: number; span: number }[] = [];
+function liveBadge() {
+  let el = document.getElementById("live-badge") as HTMLAnchorElement | null;
+  const l = liveSpan();
+  if (!el) {
+    el = document.createElement("a");
+    el.id = "live-badge"; el.className = "live-badge"; el.href = "live.html";
+    el.title = "Destiny is live: watch from the start or any moment since, with destiny.gg chat";
+    $("count").after(el);
+  }
+  el.hidden = !l || !l.live;
+  if (l && l.live) el.textContent = `LIVE ${hm(Date.now() / 1000 - l.a)}`;
+}
+const liveKey = () => JSON.stringify([liveNow.live, liveNow.start, liveNow.ended, liveNow.kick_src, liveNow.title]);
+async function fetchLive(): Promise<void> {
+  try {
+    const r = await fetch(`data/live-now.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+    if (r.ok) liveNow = await r.json() as LiveNow;
+  } catch { /* offline: keep what we had */ }
+}
+/** Every minute: the live block and badge grow; a change (live, ended, new day) draws again. */
+async function liveTick() {
+  const before = liveKey();
+  await fetchLive();
+  if (!active || searching) { if (liveKey() !== before) unseen = true; return; }
+  const now = Date.now() / 1000;
+  const newDay = state.view === "clock" && state.rows.length && state.rows[0]!.d1! <= now;
+  if (liveKey() !== before || newDay) { redraw(); return; }
+  liveBadge();
+  for (const { el, b, d0, d1, span } of liveEls) {
+    if (!b.live) continue;
+    b.end = Math.min(now, d1); b.text = liveText(liveSpan() ?? { a: b.abs, e: now, live: true, title: liveNow.title || "Destiny" });
+    b.w = Math.min(span - b.x, (b.end - b.abs) / (d1 - d0) * span);
+    el.style.width = (b.w / span * 100) + "%";
+  }
+  for (const k of guide.querySelectorAll<HTMLElement>(".row .who .t.live-t")) { const l = liveSpan(); if (l) k.textContent = `${hm(l.e - l.a)} ${l.title}`; }
+}
+/** Draw again, kept where it was scrolled to. */
+function redraw() {
+  const y = scrollY;
+  render();
+  while (draw.done < draw.n && document.documentElement.scrollHeight < y + innerHeight * 2) fill(draw.done + 24);
+  scrollTo(0, y);
+}
 
 const embMatches = (_b: EmbedBlock): boolean => false; // a kind picked: embeds have none
 
@@ -233,6 +319,7 @@ function renderGuide(): number {
     if (streamHit || (!filtering && r.vods.length)) shown += r.vods.length;
   }
   let month: number | null = null;
+  liveEls = [];
   startDrawing(rows.length, (i, out) => {
     const r = rows[i]!;
     if (r.month !== month) {
@@ -246,17 +333,20 @@ function renderGuide(): number {
     const d = document.createElement("span");
     d.className = "d" + (r.weekend ? " wk" : ""); d.textContent = r.label;
     who.append(d);
-    if (r.sub) { const t = document.createElement("span"); t.className = "t"; t.textContent = r.sub; who.append(t); }
+    if (r.live) d.classList.add("live-d");
+    if (r.sub) { const t = document.createElement("span"); t.className = "t" + (r.live ? " live-t" : ""); t.textContent = r.sub; who.append(t); }
     const track = document.createElement("div");
     track.className = "track";
     for (const b of r.blocks) {
-      const el = document.createElement(b.emb && !b.rec ? "span" : "a");
-      el.className = "blk" + (b.emb ? " emb" + (b.rec ? " play" : "") + (b.rank < 0 ? " own" : "") : b.kind < 0 ? " plain" : "");
+      const el = document.createElement(b.emb && !b.rec && !b.href ? "span" : "a");
+      el.className = "blk" + (b.emb ? (b.rank === -2 ? " emb live" + (b.live ? " on" : " own") : " emb" + (b.rec ? " play" : "") + (b.rank < 0 ? " own" : "")) : b.kind < 0 ? " plain" : "");
       el.style.left = (b.x / span * 100) + "%";
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
         el.dataset.p = PLATFORM[b.platform] || b.platform;
         if (b.rec) (el as HTMLAnchorElement).href = kickUrl(b.rec, b.text, b.abs);
+        else if (b.href) (el as HTMLAnchorElement).href = b.href;
+        if (b.rank === -2) { el.dataset.p = b.live ? "●" : "K"; liveEls.push({ el, b, d0: r.d0 ?? b.abs, d1: r.d1 ?? b.abs + span, span }); }
         if (filtering && !embMatches(b)) el.classList.add("dim");
       } else {
         el.style.background = b.kind >= 0 ? KINDS[b.kind]![1] : "";
@@ -264,6 +354,7 @@ function renderGuide(): number {
         if (!matches(b, b.v)) el.classList.add("dim");
       }
       if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
+      else if (b.emb && b.rank === -2) el.setAttribute("aria-label", b.text);
       else if (!b.emb || b.rec) el.setAttribute("aria-label", b.emb ? `${b.text}'s Kick recording` : `${b.kind >= 0 ? KINDS[b.kind]![0] + ": " : ""}${chapterBody(b.text)}`); // too narrow for its text
       blockOf.set(el, b);
       track.append(el);
@@ -781,13 +872,20 @@ function render() {
   $("gfilters").classList.toggle("on", state.kind !== null); // a kind picked while they're folded away
   [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", String(state.kind === i)));
   $("legend-play").hidden = state.view !== "clock" || state.embedRank < 0;
+  liveBadge();
 }
 
 // ---------- interaction ----------
 function tipText(b: Block): DocumentFragment {
   const f = document.createDocumentFragment();
   const line = (cls: string, text: string) => { const s = document.createElement("div"); if (cls) s.className = cls; s.textContent = text; f.append(s); };
-  if (b.emb && b.rank < 0 && b.rec) {
+  if (b.emb && b.rank === -2) {
+    const l = liveSpan();
+    line("k", b.live ? "Destiny · live now" : "Destiny · just ended · Kick's recording");
+    if (l) line("", l.title);
+    if (b.live) line("m", `Live since ${clock(b.abs)} ${zoneShort()} (${hm(Date.now() / 1000 - (l ? l.a : b.abs))}) · ${touch.matches ? "Tap again" : "Click"} to watch from the start or any moment since, with destiny.gg chat`);
+    else line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()} · ${b.href ? `${touch.matches ? "Tap again" : "Click"} to watch Kick's copy with destiny.gg chat; ` : ""}the full recording turns up here within the hour`);
+  } else if (b.emb && b.rank < 0 && b.rec) {
     line("k", "Destiny · Kick's recording · not on YouTube yet");
     if (b.rec.title) line("", b.rec.title);
     line("m", `${clock(b.rec.start)}–${clock(b.rec.end)} ${zoneShort()} · ${touch.matches ? "Tap again" : "Click"} to watch it with destiny.gg chat; OmniBased's upload with chapters replaces it when it's in`);
@@ -916,7 +1014,7 @@ function shelfKey(e: KeyboardEvent, row: HTMLElement) {
 }
 function openBlock(el: Element) {
   const b = blockOf.get(el)!;
-  if (b.emb) { if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); }
+  if (b.emb) { if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) location.href = b.href; }
   else go(watchUrl(b.v.id, b.at));
 }
 
@@ -978,7 +1076,7 @@ export function initGuide(): void {
     if (!any && armed) { armed = null; tip.hidden = true; }
     const el = (e.target as Element).closest("a.blk");
     const b = el ? blockOf.get(el) : undefined;
-    if (!el || !b || (!b.emb && b.kind >= 0)) return;
+    if (!el || !b || (!b.emb && b.kind >= 0) || (b.emb && !b.rec)) return; // the live block: a plain link
     // An embed, or a stream with no breakdown: start where it was clicked.
     e.preventDefault();
     const r = el.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
@@ -1098,7 +1196,9 @@ export function initGuide(): void {
       fetch("data/embeds.json").then((r) => (r.ok ? r.json() as Promise<EmbedRecord[]> : [])).catch((): EmbedRecord[] => []),
       fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() as Promise<KickRecord[]> : [])).catch((): KickRecord[] => []),
       fetch("data/thumbs.json").then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
+      fetchLive(),
     ]);
+    setInterval(() => void liveTick(), 60000);
     thumbs = hashes;
     state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
     state.embeds = embeds;

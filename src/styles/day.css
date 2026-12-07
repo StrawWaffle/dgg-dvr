@@ -63,6 +63,11 @@
     .blk.emb::before { color: #5f5a4e; }
     .blk.emb.play { background: #c8d5cb; color: #1c4a3d; }
     .blk.emb.play::before { color: #1d6b0e; }
+    .blk.emb.live.on { background: #f3cfc9; color: #6b1410; box-shadow: inset 0 0 0 1px #c0392f; }
+    .blk.emb.live.on::before, .who .d.live-d { color: #b3261e; }
+    .blk.emb.live.own::before { color: #1d6b0e; }
+    .live-badge { background: #f3cfc9; color: #6b1410; border-color: #c0392f; }
+    .live-badge::before { color: #b3261e; }
     .mark { background: #22231f; }
     .tile .th { border-color: #c9c1ae; box-shadow: 0 1px 2px rgba(60, 50, 30, .16); }
     .tile .kth, .said-pic { background-color: #22231f; }

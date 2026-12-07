@@ -91,6 +91,11 @@
 #tz, #tz-find { width: 210px; } /* #tz is filled in by the script: its width is set, so the bar does not rewrap then */
 #tz-find:focus { outline: none; border-color: var(--vfd-dim); }
 #count { color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; margin-left: auto; white-space: nowrap; }
+.live-badge { margin-left: 10px; padding: 2px 7px; border: 1px solid #c6453f; border-radius: 3px; color: #ffd9d6; background: #5c1d1d;
+  font-size: 12px; letter-spacing: .04em; white-space: nowrap; text-decoration: none; }
+.live-badge::before { content: "● "; color: #ff5a4f; animation: live-dot 2s ease-in-out infinite; }
+.live-badge:hover, .live-badge:focus-visible { border-color: #ff5a4f; }
+.live-badge[hidden] { display: none; }
 
 #legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 6px; position: sticky; top: var(--bar-h, 41px); z-index: 2; background: var(--bg); }
 #legend button {
@@ -155,6 +160,14 @@
 .blk.emb.play::before { content: "▶ " attr(data-p); color: #53fc18; }
 /* Destiny's own stream from Kick's copy, before OmniBased's upload: a stream block, not an embed. */
 .blk.emb.own { background: repeating-linear-gradient(135deg, #2a3330 0 4px, #1d2422 4px 8px); color: var(--text); font-style: normal; }
+/* Destiny live now (live-now.json): grows to the now-line. Just ended: Kick's copy, like .own. */
+.blk.emb.live { font-style: normal; cursor: pointer; }
+.blk.emb.live.on { background: #5c1d1d; color: #ffd9d6; box-shadow: inset 0 0 0 1px #c6453f; }
+.blk.emb.live.on::before { content: "●"; color: #ff5a4f; animation: live-dot 2s ease-in-out infinite; }
+.blk.emb.live.own::before { content: "▶ K"; color: #53fc18; }
+.blk.emb.live:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
+.who .d.live-d { color: #ff5a4f; }
+@media (prefers-reduced-motion: reduce) { .blk.emb.live.on::before, .live-badge::before { animation: none; } }
 .blk.cur { outline: 2px solid var(--vfd); outline-offset: -2px; z-index: 2; }
 .blk.emb.play:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 .blk.dim { opacity: .14; }
@@ -296,6 +309,7 @@
   & { --label: 62px; --row: 22px; }
   .who .t { display: none; }
   #count { display: none; }
+  .live-badge { margin-left: auto; }
   /* Search and FILTERS share a row; what FILTERS opens pairs up under them. */
   .search-wrap { order: 5; max-width: none; flex: 1 1 150px; width: auto; }
   #gfilters { order: 6; }
@@ -347,3 +361,6 @@
   .tile { scroll-margin-top: 8px; }
 }
 }
+
+/* The live dot's blink (.blk.emb.live.on, .live-badge); at the top level, outside #guide-view. */
+@keyframes live-dot { 50% { opacity: .25; } }
