@@ -84,16 +84,29 @@ The pages are Astro 7 and TypeScript, no UI framework:
   chat-to-video time mapping (`sync.ts`, the same numbers as Glorp's DvrTest),
   the emote history, links, the player's list (`tapes.ts`).
 - `src/guide/`: the overview. `src/player/`: the player, one module per part
-  (chat, the deck, chapters, Kick recordings, clips, search, chatters).
+  (chat, the deck, chapters, Kick recordings, clips, search, chatters, `readalong.ts`
+  for the SAID tab, which shows the transcript following playback). Chat marks links the way
+  destiny.gg does (NSFW/NSFL/SPOILERS in a message: `nsfw-link` etc., `src/lib/chattext.ts`),
+  covers `||spoilers||`, colours Destiny's lines, and the ⚙ menu takes typed names to hide plus
+  HARSH (also hide messages mentioning them, via `data-mentioned`) and NSFW/NSFL switches. The
+  player's side tabs are `ptab-*`: the overview's search view already has `tab-chapters` and `tab-said`.
 - `src/ui/`: the dot-matrix display, DOM helpers, the paste box, `go()`.
 - `site/` is served as it is (Astro's `publicDir`): the lists the updater
   writes (`site/data`), the favicon, the Kick userscript (`kick.user.js`,
   explained to visitors on `src/pages/kick.astro` = kick.html, which reads its
-  version from the script's header) and the service worker (`sw.js`: keeps the hashed code, the emote history's files and chat
+  version from the script's header), the about page's pictures (`site/about`, WebP, for
+  `src/pages/about.astro` = about.html, which describes every feature) and the service worker (`sw.js`: keeps the hashed code, the emote history's files and chat
   for hours long past).
 - The build adds the player's copy of the list (`scripts/site-data.mjs`):
   `data/tapes.json` (every stream without chapters, 65 KB gzipped against
-  vods.json's 734 KB) and `data/chapters/<0-63>.json`. `vods.json` itself is
+  vods.json's 734 KB) and `data/chapters/<0-63>.json`. A chapter there can carry a third
+  element, its row in the LWOD sheet (`"<sheet id>/<tab gid>/<row>"`, from `data/lwod-rows.json` and
+  `data/lwod-archive-rows.json`, matched by video and second), which the chapter list links as SHEET.
+  `data/boards/<0-63>.json` holds YouTube's preview sprites per upload (`scripts/storyboards.py`
+  collects the specs into `data/storyboards-backfill.json`, by hand, 15 s a page, and the updater
+  into `data/storyboards.json` from the watch page it reads for each new upload; a spec's `sigh`
+  signatures were still good after 5 days). The activity strip shows those frames when there's no
+  Kick copy to take them from. `vods.json` itself is
   unchanged; Glorp reads it, and so does the overview, after drawing itself
   from `tapes.json` and once the first pictures are in (then the strips, the
   24 h view and chapter search fill in).
@@ -207,7 +220,8 @@ Each full update:
   list and destiny.gg's live feed; sessions known only from chat's "Destiny is live"
   broadcast narrow chat timing, which reads the archive's `/messages`);
 - reads chapters from the LWOD sheet itself (`scripts/lwod_sheet.py`, the public
-  .xlsx export of each month, no account), the newest two months every time;
+  .xlsx export of each month, no account), the newest two months every time, and where each
+  chapter's row is (`data/lwod-rows.json`; tab gids from each sheet's htmlview page);
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
 - writes transcripts for streams whose captions have come (`scripts/transcripts.py`);
 - after publishing, reads Kick's captions for up to `KICK_CAPTIONS_MIN` minutes (`scripts/kick_captions.py`)
