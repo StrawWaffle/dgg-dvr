@@ -10,6 +10,12 @@
  "ended": 1796622699,
  "embeds": [
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/7/5/41/qDt8MU5KwE6v/media/hls/master.m3u8",
+   "start": 1796622075,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/7/6/48/XTqmFt82IdRc/media/hls/master.m3u8",
    "start": 1796626120,
@@ -22,5 +28,5 @@
    "title": "chiller mornin stream"
   }
  ],
- "checked": 1796631239
+ "checked": 1796633007
 }
