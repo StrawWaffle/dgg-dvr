@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1796591411,
- "kick_start": 1796591411,
- "youtube": "GEF5kGAcNog",
- "youtube_start": 1796591417,
- "title": "bing chilling! streamin' and memein'",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/6/21/10/O7Z3g88f4qmK/media/hls/master.m3u8",
- "kick_id": "01a24d31-5f38-7053-a932-fe6e07512325",
- "ended": 1796622699,
+ "live": true,
+ "start": 1796676592,
+ "kick_start": 1796676592,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "chillin' like a villin'",
  "embeds": [
   {
    "channel": "anythingelse",
@@ -28,5 +25,5 @@
    "title": "Watching Doha Forum, also I've never taken money from a foreign government"
   }
  ],
- "checked": 1796676545
+ "checked": 1796676671
 }
