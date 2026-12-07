@@ -39,6 +39,7 @@ import archive
 import captions
 import transcripts
 import kick_captions
+import storyboards
 
 CHANNEL = "UClt_id2lCH-wIFjiMWSMCWA"  # OmniBased
 OTHER = re.compile(r"\s*\d{4}[- ]\d\d[- ]\d\d\s+(dariusirl|hasanabi|connorpoints|faetheewell|radiantsol)\b", re.I)
@@ -55,7 +56,7 @@ RECENT_FROM = "2026-01-01"  # YouTube captions and archive sessions only for the
 # started by service.py when WHISPER_URL is set): leave this at 0 there.
 KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
-PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json",
+PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json", "data/storyboards.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
              "site/data/live-now.json", "data/transcripts"]
 
@@ -89,6 +90,7 @@ def new_uploads(vods):
         m = re.search(r'"lengthSeconds":"(\d+)"', page)
         if not m or int(m[1]) == 0:
             continue  # still processing (or live); next run
+        step("storyboard", storyboards.remember, vid, page)  # the player's hover previews
         v = {"youtube": vid, "title": title, "date": date, "duration": int(m[1]), "kick": None, "ambiguous": False}
         vods.append(v)
         added.append(v)

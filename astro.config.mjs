@@ -87,7 +87,7 @@ const siteData = {
           res.end(text);
           return;
         }
-        if (!/^data\/(tapes|thumbs|chapters\/\d+)\.json$/.test(path)) return next();
+        if (!/^data\/(tapes|thumbs|(chapters|boards)\/\d+)\.json$/.test(path)) return next();
         const text = path === "data/thumbs.json" ? JSON.stringify(await thumbs(console.log)) : (await tapeFilesFrom(vodsJson)).get(path);
         if (text === undefined) return next();
         res.setHeader("Content-Type", "application/json");
@@ -97,6 +97,7 @@ const siteData = {
     "astro:build:done": async ({ dir, logger }) => {
       const out = fileURLToPath(dir);
       await mkdir(join(out, "data", "chapters"), { recursive: true });
+      await mkdir(join(out, "data", "boards"), { recursive: true });
       for (const [path, text] of await tapeFilesFrom(vodsJson)) await writeFile(join(out, path), text);
       const said = await saidFilesFrom(transcriptsDir, vodsJson);
       await writeAll(out, said);

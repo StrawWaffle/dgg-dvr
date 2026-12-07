@@ -40,6 +40,36 @@ export async function lwodRows(vodsPath) {
   return out;
 }
 
+/** One level of a YouTube storyboard spec (scripts/storyboards.py) as the player's record:
+ * [sheet URL with $M for the sheet number, tile width, tile height, frames, columns, rows, ms per frame].
+ * The spec is "<base with $L and $N>|<level 0>|<level 1>|…", each level "w#h#frames#cols#rows#ms#name#sigh".
+ * The level picked is the widest one up to 180 px (Kick's previews are 180x101). */
+export function boardOf(spec) {
+  const [base, ...levels] = spec.split("|");
+  /** @type {[string, number, number, number, number, number, number] | null} */
+  let best = null;
+  for (const [i, l] of levels.entries()) {
+    const [w, h, count, cols, rows, ms, name, sigh] = l.split("#");
+    if (!sigh || !name || +w > 180 || (best && +w <= best[1])) continue;
+    const url = base.replace("$L", String(i)).replace("$N", name) + "&sigh=" + encodeURIComponent(sigh);
+    best = [url, +w, +h, +count, +cols, +rows, +ms];
+  }
+  return best;
+}
+
+/** { "data/boards/<n>.json": text } from data/storyboards*.json ({video: spec}), bucketed as the chapters. */
+export function boardFiles(specs) {
+  const buckets = Array.from({ length: BUCKETS }, () => ({}));
+  for (const [id, spec] of Object.entries(specs)) { const b = boardOf(spec); if (b) buckets[bucketOf(id)][id] = b; }
+  return new Map(buckets.map((b, i) => [`data/boards/${i}.json`, JSON.stringify(b)]));
+}
+
 export async function tapeFilesFrom(vodsPath) {
-  return tapeFiles(JSON.parse(await readFile(vodsPath, "utf8")), await lwodRows(vodsPath));
+  const files = tapeFiles(JSON.parse(await readFile(vodsPath, "utf8")), await lwodRows(vodsPath));
+  const specs = {};
+  for (const name of ["storyboards-backfill.json", "storyboards.json"]) {
+    Object.assign(specs, JSON.parse(await readFile(new URL(`../../data/${name}`, pathToFileURL(vodsPath)), "utf8").catch(() => "{}")));
+  }
+  for (const [path, text] of boardFiles(specs)) files.set(path, text);
+  return files;
 }

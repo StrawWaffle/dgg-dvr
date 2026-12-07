@@ -8,6 +8,8 @@ import { state, vod, video } from "./state";
 import { chapterAt, isFast, isSkipped, snapTime } from "./chapters";
 import { destinyRecording } from "./kick";
 import { kickMap } from "../lib/sync";
+import { bucketOf } from "../lib/tapes";
+import { boardFrame, type Board } from "../lib/boards";
 
 const HEAT_PITCH = 3, HEAT_ROWS = 8;
 let heat: HTMLCanvasElement;
@@ -69,24 +71,41 @@ export function initHeat(): void {
 // 50 tiles of 180x101 (WebP, about 1 MB a sheet, any site may load them): .../media/thumbnails/
 // thumbnail-sheet-<n>.webp next to .../media/hls/master.m3u8. A Kick tape uses its own; one of
 // Destiny's YouTube uploads uses Kick's copy while Kick keeps it, matched by the time of day (as
-// SOURCE plays it). A sheet loads the first time a moment in it is hovered.
+// SOURCE plays it). Other YouTube uploads use YouTube's own storyboards (data/boards, one frame
+// every few seconds, 160x90; lib/boards.ts). A sheet loads the first time a moment in it is hovered.
 const TILE_W = 180, TILE_H = 101, COLS = 5, PER_SHEET = 250;
 const sheets = new Map<string, "loading" | "ok" | "bad">();
 let pic: HTMLDivElement | null = null, hovered = "";
 
-function frameOf(s: number): { url: string; x: number; y: number } | null {
+// The storyboards of a bucket of uploads, fetched the first time one of them is hovered.
+const boards = new Map<number, Record<string, Board> | "loading">();
+function boardOfTape(id: string): Board | null {
+  const n = bucketOf(id), got = boards.get(n);
+  if (got === "loading") return null;
+  if (!got) {
+    boards.set(n, "loading");
+    fetch(`data/boards/${n}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((b: Record<string, Board>) => boards.set(n, b));
+    return null;
+  }
+  return got[id] ?? null;
+}
+
+type Frame = { url: string; x: number; y: number; w: number; h: number };
+function frameOf(s: number): Frame | null {
   const v = state.vod;
   if (!v) return null;
   let src = v.kick, k = s;
   if (!src) {
     const rec = v.viaKick ?? destinyRecording(v);
+    const board = !rec || !v.start ? (v.custom ? null : boardOfTape(v.id)) : null;
+    if (board) return boardFrame(board, s, v.duration);
     if (!rec || !v.start) return null;
     src = rec.src;
     k = kickMap({ start: v.start, duration: v.duration, fixes: v.fixes }, rec.start).inner(s);
   }
   if (!src || !/\/media\/hls\//.test(src) || !(k >= 0)) return null;
   const f = Math.floor(k / 60), n = f % PER_SHEET;
-  return { url: src.replace(/\/media\/hls\/.*$/, `/media/thumbnails/thumbnail-sheet-${Math.floor(f / PER_SHEET)}.webp`), x: (n % COLS) * TILE_W, y: Math.floor(n / COLS) * TILE_H };
+  return { url: src.replace(/\/media\/hls\/.*$/, `/media/thumbnails/thumbnail-sheet-${Math.floor(f / PER_SHEET)}.webp`), x: (n % COLS) * TILE_W, y: Math.floor(n / COLS) * TILE_H, w: TILE_W, h: TILE_H };
 }
 
 function preview(s: number): HTMLElement | string {
@@ -104,5 +123,6 @@ function preview(s: number): HTMLElement | string {
   }
   pic.style.backgroundImage = sheets.get(f.url) === "ok" ? `url("${f.url}")` : "none";
   pic.style.backgroundPosition = `-${f.x}px -${f.y}px`;
+  pic.style.width = f.w + "px"; pic.style.height = f.h + "px";
   return pic;
 }
