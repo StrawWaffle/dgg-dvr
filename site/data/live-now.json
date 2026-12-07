@@ -10,17 +10,23 @@
  "ended": 1796622699,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/7/5/48/h4jw0laS62xK/media/hls/master.m3u8",
-   "start": 1796622512,
-   "title": "Dan Wars: Revenge of the Moot - News & Politics - Something Else?"
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/7/5/41/qDt8MU5KwE6v/media/hls/master.m3u8",
+   "start": 1796622075,
+   "title": "DGG Radio"
   },
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/7/5/49/6O5n4VhMswMg/media/hls/master.m3u8",
-   "start": 1796622588,
-   "title": "Nontent night, fixing sleep schedule"
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/7/6/48/XTqmFt82IdRc/media/hls/master.m3u8",
+   "start": 1796626120,
+   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
+  },
+  {
+   "channel": "prsek",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/7/6/48/3aw4lkL8oaAl/media/hls/master.m3u8",
+   "start": 1796626129,
+   "title": "chiller mornin stream"
   }
  ],
- "checked": 1796623926
+ "checked": 1796633007
 }
