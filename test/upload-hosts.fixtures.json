@@ -1,0 +1,211 @@
+{
+  "about": "Host answers and what each uploader must make of them: a link, or an error of the given kind. Run by the app's tests, the userscript's tests and dgg-dvr's. kind: 'http' (not 2xx), 'nolink' (2xx without a usable answer), 'notours' (an answer that isn't one of the host's own https links). For hosts with directPrefix, `link` is the link after it was put in. For hosts with `delete.from`, `deleteSecret` is what must be read from the answer and kept.",
+  "cases": [
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/abc123.png",
+      "link": "https://litter.catbox.moe/abc123.png"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/x9y8z7.mp4\n",
+      "link": "https://litter.catbox.moe/x9y8z7.mp4"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "  https://litter.catbox.moe/q1w2e3.webm  ",
+      "link": "https://litter.catbox.moe/q1w2e3.webm"
+    },
+    {
+      "host": "litterbox",
+      "status": 403,
+      "body": "<html>blocked</html>",
+      "error": "http"
+    },
+    {
+      "host": "litterbox",
+      "status": 500,
+      "body": "https://litter.catbox.moe/abc123.png",
+      "error": "http"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "",
+      "error": "nolink"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "<!DOCTYPE html><html><body>Something went wrong</body></html>",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "http://litter.catbox.moe/abc123.png",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://files.catbox.moe/abc123.png",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://evil.example/litter.catbox.moe/abc.png",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe.evil.example/abc.png",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/abc.png\nhttps://litter.catbox.moe/def.png",
+      "error": "notours"
+    },
+    {
+      "host": "litterbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/a b.png",
+      "error": "notours"
+    },
+    {
+      "host": "catbox",
+      "status": 200,
+      "body": "https://files.catbox.moe/k2j3h4.jpg",
+      "link": "https://files.catbox.moe/k2j3h4.jpg"
+    },
+    {
+      "host": "catbox",
+      "status": 200,
+      "body": "https://files.catbox.moe/k2j3h4.gif\r\n",
+      "link": "https://files.catbox.moe/k2j3h4.gif"
+    },
+    {
+      "host": "catbox",
+      "status": 412,
+      "body": "No files given.",
+      "error": "http"
+    },
+    {
+      "host": "catbox",
+      "status": 200,
+      "body": "File too large.",
+      "error": "notours"
+    },
+    {
+      "host": "catbox",
+      "status": 200,
+      "body": "https://litter.catbox.moe/k2j3h4.jpg",
+      "error": "notours"
+    },
+    {
+      "host": "catbox",
+      "status": 200,
+      "body": "https://catbox.moe/k2j3h4.jpg",
+      "error": "notours"
+    },
+    {
+      "host": "imgfish",
+      "status": 200,
+      "body": "{\"link\":\"https://img.fish/Ab12Cd34.png\",\"destroy\":\"https://img.fish/destroy/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "link": "https://img.fish/Ab12Cd34.png",
+      "deleteSecret": "https://img.fish/destroy/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "host": "imgfish",
+      "status": 200,
+      "body": "{\"link\":\"https://img.fish/Ab12Cd34.mp4\"}",
+      "link": "https://img.fish/Ab12Cd34.mp4"
+    },
+    {
+      "host": "imgfish",
+      "status": 200,
+      "body": "<!DOCTYPE html><html>upload page</html>",
+      "error": "nolink"
+    },
+    {
+      "host": "imgfish",
+      "status": 200,
+      "body": "{\"link\":\"https://evil.example/Ab12Cd34.png\"}",
+      "error": "notours"
+    },
+    {
+      "host": "imgfish",
+      "status": 413,
+      "body": "{\"error\":\"too large\"}",
+      "error": "http"
+    },
+    {
+      "host": "puticu",
+      "status": 200,
+      "body": "{\"delete_key\":\"k3y\",\"expiry\":\"1796700000\",\"filename\":\"f34h4iu.png\",\"mimetype\":\"image/png\",\"size\":\"12420\",\"url\":\"https://put.icu/f34h4iu.png\",\"direct_url\":\"https://put.icu/s/f34h4iu.png\"}",
+      "link": "https://put.icu/s/f34h4iu.png",
+      "deleteSecret": "k3y"
+    },
+    {
+      "host": "puticu",
+      "status": 200,
+      "body": "{\"url\":\"https://put.icu/f34h4iu.png\"}",
+      "error": "nolink"
+    },
+    {
+      "host": "puticu",
+      "status": 200,
+      "body": "https://put.icu/s/f34h4iu.png",
+      "error": "nolink"
+    },
+    {
+      "host": "puticu",
+      "status": 500,
+      "body": "{}",
+      "error": "http"
+    },
+    {
+      "host": "nuuls",
+      "status": 200,
+      "body": "https://i.nuuls.com/Fv8po.png",
+      "link": "https://i.nuuls.com/Fv8po.png"
+    },
+    {
+      "host": "nuuls",
+      "status": 200,
+      "body": "https://i.nuuls.com/Fv8po.mp4\n",
+      "link": "https://i.nuuls.com/Fv8po.mp4"
+    },
+    {
+      "host": "nuuls",
+      "status": 200,
+      "body": "https://nuuls.com/Fv8po.png",
+      "error": "notours"
+    },
+    {
+      "host": "nuuls",
+      "status": 200,
+      "body": "",
+      "error": "nolink"
+    },
+    {
+      "host": "nuuls",
+      "status": 502,
+      "body": "Bad gateway",
+      "error": "http"
+    }
+  ]
+}

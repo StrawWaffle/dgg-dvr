@@ -471,10 +471,14 @@ body.resizing iframe { pointer-events: none; }
 #clip-uploads .up { display: flex; gap: 8px; align-items: flex-start; }
 #clip-uploads img { width: 64px; flex: none; border: 1px solid var(--line); }
 #clip-uploads .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 11px; }
-#clip-uploads .info a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#clip-uploads .info .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #clip-uploads .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
 #keys-row #clip-uploads .acts button { height: 22px; padding: 0 8px; font-size: 11px; }
-#keys-row #clip-uploads .acts button.warn { color: var(--amber); border-color: #6b5a24; }
+#clip-send, #clip-first { display: flex; flex-direction: column; gap: 6px; }
+#clip-to, #clip-first-text { color: var(--vfd); letter-spacing: .06em; }
+#clip-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 10px; letter-spacing: .04em; }
+#clip-tags li { padding: 1px 5px; border: 1px solid var(--line-strong); }
+#clip-why { color: var(--amber); }
 #clip-uploads .bad { color: var(--amber); }
 #clip-panel a { color: var(--vfd); }
 

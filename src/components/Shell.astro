@@ -181,10 +181,16 @@ import { icon } from "../ui/display";
               <div id="clip-result" hidden>
                 <video id="clip-video" controls playsinline preload="metadata"></video>
                 <button type="button" id="clip-save" class="go">SAVE MP4</button>
-                <div class="row"><select id="clip-host" aria-label="Upload to"></select><select id="clip-time" aria-label="Keep for" hidden></select><button type="button" id="clip-up" class="go">UPLOAD</button></div>
-                <p class="fine"><span id="clip-keep"></span> · <a id="clip-terms" target="_blank" rel="noopener noreferrer"></a></p>
+                <div id="clip-first" hidden><p id="clip-first-text"></p><p id="clip-first-note" class="fine" hidden></p><div class="row" id="clip-first-opts"></div></div>
+                <div id="clip-send">
+                  <p id="clip-to"></p>
+                  <div class="row"><select id="clip-host" aria-label="Upload to"></select><select id="clip-time" aria-label="Keep for" hidden></select><button type="button" id="clip-up" class="go">UPLOAD</button><button type="button" id="clip-cancel" hidden>CANCEL</button></div>
+                  <ul id="clip-tags" aria-label="About this host"></ul>
+                  <p id="clip-why" class="bad" hidden></p>
+                  <button type="button" id="clip-other" hidden></button>
+                  <p class="fine"><a id="clip-terms" target="_blank" rel="noopener noreferrer"></a></p>
+                </div>
                 <div class="row" id="clip-link" hidden><input id="clip-url" readonly aria-label="Clip link"><button type="button" id="clip-copy">COPY</button></div>
-                <p class="fine"><a id="clip-del" target="_blank" rel="noopener noreferrer" hidden>Delete link (also kept in MY UPLOADS)</a></p>
               </div>
               <button type="button" id="clip-mine" class="mine" aria-expanded="false" aria-controls="clip-uploads">▸ MY UPLOADS</button>
               <div id="clip-uploads" hidden></div>
@@ -204,7 +210,7 @@ import { icon } from "../ui/display";
         <li><b>Inspired by</b> vyneer's VOD chat replay, itself a fork of <a href="https://github.com/jacobnisnevich/overrustle-vods" rel="noopener">OverRustle VODs</a> by jacobnisnevich.</li>
         <li><b>Recordings</b> <a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a>, who uploads every Kick VOD to YouTube. Chapters come from Last Week on Destiny's community timestamps in its descriptions.</li>
         <li><b>Pasted links</b> a pasted YouTube livestream's start time is looked up with the YouTube Data API (<a href="https://www.youtube.com/t/terms" rel="noopener">YouTube Terms</a>, <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>). DGG DVR keeps nothing about you on a server; your settings and positions stay in your browser (<a href="/privacy/#dgg-dvr">privacy</a>).</li>
-        <li><b>Clips</b> Kick clips are cut in your browser with <a href="https://mediabunny.dev" rel="noopener">Mediabunny</a> (MPL-2.0, by Vanilagy and contributors), downloaded unchanged from jsDelivr the first time you make one. An upload goes only where you pick (femboy.beauty or Litterbox), under that site's terms.</li>
+        <li><b>Clips</b> Kick clips are cut in your browser with <a href="https://mediabunny.dev" rel="noopener">Mediabunny</a> (MPL-2.0, by Vanilagy and contributors), downloaded unchanged from jsDelivr the first time you make one. An upload goes only where you pick (i.nuuls.com, or Litterbox, catbox.moe's temporary host, if it comes back), under that site's terms. Once a day the clip maker reads which upload hosts are switched off from <a href="https://strawwaffle.dev/glorp/upload-hosts.json">strawwaffle.dev</a>.</li>
     <li><b>Emotes and flairs</b> <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>.</li>
     <li><b>Other Kick VODs</b> <a href="kick.html">a userscript</a> adds a DGG DVR button to any VOD on kick.com.</li>
     <li><b>Stremio and Nuvio</b> <a href="stremio.html">an addon</a> puts these streams, and what chat is watching live, in both apps.</li>

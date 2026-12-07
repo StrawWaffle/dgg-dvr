@@ -6,12 +6,17 @@ import { flash, osd, press } from "./deck";
 import { kickPlayer, levelLabel } from "./kick";
 import { momentName } from "./qol";
 import workerCode from "./clip-worker.js?raw";
+import {
+  REMOTE_URL, UploadError, applyOff, bytesText, hostById, keptText, offFrom, pickExpiry, pickHost, tags, upload, usableHosts,
+  type Expiry, type Host, type OffList, type Uploading,
+} from "./upload-hosts";
 
 // The clip maker (Kick recordings only: they play in our own <video>, and their pieces on
 // stream.kick.com may be read by any site). Mark IN and OUT, pick a quality: the page fetches just
 // the 12.5 s pieces (.ts) that cover the part, and Mediabunny cuts them into an MP4 in a worker.
-// Then save it, or upload it to femboy.beauty or Litterbox (catbox.moe's temporary host), both of
-// which take uploads from any site, and copy the link. Nothing goes anywhere unless asked.
+// Then save it, or upload it to one of the hosts in upload-hosts.json that take uploads from any
+// site (today i.nuuls.com; Litterbox, catbox.moe's temporary host, when it works), and copy the link. Nothing goes anywhere
+// unless asked, except the once-a-day read of which hosts are switched off (./upload-hosts.ts).
 //
 // Mediabunny (MPL-2.0, Vanilagy and contributors) is loaded unchanged from jsDelivr the first time
 // a clip is made, pinned by SHA-256 (the same file Glorp's userscript uses). By default the video is
@@ -23,15 +28,11 @@ import workerCode from "./clip-worker.js?raw";
 
 const MEDIABUNNY: [string, string] = ["https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/dist/bundles/mediabunny.min.cjs", "515308bfb924787acc9247f3f9da759ec78cce93b67a5037ed08f9ae46849ea1"];
 const CLIP_MAX = 10 * 60; // seconds; longer clips get too big to hold in memory
-type Host = "femboy" | "litterbox";
-const HOSTS: Record<Host, { label: string; max: number; terms: string; keep: string }> = {
-  femboy: { label: "femboy.beauty", max: 50 * 1048576, terms: "https://femboy.beauty/terms", keep: "kept on femboy.beauty (you get a delete link)" },
-  litterbox: { label: "Litterbox (catbox.moe)", max: 1024 * 1048576, terms: "https://catbox.moe/legal.php", keep: "deleted after the time picked" },
-};
-const LITTER_TIMES: [string, string][] = [["1h", "1 HOUR"], ["12h", "12 HOURS"], ["24h", "1 DAY"], ["72h", "3 DAYS"]];
-let clipPrefs: { height?: number; encode?: boolean; host?: string; litter?: string } = {};
+// localStorage dvr:clip. host: a host id (unknown or switched off: the file's default); times: the
+// expiry code picked per host (unset: the host's defaultExpiry); told: the note on where clips go
+// was read (a host saved before it is dropped). litter is the old name of times.litterbox.
+let clipPrefs: { height?: number; encode?: boolean; host?: string; times?: Record<string, string>; told?: boolean; chosen?: boolean; litter?: string } = {};
 const saveClipPrefs = () => store("dvr:clip", clipPrefs);
-const isHost = (h: string | undefined): h is Host => !!h && h in HOSTS;
 
 const sizeText = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
@@ -96,48 +97,40 @@ async function fetchPart(list: Piece[], signal: AbortSignal, progress: (n: numbe
   return new Blob(blobs, { type: "video/mp2t" });
 }
 
-// ---------- uploading ----------
-interface Uploaded { link: string; del: string | null }
-async function upload(blob: Blob, name: string, host: Host): Promise<Uploaded> {
-  const form = new FormData();
-  let url: string, read: (text: string) => { link?: string; del: string | null };
-  if (host === "femboy") {
-    url = "https://femboy.beauty/api/upload";
-    form.append("file", blob, name);
-    read = (text) => { const j = JSON.parse(text); return { link: j && j.link, del: j && typeof j.delete === "string" ? j.delete : null }; };
-  } else {
-    url = "https://litterbox.catbox.moe/resources/internals/api.php";
-    form.append("reqtype", "fileupload");
-    form.append("time", clipPrefs.litter || "1h");
-    form.append("fileToUpload", blob, name);
-    read = (text) => ({ link: text.trim(), del: null });
-  }
-  const own = { femboy: /^https:\/\/femboy\.beauty\/[\w.-]+$/, litterbox: /^https:\/\/litter\.catbox\.moe\/[\w.-]+$/ }[host];
-  let r: Response;
-  try { r = await fetch(url, { method: "POST", body: form, credentials: "omit" }); } catch { throw new Error(`Couldn't reach ${HOSTS[host].label}.`); }
-  let got: { link?: string; del: string | null } | null = null;
-  try { got = r.ok ? read(await r.text()) : null; } catch { got = null; }
-  if (!got || !got.link || !own.test(got.link)) throw new Error(`${HOSTS[host].label} didn't take it (${r.status}).`);
-  if (!femboyDeleteUrl(got.del)) got.del = null;
-  return { link: got.link, del: got.del };
+// ---------- which hosts are switched off ----------
+// localStorage dvr:upload-hosts: { at, off } from the last read of the published host file. Read
+// when the upload part shows and the last read is over a day old; a failed read changes nothing.
+const HOSTS_KEY = "dvr:upload-hosts", DAY = 86400e3;
+let checked = false; // once per page load at most
+function storedOff(): { at: number; off: OffList } {
+  const s = stored<{ at?: unknown; off?: unknown }>(HOSTS_KEY, {});
+  const off = s && s.off && typeof s.off === "object" ? Object.entries(s.off as Record<string, unknown>).map(([id, note]) => ({ id, off: true, offNote: note })) : [];
+  return { at: s && typeof s.at === "number" ? s.at : 0, off: offFrom({ hosts: off }) };
+}
+async function checkHosts() {
+  const last = storedOff().at, t = Date.now();
+  if (checked || (last <= t && t - last < DAY)) return;
+  checked = true;
+  try {
+    const r = await fetch(REMOTE_URL, { credentials: "omit" });
+    if (!r.ok) return;
+    const off = offFrom(await r.json());
+    store(HOSTS_KEY, { at: Date.now(), off });
+    applyOff(off);
+    drawHosts(); drawUploads();
+  } catch { /* nothing changes */ }
 }
 
 // ---------- my uploads ----------
 // The last 20 clips uploaded from this browser, newest first (localStorage dvr:uploads, never sent
-// anywhere), as Glorp keeps its own: the link to copy, when Litterbox deletes it, and Delete for
-// femboy.beauty's (its delete link's page calls GET /api/delete?key=<key>, answered {"success":true}).
-// Nothing goes on the network here but a delete asked for.
+// anywhere), as Glorp keeps its own: the link to copy and when the host deletes it. Rows from a host
+// that's switched off say so instead (femboy.beauty's, from before it went offline on 6 Dec 2026).
 const UPLOADS_KEY = "dvr:uploads", UPLOADS_MAX = 20;
-const LITTER_MS: Record<string, number> = { "1h": 3600e3, "12h": 43200e3, "24h": 86400e3, "72h": 259200e3 };
-interface Upload { host: Host; link: string; at: number; expires: number | null; title: string; thumb: string | null; del?: string; deleted?: boolean }
-function femboyDeleteUrl(link: string | null | undefined): string | null {
-  const m = /^https:\/\/((?:[a-z0-9-]+\.)*femboy\.beauty)\/delete\/?\?([A-Za-z0-9._~-]+)$/.exec(String(link || ""));
-  return m ? `https://${m[1]}/api/delete?key=${m[2]}` : null;
-}
+interface Upload { host: string; link: string; at: number; expires: number | null; title: string; thumb: string | null; deleted?: boolean }
 function loadUploads(): Upload[] {
   const list = stored<unknown>(UPLOADS_KEY, []);
   const t = Date.now();
-  return (Array.isArray(list) ? (list as Upload[]) : []).filter((u) => u && typeof u.link === "string" && isHost(u.host) && !(u.expires && u.expires <= t)).slice(0, UPLOADS_MAX);
+  return (Array.isArray(list) ? (list as Upload[]) : []).filter((u) => u && typeof u.link === "string" && hostById(u.host) && !(u.expires && u.expires <= t)).slice(0, UPLOADS_MAX);
 }
 function saveUploads(list: Upload[]) {
   try { if (list.length || localStorage.getItem(UPLOADS_KEY)) localStorage.setItem(UPLOADS_KEY, JSON.stringify(list.slice(0, UPLOADS_MAX))); } catch { /* storage off: not kept */ }
@@ -150,30 +143,10 @@ function clipThumb(): string | null {
   c.width = 96; c.height = Math.round(v.videoHeight * s);
   try { c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.7); } catch { return null; }
 }
-function addUpload(host: Host, got: Uploaded, title: string) {
-  const at = Date.now(), kept = host === "litterbox" ? LITTER_MS[clipPrefs.litter || "1h"] : null;
-  const row: Upload = { host, link: got.link, at, expires: kept ? at + kept : null, title, thumb: clipThumb() };
-  if (got.del) row.del = got.del;
-  saveUploads([row, ...loadUploads().filter((u) => u.link !== got.link)]);
-  drawUploads();
-}
-const uploadsUi: { ask: string | null; busy: Record<string, boolean>; why: Record<string, string> } = { ask: null, busy: {}, why: {} };
-async function deleteUpload(link: string) {
-  uploadsUi.busy[link] = true; delete uploadsUi.why[link]; drawUploads();
-  try {
-    const row = loadUploads().find((u) => u.link === link), api = row && femboyDeleteUrl(row.del);
-    if (!api) throw new Error("no delete link was kept for it");
-    let r: Response;
-    try { r = await fetch(api, { credentials: "omit" }); } catch { throw new Error("couldn't reach femboy.beauty"); }
-    let j: { success?: unknown; message?: unknown } | null = null;
-    try { j = await r.json(); } catch { j = null; }
-    if (!(r.ok && j && j.success === true)) {
-      const msg = j && typeof j.message === "string" ? j.message.replace(/[\u0000-\u001f]/g, " ").slice(0, 160) : "";
-      throw new Error(r.status === 503 ? "femboy.beauty is down for maintenance, try later" : `femboy.beauty didn't delete it${msg ? `: ${msg}` : ""} (${r.status})`);
-    }
-    saveUploads(loadUploads().map((u) => (u.link === link ? { ...u, deleted: true, del: undefined } : u)));
-  } catch (e) { uploadsUi.why[link] = (e as Error).message; }
-  delete uploadsUi.busy[link];
+function addUpload(h: Host, e: Expiry | undefined, link: string, title: string) {
+  const at = Date.now();
+  const row: Upload = { host: h.id, link, at, expires: h.keeps === "expiry" && e ? at + e.hours * 3600e3 : null, title, thumb: clipThumb() };
+  saveUploads([row, ...loadUploads().filter((u) => u.link !== link)]);
   drawUploads();
 }
 const when = (ms: number) => { const d = new Date(ms), today = d.toDateString() === new Date().toDateString(); return (today ? "" : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
@@ -189,30 +162,29 @@ function drawUploads() {
   note.textContent = list.length ? `The last ${UPLOADS_MAX} clips uploaded from this browser, kept only here.` : "Nothing uploaded from this browser yet.";
   box.append(note);
   for (const u of list) {
+    const h = hostById(u.host)!, dead = h.off || u.deleted;
     const li = document.createElement("div");
     li.className = "up";
     if (u.thumb) { const img = document.createElement("img"); img.src = u.thumb; img.alt = ""; li.append(img); }
     const info = document.createElement("div");
     info.className = "info";
-    const a = document.createElement("a");
-    a.href = u.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = u.title || u.link;
-    const fate = u.deleted ? "deleted" : u.expires ? `gone at ${when(u.expires)}` : u.del ? "kept until you delete it" : "no delete link";
+    const a = document.createElement(dead ? "span" : "a");
+    if (a instanceof HTMLAnchorElement) { a.href = u.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    a.className = "name"; a.textContent = u.title || u.link;
+    const fate = u.deleted ? "deleted" : h.off ? "" : u.expires ? `gone at ${when(u.expires)}` : "kept, can't be deleted from here";
     const meta = document.createElement("span");
-    meta.textContent = `${HOSTS[u.host].label} · ${when(u.at)} · ${fate}`;
+    meta.textContent = `${h.label} · ${when(u.at)}${fate ? ` · ${fate}` : ""}`;
     info.append(a, meta);
-    if (uploadsUi.why[u.link]) { const w = document.createElement("span"); w.className = "bad"; w.textContent = uploadsUi.why[u.link]!; info.append(w); }
-    const acts = document.createElement("div");
-    acts.className = "acts";
-    const btn = (text: string, fn: (e: MouseEvent) => void, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = cls; b.onclick = fn; acts.append(b); return b; };
-    if (!u.deleted) btn("COPY", async (e) => { try { await navigator.clipboard.writeText(u.link); (e.target as HTMLElement).textContent = "COPIED"; } catch { /* the link is there */ } });
-    if (!u.deleted && femboyDeleteUrl(u.del)) {
-      if (uploadsUi.ask === u.link) {
-        const q = document.createElement("span"); q.className = "bad"; q.textContent = "Delete for everyone?"; acts.append(q);
-        btn("DELETE", () => { uploadsUi.ask = null; void deleteUpload(u.link); }, "warn");
-        btn("CANCEL", () => { uploadsUi.ask = null; drawUploads(); });
-      } else btn(uploadsUi.busy[u.link] ? "DELETING…" : "DELETE", () => { uploadsUi.ask = u.link; drawUploads(); }, "warn").disabled = !!uploadsUi.busy[u.link];
+    if (h.off && !u.deleted) { const w = document.createElement("span"); w.className = "bad"; w.textContent = h.offNote || `${h.label} is switched off; its links may not work.`; info.append(w); }
+    if (!dead) {
+      const acts = document.createElement("div");
+      acts.className = "acts";
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "COPY";
+      b.onclick = async () => { try { await navigator.clipboard.writeText(u.link); b.textContent = "COPIED"; } catch { /* the link is there */ } };
+      acts.append(b);
+      info.append(acts);
     }
-    info.append(acts);
     li.append(info);
     box.append(li);
   }
@@ -254,7 +226,7 @@ function openClip() {
 function closeClip() { panel.hidden = true; key.setAttribute("aria-expanded", "false"); }
 /** Another tape: a clip of the last one, or one being made, goes. */
 export function clipTapeChanged(): void {
-  clip.busy?.abort();
+  clip.busy?.abort(); sending?.cancel(); failed = false;
   if (clip.url) URL.revokeObjectURL(clip.url);
   clip.result = null; clip.url = null;
   $<HTMLVideoElement>("clip-video").removeAttribute("src");
@@ -264,7 +236,8 @@ export function clipTapeChanged(): void {
 function setStatus(text: string, bad = false) { $("clip-status").textContent = text; $("clip-status").classList.toggle("bad", bad); }
 function showResult(show: boolean) {
   $("clip-result").hidden = !show;
-  if (!show) { $("clip-link").hidden = true; $("clip-del").hidden = true; }
+  if (!show) $("clip-link").hidden = true;
+  else void checkHosts();
 }
 async function make() {
   const lv = levels().find((l) => String(l.height) === $<HTMLSelectElement>("clip-q").value), player = kickPlayer();
@@ -288,44 +261,125 @@ async function make() {
     clip.url = URL.createObjectURL(clip.result);
     $<HTMLVideoElement>("clip-video").src = clip.url;
     setStatus(`READY · ${sizeText(clip.result.size)}`);
-    showResult(true); drawHosts();
+    failed = false; showResult(true); drawHosts();
   } catch (e) {
     setStatus(busy.signal.aborted ? "STOPPED" : `COULDN'T MAKE IT: ${(e as Error).message}`, true);
   } finally {
     clip.busy = null; draw();
   }
 }
-function drawHosts() {
-  const host: Host = isHost(clipPrefs.host) ? clipPrefs.host : "femboy";
-  $<HTMLSelectElement>("clip-host").value = host;
-  $("clip-time").hidden = host !== "litterbox";
-  $<HTMLSelectElement>("clip-time").value = clipPrefs.litter || "1h";
-  const t = $<HTMLAnchorElement>("clip-terms");
-  t.href = HOSTS[host].terms; t.textContent = `${HOSTS[host].label} terms`;
-  $("clip-keep").textContent = HOSTS[host].keep;
-  const big = !!clip.result && clip.result.size > HOSTS[host].max;
-  const up = $<HTMLButtonElement>("clip-up");
-  up.disabled = !clip.result || big;
-  up.title = big ? `Over ${sizeText(HOSTS[host].max)}, ${HOSTS[host].label}'s limit` : "";
+// ---------- the upload part ----------
+let sending: Uploading | null = null;
+let failed = false; // the last upload failed: offer another host
+const fits = (h: Host) => !clip.result || !h.maxBytes || clip.result.size <= h.maxBytes;
+const mb = (n: number) => { const v = n / 1048576; return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+function fill(sel: HTMLSelectElement, opts: [string, string][]) {
+  const k = opts.map((o) => o.join("=")).join("|");
+  if (sel.dataset.k === k) return;
+  sel.dataset.k = k; sel.textContent = "";
+  for (const [v, label] of opts) sel.add(new Option(label, v));
 }
-async function share() {
-  const v = $<HTMLSelectElement>("clip-host").value, host: Host = isHost(v) ? v : "femboy";
-  if (!clip.result) return;
-  $<HTMLButtonElement>("clip-up").disabled = true;
-  setStatus(`UPLOADING TO ${HOSTS[host].label.toUpperCase()}…`);
-  try {
-    const got = await upload(clip.result, clipName(), host);
-    $("clip-link").hidden = false; $<HTMLInputElement>("clip-url").value = got.link;
-    $("clip-del").hidden = !got.del; if (got.del) $<HTMLAnchorElement>("clip-del").href = got.del;
-    addUpload(host, got, clipName().replace(/\.mp4$/, ""));
-    setStatus("UPLOADED · IN MY UPLOADS BELOW");
-    try { await navigator.clipboard.writeText(got.link); flash("Clip link copied"); osd("CLIP LINK COPIED"); } catch { /* the box has it */ }
-  } catch (e) { setStatus((e as Error).message.toUpperCase(), true); }
+// The first time: where clips go (the default host, today i.nuuls.com: kept for an unknown time,
+// can't be deleted), with OK, and the other hosts that delete clips after a time (Litterbox, when it
+// works) to pick instead.
+function drawFirst() {
+  const h = pickHost(undefined), box = $("clip-first-opts");
+  box.textContent = "";
+  if (!h) return;
+  $("clip-first-text").textContent = `CLIPS GO TO ${h.label.toUpperCase()} · ${keptText(h, pickExpiry(h, undefined))} · ${h.canDelete === "none" ? "CAN'T BE DELETED" : "CAN BE DELETED"}`;
+  $("clip-first-note").textContent = h.keepsNote || "";
+  $("clip-first-note").hidden = !h.keepsNote;
+  const choose = (to: Host) => { clipPrefs.host = to.id; clipPrefs.told = true; saveClipPrefs(); drawHosts(); $("clip-up").focus(); };
+  const ok = document.createElement("button");
+  ok.type = "button"; ok.className = "go"; ok.textContent = "OK"; ok.onclick = () => choose(h);
+  box.append(ok);
+  for (const x of usableHosts().filter((x) => x.id !== h.id && x.keeps === "expiry")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = `${x.label.toUpperCase()} INSTEAD · ${keptText(x, pickExpiry(x, undefined))}`;
+    b.title = tags(x).join(" · ").toLowerCase(); b.onclick = () => choose(x);
+    box.append(b);
+  }
+}
+function drawHosts() {
+  const list = usableHosts(), h = pickHost(clipPrefs.host);
+  const first = !clipPrefs.told && list.length > 0 && !sending;
+  $("clip-first").hidden = !first; $("clip-send").hidden = first;
+  if (first) drawFirst();
+  const hs = $<HTMLSelectElement>("clip-host"), ts = $<HTMLSelectElement>("clip-time"), up = $<HTMLButtonElement>("clip-up");
+  const why = $("clip-why"), other = $<HTMLButtonElement>("clip-other"), terms = $<HTMLAnchorElement>("clip-terms"), tagList = $("clip-tags");
+  fill(hs, list.map((x) => [x.id, x.label]));
+  hs.hidden = list.length < 2;
+  up.hidden = !!sending; $("clip-cancel").hidden = !sending;
+  hs.disabled = ts.disabled = !!sending;
+  tagList.textContent = "";
+  if (!h) {
+    $("clip-to").textContent = "NO UPLOAD HOST IS WORKING RIGHT NOW · SAVE THE MP4 INSTEAD";
+    up.disabled = true; ts.hidden = true; terms.hidden = true; why.hidden = true; other.hidden = true;
+    return;
+  }
+  hs.value = h.id;
+  const e = pickExpiry(h, clipPrefs.times?.[h.id]);
+  fill(ts, (h.expiries || []).map((x) => [x.code, x.label.toUpperCase()]));
+  ts.hidden = !h.expiries?.length;
+  if (e) ts.value = e.code;
+  $("clip-to").textContent = `TO ${h.label.toUpperCase()} · ${keptText(h, e)} · ${h.chatPreviews ? "PREVIEWED" : "NOT PREVIEWED"} IN DGG CHAT`;
+  for (const t of tags(h)) { const li = document.createElement("li"); li.textContent = t; tagList.append(li); }
+  terms.hidden = false; terms.href = h.terms; terms.textContent = `${h.label} terms`;
+  const big = !fits(h);
+  why.hidden = !big;
+  if (big) why.textContent = `TOO BIG FOR ${h.label.toUpperCase()}: ${sizeText(clip.result!.size)}, ITS LIMIT IS ${bytesText(h.maxBytes!)}. MAKE A SHORTER CLIP OR PICK A LOWER QUALITY.`;
+  up.disabled = !clip.result || big || !!sending;
+  const alt = (big || failed) && !sending ? list.find((x) => x.id !== h.id && fits(x)) : undefined;
+  other.hidden = !alt;
+  if (alt) {
+    other.textContent = `UPLOAD TO ${alt.label.toUpperCase()} INSTEAD · ${keptText(alt, alt.keeps === "expiry" ? timeFor(alt) : undefined)}`;
+    other.title = tags(alt).join(" · ").toLowerCase();
+    other.onclick = () => void share(alt);
+  }
+}
+/**
+ * The time to upload to [h] for: its saved one, else (a fallback host never picked) the one closest
+ * to the chosen host's time, when that host has times.
+ */
+function timeFor(h: Host): Expiry | undefined {
+  const saved = clipPrefs.times?.[h.id], main = pickHost(clipPrefs.host);
+  if (saved || !main || main.id === h.id || !h.expiries?.length) return pickExpiry(h, saved);
+  const want = pickExpiry(main, clipPrefs.times?.[main.id])?.hours;
+  if (want === undefined) return pickExpiry(h, saved);
+  return h.expiries.reduce((a, b) => (Math.abs(b.hours - want) < Math.abs(a.hours - want) ? b : a));
+}
+async function share(to?: Host) {
+  const h = to || pickHost(clipPrefs.host), blob = clip.result;
+  if (!h || !blob || sending || !fits(h)) { drawHosts(); return; }
+  const e = h.keeps === "expiry" ? timeFor(h) : undefined, name = clipName();
+  failed = false;
+  $("clip-link").hidden = true;
+  setStatus(`UPLOADING TO ${h.label.toUpperCase()}…`);
+  const job = sending = upload(h, blob, name, e, (n, of) => setStatus(`UPLOADING ${mb(n)} / ${mb(of)} MB`));
   drawHosts();
+  try {
+    const link = await job.done;
+    $("clip-link").hidden = false; $<HTMLInputElement>("clip-url").value = link;
+    addUpload(h, e, link, name.replace(/\.mp4$/, ""));
+    setStatus("UPLOADED · IN MY UPLOADS BELOW");
+    try { await navigator.clipboard.writeText(link); flash("Clip link copied"); osd("CLIP LINK COPIED"); } catch { /* the box has it */ }
+  } catch (err) {
+    const x = err as UploadError;
+    if (x.kind === "cancelled") setStatus("UPLOAD CANCELLED");
+    else { failed = true; setStatus(`COULDN'T UPLOAD: ${x.message.toUpperCase()}`, true); }
+  } finally {
+    if (sending === job) sending = null;
+    drawHosts();
+  }
 }
 
 export function initClip(): void {
   clipPrefs = stored("dvr:clip", {});
+  if (!clipPrefs || typeof clipPrefs !== "object") clipPrefs = {};
+  if (clipPrefs.litter) { clipPrefs.times = { litterbox: clipPrefs.litter, ...clipPrefs.times }; delete clipPrefs.litter; saveClipPrefs(); }
+  // A host picked before the note on where clips go (Litterbox, femboy.beauty) gives way to the default.
+  if (!clipPrefs.told && (clipPrefs.host || clipPrefs.chosen)) { delete clipPrefs.host; delete clipPrefs.chosen; saveClipPrefs(); }
+  applyOff(storedOff().off);
   panel = $("clip-panel"); key = $("clip-key");
   key.onclick = (e) => { e.stopPropagation(); press("clip-key"); openClip(); };
   $("clip-close").onclick = closeClip;
@@ -342,13 +396,16 @@ export function initClip(): void {
     a.href = clip.url; a.download = clipName(); a.click();
     flash("Clip saved"); osd("CLIP SAVED");
   };
-  $("clip-host").onchange = () => { clipPrefs.host = $<HTMLSelectElement>("clip-host").value; saveClipPrefs(); drawHosts(); };
-  $("clip-time").onchange = () => { clipPrefs.litter = $<HTMLSelectElement>("clip-time").value; saveClipPrefs(); drawHosts(); };
-  $("clip-up").onclick = share;
+  $("clip-host").onchange = () => { clipPrefs.host = $<HTMLSelectElement>("clip-host").value; failed = false; saveClipPrefs(); drawHosts(); };
+  $("clip-time").onchange = () => {
+    const h = pickHost(clipPrefs.host);
+    if (h) { clipPrefs.times = { ...clipPrefs.times, [h.id]: $<HTMLSelectElement>("clip-time").value }; saveClipPrefs(); }
+    drawHosts();
+  };
+  $("clip-up").onclick = () => void share();
+  $("clip-cancel").onclick = () => sending?.cancel();
   $("clip-mine").onclick = () => { $("clip-uploads").hidden = !$("clip-uploads").hidden; drawUploads(); };
   $("clip-copy").onclick = async () => { try { await navigator.clipboard.writeText($<HTMLInputElement>("clip-url").value); flash("Clip link copied"); } catch { $<HTMLInputElement>("clip-url").select(); } };
-  for (const [k, h] of Object.entries(HOSTS)) $<HTMLSelectElement>("clip-host").add(new Option(h.label, k));
-  for (const [k, label] of LITTER_TIMES) $<HTMLSelectElement>("clip-time").add(new Option(label, k));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) closeClip();
     if (e.key !== "x" || route() !== "player" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("select, input, textarea") || $("clip-wrap").hidden) return;

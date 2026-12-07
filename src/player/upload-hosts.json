@@ -1,0 +1,284 @@
+{
+  "format": 1,
+  "about": "Where Glorp (app and userscript) and DGG DVR upload. The source of truth for all three: the app builds it in, the userscript and dgg-dvr carry copies checked against it. Published at https://strawwaffle.dev/glorp/upload-hosts.json, which clients read only to turn a built-in host off (off, offNote), never to add or change where uploads go. Plan: plans/upload-hosts/PLAN.md in the strawwaffle folder. `defaults` names each project's default host. Each host's `for` lists the projects that offer it (app, userscript, dvr). `flow`: `form` = multipart POST of `fields` plus the file in `fileField`; `put` = the file as the raw body of a PUT to `endpoint`, its expiry in the `expiryHeader` header; `controlc` and `gone` are special. `headers` are sent with the upload as they are. `answer`: `text` (the body is the link) or `json:<path>` (numbers index lists, files.0.url). `directPrefix` is put in front of the returned link's path. `delete`: how one upload is deleted later without an account: `from` reads a secret from the upload's answer (kept on the device with that upload, never synced); kind `url` = request that URL with `method`; kind `key` = request the upload's page link (read with `linkFrom`, else the link) with `method` and the secret in the `header` header; `urlHosts` limits where a kind `url` delete may go. `account` describes an optional key the person pastes in (kept on their device only) that ties uploads to their own account on the host. `keeps`: forever, expiry, account, or unknown (the host doesn't say).",
+  "hosts": [
+    {
+      "id": "imgfish",
+      "label": "img.fish",
+      "longLabel": "img.fish",
+      "terms": "https://img.fish/tos",
+      "for": [
+        "app",
+        "userscript"
+      ],
+      "flow": "form",
+      "endpoint": "https://img.fish/up",
+      "fields": {},
+      "fileField": "file",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "answer": "json:link",
+      "linkHosts": [
+        "img.fish"
+      ],
+      "linkHasExtension": true,
+      "maxBytes": 99614720,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "unknown",
+      "keepsNote": "img.fish doesn't say how long it keeps anonymous uploads.",
+      "canDelete": "link",
+      "delete": {
+        "kind": "url",
+        "from": "json:destroy",
+        "method": "GET",
+        "urlHosts": [
+          "img.fish"
+        ]
+      },
+      "chatPreviews": false,
+      "cors": false,
+      "off": false
+    },
+    {
+      "id": "puticu",
+      "label": "put.icu",
+      "longLabel": "put.icu (temporary)",
+      "terms": "https://put.icu/",
+      "for": [
+        "app",
+        "userscript"
+      ],
+      "flow": "put",
+      "endpoint": "https://put.icu/upload/",
+      "headers": {
+        "Accept": "application/json",
+        "Linx-Randomize": "yes"
+      },
+      "expiryHeader": "Linx-Expiry",
+      "expiries": [
+        {
+          "code": "3600",
+          "label": "1 hour",
+          "hours": 1
+        },
+        {
+          "code": "43200",
+          "label": "12 hours",
+          "hours": 12
+        },
+        {
+          "code": "86400",
+          "label": "1 day",
+          "hours": 24
+        }
+      ],
+      "defaultExpiry": "86400",
+      "answer": "json:direct_url",
+      "linkHosts": [
+        "put.icu"
+      ],
+      "linkHasExtension": true,
+      "maxBytes": 2147483648,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "expiry",
+      "canDelete": "link",
+      "delete": {
+        "kind": "key",
+        "from": "json:delete_key",
+        "method": "DELETE",
+        "header": "Linx-Delete-Key",
+        "linkFrom": "json:url"
+      },
+      "chatPreviews": false,
+      "cors": false,
+      "off": false
+    },
+    {
+      "id": "nuuls",
+      "label": "i.nuuls.com",
+      "longLabel": "i.nuuls.com",
+      "terms": "https://i.nuuls.com/",
+      "for": [
+        "app",
+        "userscript",
+        "dvr"
+      ],
+      "flow": "form",
+      "endpoint": "https://i.nuuls.com/upload",
+      "fields": {},
+      "fileField": "attachment",
+      "answer": "text",
+      "linkHosts": [
+        "i.nuuls.com"
+      ],
+      "linkHasExtension": true,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "unknown",
+      "keepsNote": "i.nuuls.com publishes no terms and doesn't say how long it keeps uploads.",
+      "canDelete": "none",
+      "chatPreviews": false,
+      "cors": true,
+      "off": false
+    },
+    {
+      "id": "litterbox",
+      "label": "Litterbox",
+      "longLabel": "Litterbox (catbox.moe, temporary)",
+      "terms": "https://catbox.moe/legal.php",
+      "flow": "form",
+      "endpoint": "https://litterbox.catbox.moe/resources/internals/api.php",
+      "fields": {
+        "reqtype": "fileupload"
+      },
+      "fileField": "fileToUpload",
+      "expiryField": "time",
+      "expiries": [
+        {
+          "code": "1h",
+          "label": "1 hour",
+          "hours": 1
+        },
+        {
+          "code": "12h",
+          "label": "12 hours",
+          "hours": 12
+        },
+        {
+          "code": "24h",
+          "label": "1 day",
+          "hours": 24
+        },
+        {
+          "code": "72h",
+          "label": "3 days",
+          "hours": 72
+        }
+      ],
+      "defaultExpiry": "24h",
+      "answer": "text",
+      "linkHosts": [
+        "litter.catbox.moe"
+      ],
+      "linkHasExtension": true,
+      "maxBytes": 1073741824,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "expiry",
+      "canDelete": "none",
+      "chatPreviews": false,
+      "cors": true,
+      "off": false,
+      "for": [
+        "app",
+        "userscript",
+        "dvr"
+      ]
+    },
+    {
+      "id": "catbox",
+      "label": "catbox.moe",
+      "longLabel": "catbox.moe",
+      "terms": "https://catbox.moe/legal.php",
+      "flow": "form",
+      "endpoint": "https://catbox.moe/user/api.php",
+      "fields": {
+        "reqtype": "fileupload",
+        "userhash": ""
+      },
+      "fileField": "fileToUpload",
+      "answer": "text",
+      "linkHosts": [
+        "files.catbox.moe"
+      ],
+      "linkHasExtension": true,
+      "maxBytes": 209715200,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "forever",
+      "canDelete": "none",
+      "chatPreviews": true,
+      "cors": false,
+      "off": false,
+      "for": [
+        "app",
+        "userscript"
+      ],
+      "keepsNote": "Anonymous uploads are removed after 2 years without views; uploads with your account are kept for good.",
+      "account": {
+        "keyField": "userhash",
+        "keyLabel": "catbox.moe userhash",
+        "keyPattern": "^[A-Za-z0-9]{10,64}$",
+        "page": "https://catbox.moe/user/manage.php",
+        "signup": "https://catbox.moe/user/register.php",
+        "deleteFields": {
+          "reqtype": "deletefiles"
+        },
+        "deleteFilesField": "files",
+        "deleteOk": "successfully"
+      }
+    },
+    {
+      "id": "controlc",
+      "label": "ControlC",
+      "longLabel": "ControlC",
+      "terms": "https://controlc.com/terms",
+      "flow": "controlc",
+      "kinds": [
+        "picture"
+      ],
+      "keeps": "expiry",
+      "canDelete": "account",
+      "chatPreviews": false,
+      "cors": false,
+      "off": false,
+      "for": [
+        "app",
+        "userscript"
+      ]
+    },
+    {
+      "id": "femboy",
+      "label": "femboy.beauty",
+      "longLabel": "femboy.beauty",
+      "terms": "https://femboy.beauty/terms",
+      "flow": "gone",
+      "linkHosts": [
+        "femboy.beauty"
+      ],
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "forever",
+      "canDelete": "none",
+      "chatPreviews": true,
+      "cors": true,
+      "off": true,
+      "offNote": "femboy.beauty went offline on 6 Dec 2026, with its sister sites; its links no longer work.",
+      "for": [
+        "app",
+        "userscript",
+        "dvr"
+      ]
+    }
+  ],
+  "defaults": {
+    "app": "imgfish",
+    "userscript": "imgfish",
+    "dvr": "nuuls"
+  }
+}
