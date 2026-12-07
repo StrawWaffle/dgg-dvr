@@ -16,17 +16,11 @@
    "title": "DGG Radio"
   },
   {
-   "channel": "drt0",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/7/6/48/XTqmFt82IdRc/media/hls/master.m3u8",
-   "start": 1796626120,
-   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
-  },
-  {
    "channel": "prsek",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/7/6/48/3aw4lkL8oaAl/media/hls/master.m3u8",
    "start": 1796626129,
    "title": "chiller mornin stream"
   }
  ],
- "checked": 1796633007
+ "checked": 1796642914
 }
