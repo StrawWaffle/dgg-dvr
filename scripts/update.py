@@ -195,7 +195,9 @@ def publish(push, paths=PUBLISHED, message=None):
     if not message:
         message = f"Data: update index ({len(load_json(ROOT / 'site' / 'data' / 'vods.json', []))} streams)"
     git("commit", "-q", "-m", message, "--", *paths)
-    r = git("pull", "-q", "--rebase", check=False)
+    # --autostash: files another part wrote and hasn't published yet (a Whisper transcript between
+    # its publishes) would otherwise stop the rebase, and every publish after it, with nothing pushed.
+    r = git("pull", "-q", "--rebase", "--autostash", check=False)
     if r.returncode:
         log("pull failed:", r.stderr.strip()[-300:])
         git("rebase", "--abort", check=False)
