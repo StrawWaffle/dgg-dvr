@@ -16,6 +16,12 @@
    "title": "Dan Wars: Revenge of the Moot - News & Politics - Something Else?"
   },
   {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/7/5/49/6O5n4VhMswMg/media/hls/master.m3u8",
+   "start": 1796622588,
+   "title": "Nontent night, fixing sleep schedule"
+  },
+  {
    "channel": "lavluune",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/gCBK4PuyyWfM/2026/12/7/5/6/S4YBnNwl8tHl/media/hls/master.m3u8",
    "start": 1796620026,
@@ -28,5 +34,5 @@
    "title": "4908304982309495798598475934795634586754572"
   }
  ],
- "checked": 1796622699
+ "checked": 1796622761
 }
