@@ -16,11 +16,17 @@
    "title": "Dan Wars: Revenge of the Moot - News & Politics - Something Else?"
   },
   {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/7/20/48/fKaOjeOISlp1/media/hls/master.m3u8",
+   "start": 1796676508,
+   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
+  },
+  {
    "channel": "lonerbox",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/RhRjb7ZIhbd8/2026/12/7/16/0/InL4D2xtQsUd/media/hls/master.m3u8",
    "start": 1796659238,
    "title": "Watching Doha Forum, also I've never taken money from a foreign government"
   }
  ],
- "checked": 1796676481
+ "checked": 1796676545
 }
