@@ -7,8 +7,12 @@
 //   carpet*               any word starting with it
 //   a NEAR/10 b           a and b at most 10 words apart; a NOTNEAR/50 b: a without b that close
 //   from:2025 to:2025-06  recordings started in those dates (a year, a month or a day, UTC)
+// A handle typed as written also finds it said aloud (4thot: "forethought" too), and a quoted spoken
+// form the handle (handles.ts).
 // Case doesn't matter and punctuation is ignored, as tokens() splits words. Pure: said.ts runs a query
 // over the index, matchLines() over a transcript's lines, and textMatcher() over a chapter or title.
+
+import { HANDLE_OF, SPOKEN } from "./handles";
 
 /** Words as the index has them. Same as tokens() in scripts/said.mjs. */
 export function tokens(text: string): string[] {
@@ -61,6 +65,18 @@ function phrase(text: string, slop: number): Node | null {
   return { k: "phrase", ws, slop: Math.min(slop, MAX_NEAR) };
 }
 
+/** A handle also as it's said, and a spoken form also as the handle: either of them. */
+function spoken(n: Node | null): Node | null {
+  if (n?.k === "word" && !n.prefix && SPOKEN[n.w]) {
+    return { k: "or", xs: [n, ...SPOKEN[n.w]!.map((f) => phrase(f, 0)).filter((x): x is Node => !!x)] };
+  }
+  if (n?.k === "phrase" && n.slop === 0 && n.ws.every(Boolean)) {
+    const h = HANDLE_OF[n.ws.join(" ")];
+    if (h) return { k: "or", xs: [n, { k: "word", w: h, prefix: false }] };
+  }
+  return n;
+}
+
 /** A query from what was typed. `partial`: the last bare word may be half typed, so it matches as a
  * prefix too (the player's search, as you type). */
 export function parse(raw: string, partial = false): Query {
@@ -72,7 +88,7 @@ export function parse(raw: string, partial = false): Query {
     if (m[0].trim() === "") break;
     if (m[2] !== undefined) {
       q.plain = false;
-      lexed.push({ t: "term", neg: !!m[1], node: phrase(m[2], m[3] ? +m[3] : 0) }); // ~N: any order, N words between
+      lexed.push({ t: "term", neg: !!m[1], node: spoken(phrase(m[2], m[3] ? +m[3] : 0)) }); // ~N: any order, N words between
     } else if (m[4] || m[5] || m[6]) { q.plain = false; lexed.push({ t: (m[4] || m[5] || m[6]) as "(" | ")" | "|" }); }
     else if (m[8]) { q.plain = false; lexed.push({ t: "near", n: Math.min(+m[8], MAX_NEAR), not: !!m[7] }); }
     else if (m[9]) {
@@ -89,7 +105,7 @@ export function parse(raw: string, partial = false): Query {
         q.plain = false;
         if (ts[0]!.length < 2) q.errors.push(`${word}: give at least two letters before the *`);
         else node = { k: "word", w: ts[0]!, prefix: true };
-      } else node = ts.length > 1 ? phrase(ts.join(" "), 0) : ts.length ? { k: "word", w: ts[0]!, prefix: false } : null;
+      } else node = spoken(ts.length > 1 ? phrase(ts.join(" "), 0) : ts.length ? { k: "word", w: ts[0]!, prefix: false } : null);
       lexed.push({ t: "term", neg, node });
       if (!neg && node?.k === "word" && !node.prefix) lastBare = lexed.length - 1;
     }

@@ -384,7 +384,7 @@ export async function playerRoute(u: URL): Promise<void> {
   let t = parseTime(q.get("t"));
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
-  // A live stream (live.html's links): &live=1, and whose it is (&ch=, a Kick channel).
+  // A live stream (the overview's LIVE block and badge): &live=1, and whose it is (&ch=, a Kick channel).
   const live = q.get("live") === "1", channel = /^[\w-]{1,40}$/.test(q.get("ch") || "") ? q.get("ch")!.toLowerCase() : undefined;
   const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp, live, channel } : null;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;

@@ -117,6 +117,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
   or most times first. The box takes Filmot's syntax (`src/lib/query.ts`, listed in the help card):
   `"exact phrase"`, `"the * war"`, `a | b`, `( )`, `-word` or `-"phrase"` (leaves out recordings
   that say it), `carpet*`, `a NEAR/10 b`, `a NOTNEAR/50 b`, `"a b"~3`, `from:2025 to:2025-06`.
+  A handle typed as written also finds it said aloud, since captions and Whisper spell what they
+  hear: `4thot` finds "forethought" too, `badempanada` "bad empanada", and a quoted spoken form
+  finds the handle (`src/lib/handles.ts`, from the Destiny wiki's people plus hand entries).
   Words alone are answered from the index; a phrase or NEAR finds candidate minutes in the index,
   then checks each recording's transcript hours a few at a time in the order shown (about 48 hours
   of transcript before it waits for MORE RECORDINGS, so counts read "23+"). Chapters, titles and the
@@ -182,10 +185,11 @@ A container on the home server, as its own stack beside dgg-archive (on the
 - **Destiny live or offline**, from destiny.gg's `/api/info/stream`. A change writes
   `site/data/live-now.json` (live since when, the YouTube stream's id, and once Kick's
   video list shows it, the recording Kick writes as he streams) and publishes just that
-  (`update.py --live`); the hidden `live.html` reads it and opens either one from the start
-  or any moment since (`watch.html?kick=…&live=1` keeps reloading Kick's growing playlist).
-  Kick channels among chat's top three embeds get the same (`embeds` in the file). Reaching
-  the live edge shows a toast with a link to destiny.gg's bigscreen with that stream up.
+  (`update.py --live`). The overview reads it every minute: a LIVE block on the timeline up to
+  now (click anywhere to play from that moment) and a LIVE badge in the header (plays from the
+  start), both straight into the player (`watch.html?kick=…&live=1` keeps reloading Kick's
+  growing playlist; YouTube's live stream until Kick's recording is found). Reaching the live
+  edge shows a toast with a link to destiny.gg's bigscreen with that stream up.
 - **When his stream ends** (destiny.gg, or dgg-archive's `stream.offline` webhook to
   `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
   until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's

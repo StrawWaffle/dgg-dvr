@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MINUTES, clip, matchLines, moments, near, parseLines, postings, search, shardOf, tokens, verify, type SaidIndex } from "../src/lib/said";
-import { parse, textMatcher } from "../src/lib/query";
+import { parse, textMatcher, type Line } from "../src/lib/query";
 import { vi } from "vitest";
 import { MINUTES as BUILD_MINUTES, saidFiles, tokens as buildTokens } from "../scripts/said.mjs";
 
@@ -120,6 +120,23 @@ describe("search syntax, as Filmot's", () => {
     expect(parse("from:soon").errors.length).toBe(1);
     expect(parse('"observed * decay"').pos).toEqual({ k: "phrase", ws: ["observed", null, "decay"], slop: 0 });
     expect(parse("9/11 truth").pos).toEqual({ k: "and", xs: [{ k: "phrase", ws: ["9", "11"], slop: 0 }, { k: "word", w: "truth", prefix: false }] });
+  });
+
+  it("finds a handle said aloud, and a spoken form typed in quotes as the handle", () => {
+    const said: Line[] = [
+      { t: 0, text: "Forethought was on earlier." },
+      { t: 100, text: "nothing here" },
+      { t: 200, text: "4THOT said that" },
+      { t: 300, text: "bad empanada again" },
+      { t: 400, text: "BadEmpanada wrote it" },
+    ];
+    const at = (q: string) => matchLines(said, parse(q), 60).map((i) => said[i]!.t);
+    expect(at("4thot")).toEqual([0, 200]);
+    expect(at("badempanada")).toEqual([300, 400]);
+    expect(at('"bad empanada"')).toEqual([300, 400]);
+    expect(at("forethought")).toEqual([0]); // a plain word stays itself
+    expect(parse("4thot").plain).toBe(true); // titles still match it as typed
+    expect(at("-4thot nothing")).toEqual([]); // excluding a handle excludes it said aloud too
   });
 
   it("matches an exact phrase only in its order", () => {
