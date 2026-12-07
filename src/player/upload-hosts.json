@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "about": "Where Glorp (app and userscript) and DGG DVR upload. The source of truth for all three: the app builds it in, the userscript and dgg-dvr carry copies checked against it. Published at https://strawwaffle.dev/glorp/upload-hosts.json, which clients read only to turn a built-in host off (off, offNote), never to add or change where uploads go. Plan: plans/upload-hosts/PLAN.md in the strawwaffle folder. `defaults` names each project's default host. Each host's `for` lists the projects that offer it (app, userscript, dvr). `flow`: `form` = multipart POST of `fields` plus the file in `fileField`; `put` = the file as the raw body of a PUT to `endpoint`, its expiry in the `expiryHeader` header; `controlc` and `gone` are special. `headers` are sent with the upload as they are. `answer`: `text` (the body is the link) or `json:<path>` (numbers index lists, files.0.url). `directPrefix` is put in front of the returned link's path. `delete`: how one upload is deleted later without an account: `from` reads a secret from the upload's answer (kept on the device with that upload, never synced); kind `url` = request that URL with `method`; kind `key` = request the upload's page link (read with `linkFrom`, else the link) with `method` and the secret in the `header` header; `urlHosts` limits where a kind `url` delete may go. `account` describes an optional key the person pastes in (kept on their device only) that ties uploads to their own account on the host. `keeps`: forever, expiry, account, or unknown (the host doesn't say).",
+  "about": "Where Glorp (app and userscript) and DGG DVR upload. The source of truth for all three: the app builds it in, the userscript and dgg-dvr carry copies checked against it. Published at https://strawwaffle.dev/glorp/upload-hosts.json, which clients read only to turn a built-in host off (off, offNote), never to add or change where uploads go. Plan: plans/upload-hosts/PLAN.md in the strawwaffle folder. `defaults` names each project's default host. Each host's `for` lists the projects that offer it (app, userscript, dvr). `flow`: `form` = multipart POST of `fields` plus the file in `fileField`; `put` = the file as the raw body of a PUT to `endpoint`, its expiry in the `expiryHeader` header; `controlc` and `gone` are special. `headers` are sent with the upload as they are. `answer`: `text` (the body is the link) or `json:<path>` (numbers index lists, files.0.url). `directPrefix` is put in front of the returned link's path. `delete`: how one upload is deleted later without an account: `from` reads a secret from the upload's answer (kept on the device with that upload, never synced); kind `url` = request that URL with `method`; kind `key` = request the upload's page link (read with `linkFrom`, else the link) with `method` and the secret in the `header` header; `urlHosts` limits where a kind `url` delete may go; kind `query` = request `url` with `method` and the secret in its `param` query parameter. `linkHasExtension`: false when the host's links have no file extension; the uploader then adds the file's own (the host serves the file at either). `account` describes an optional key the person pastes in (kept on their device only) that ties uploads to their own account on the host. `keeps`: forever, expiry, account, or unknown (the host doesn't say).",
   "hosts": [
     {
       "id": "imgfish",
@@ -41,6 +41,48 @@
       },
       "chatPreviews": false,
       "cors": false,
+      "off": false
+    },
+    {
+      "id": "kappa",
+      "label": "kappalol.com",
+      "longLabel": "kappalol.com",
+      "terms": "https://kappalol.com/terms",
+      "for": [
+        "app",
+        "userscript",
+        "dvr"
+      ],
+      "flow": "form",
+      "endpoint": "https://kappalol.com/api/upload",
+      "fields": {},
+      "fileField": "file",
+      "answer": "json:link",
+      "linkHosts": [
+        "kappalol.com",
+        "kappa.gay",
+        "kappa.soy",
+        "failed.gay",
+        "agraelus.gay"
+      ],
+      "linkHasExtension": false,
+      "maxBytes": 104857600,
+      "kinds": [
+        "picture",
+        "video"
+      ],
+      "keeps": "unknown",
+      "keepsNote": "kappalol.com doesn't say how long it keeps uploads.",
+      "canDelete": "link",
+      "delete": {
+        "kind": "query",
+        "from": "json:key",
+        "method": "GET",
+        "url": "https://kappalol.com/api/delete",
+        "param": "key"
+      },
+      "chatPreviews": false,
+      "cors": true,
       "off": false
     },
     {

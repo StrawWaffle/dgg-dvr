@@ -13,7 +13,7 @@ import file from "./upload-hosts.json";
 
 export interface Expiry { code: string; label: string; hours: number }
 /** How one upload is deleted later; `from` is where its secret is in the answer ("json:destroy"). */
-export interface Delete { kind: "url" | "key"; from: string; method: string; header?: string; linkFrom?: string; urlHosts?: string[] }
+export interface Delete { kind: "url" | "key" | "query"; from: string; method: string; header?: string; linkFrom?: string; urlHosts?: string[]; url?: string; param?: string }
 export interface Host {
   id: string; label: string; longLabel?: string; terms: string; flow: string;
   endpoint?: string; fields?: Record<string, string>; fileField?: string; headers?: Record<string, string>;

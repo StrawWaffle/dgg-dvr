@@ -206,6 +206,50 @@
       "status": 502,
       "body": "Bad gateway",
       "error": "http"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "{\"id\":\"Ab12Cd\",\"ext\":\".png\",\"type\":\"image/png\",\"checksum\":\"0123456789abcdef0123456789abcdef\",\"key\":\"AbCdEfGh12345678\",\"link\":\"https://kappalol.com/Ab12Cd\",\"delete\":\"https://kappalol.com/delete?AbCdEfGh12345678\"}",
+      "link": "https://kappalol.com/Ab12Cd",
+      "deleteSecret": "AbCdEfGh12345678"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "{\"id\":\"Ab12Cd\",\"ext\":\".png\",\"type\":\"image/png\",\"checksum\":\"0123456789abcdef0123456789abcdef\",\"key\":\"AbCdEfGh12345678\",\"link\":\"https://kappa.gay/Ab12Cd\",\"delete\":\"https://kappalol.com/delete?AbCdEfGh12345678\"}",
+      "link": "https://kappa.gay/Ab12Cd",
+      "deleteSecret": "AbCdEfGh12345678"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "{\"link\":\"https://kappalol.com/Ab12Cd\"}",
+      "link": "https://kappalol.com/Ab12Cd"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "{\"id\":\"Ab12Cd\",\"ext\":\".png\",\"type\":\"image/png\",\"checksum\":\"0123456789abcdef0123456789abcdef\",\"key\":\"AbCdEfGh12345678\",\"link\":\"https://kappa.lol/Ab12Cd\",\"delete\":\"https://kappalol.com/delete?AbCdEfGh12345678\"}",
+      "error": "notours"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "{\"id\":\"Ab12Cd\",\"ext\":\".png\",\"type\":\"image/png\",\"checksum\":\"0123456789abcdef0123456789abcdef\",\"key\":\"AbCdEfGh12345678\",\"link\":\"https://kappalol.com/\",\"delete\":\"https://kappalol.com/delete?AbCdEfGh12345678\"}",
+      "error": "notours"
+    },
+    {
+      "host": "kappa",
+      "status": 400,
+      "body": "{\"error\":\"bad request\"}",
+      "error": "http"
+    },
+    {
+      "host": "kappa",
+      "status": 200,
+      "body": "<!DOCTYPE html><html></html>",
+      "error": "nolink"
     }
   ]
 }

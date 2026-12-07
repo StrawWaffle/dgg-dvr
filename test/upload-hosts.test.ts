@@ -21,7 +21,7 @@ describe("upload hosts", () => {
   it.skipIf(sourceFixtures === undefined)("matches glorp's fixtures", () => expect(lf(fixturesCopy)).toBe(lf(sourceFixtures!)));
   it("offers only hosts a web page can post a video to", () => {
     expect(DEFAULT_HOST).toBe("nuuls");
-    expect(usableHosts().map((h) => h.id)).toEqual(["nuuls", "litterbox"]);
+    expect(usableHosts().map((h) => h.id)).toEqual(["kappa", "nuuls", "litterbox"]);
     expect(pickHost(undefined)?.id).toBe("nuuls");
     expect(pickHost("litterbox")?.id).toBe("litterbox");
     expect(pickHost("femboy")?.id).toBe("nuuls");
@@ -58,7 +58,7 @@ describe("upload hosts", () => {
     const was = HOSTS.map((h) => ({ ...h }));
     applyOff(off);
     expect(hostById("litterbox")).toMatchObject({ off: true, offNote: "down", endpoint: was.find((h) => h.id === "litterbox")!.endpoint });
-    expect(usableHosts().map((h) => h.id)).toEqual(["nuuls"]);
+    expect(usableHosts().map((h) => h.id)).toEqual(["kappa", "nuuls"]);
     expect(pickHost("litterbox")?.id).toBe("nuuls");
     HOSTS.splice(0, HOSTS.length, ...was);
   });
