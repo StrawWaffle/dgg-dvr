@@ -1,0 +1,251 @@
+---
+// about.html: what DGG DVR does, with pictures. A plain page like kick.html and stremio.html (app.ts's
+// router leaves it alone), but it follows the DAY / NIGHT theme the way the overview does.
+// Pictures are in site/about (WebP; the site's own screenshots taken at US Eastern time, the Stremio
+// ones by the owner).
+import "../styles/fonts.css";
+import "../styles/style.css";
+import "../styles/day.css";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>About · DGG DVR</title>
+<meta name="description" content="What DGG DVR does: Destiny's past streams with destiny.gg chat replayed beside them, a search of everything said on stream, and the same streams in Stremio and Nuvio.">
+<meta name="theme-color" content="#0e0f10">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script is:inline>
+  // The theme before the first paint, as the overview picks it (ui/theme.ts): AUTO follows the device.
+  (function () {
+    var t = "auto";
+    try { t = localStorage.getItem("dvr:theme") || "auto"; } catch (e) {}
+    var day = t === "day" || (t !== "night" && matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.theme = day ? "day" : "night";
+    if (day) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#e8e3d6");
+  })();
+</script>
+  <!-- Notice for GitHub links while the account is hidden (shared, strawwaffle.dev/gh-notice.js) -->
+  <script is:inline src="/gh-notice.js?v=2" defer></script>
+</head>
+<body class="doc">
+<header class="bar">
+  <a class="brand" href="./">DGG DVR</a>
+  <span class="where">ABOUT</span>
+</header>
+<main>
+  <h1>What DGG DVR does</h1>
+  <p class="lead">DGG DVR plays Destiny's past streams with destiny.gg chat replayed beside them, line for line, as chat
+    saw it. You can search everything he said on stream, skip the AFK parts, and watch the streams chat watched
+    between his own. It's free, there's no account, and nothing about you is kept on a server.</p>
+  <p><a class="go" href="./">OPEN DGG DVR</a></p>
+
+  <nav class="toc" aria-label="On this page">
+    <a href="#about-browse">Finding a stream</a>
+    <a href="#about-search">Searching what was said</a>
+    <a href="#about-player">The player</a>
+    <a href="#about-chat">Chat</a>
+    <a href="#about-keys">Keys</a>
+    <a href="#about-elsewhere">Kick, Stremio, Glorp</a>
+    <a href="#about-privacy">Privacy</a>
+  </nav>
+
+  <h2 id="about-browse">Finding a stream</h2>
+  <p>The overview has every stream OmniBased uploaded since 2022 (over 1,200), and three ways to look at them.</p>
+  <figure>
+    <img src="about/boring.webp" width="1200" height="750" alt="The overview in boring mode: a shelf of Kick recordings chat watched, then Destiny's streams as thumbnails by month, each with a coloured strip of what happened in it." loading="lazy">
+    <figcaption>BORING MODE: thumbnails by month. The strip under each one is the stream's LWOD breakdown.</figcaption>
+  </figure>
+  <ul>
+    <li><b>BORING MODE</b> is a grid of thumbnails, a month at a time, with the length, date and start time. A red bar marks how far you got.
+      CONTINUE WATCHING lists what you left halfway, and TOP EMBEDS has the streams chat watched most in the last 30 days.</li>
+    <li><b>24 H CLOCK</b> gives each day a row from midnight to midnight. Destiny's streams sit where they happened, cut into
+      the Last Week on Destiny breakdown and coloured by kind: watching, links, talking, gaming, AFK and so on. Click any segment to play it.
+      Between his streams the row shows what chat had embedded instead, and the green ▶ ones play right here with destiny.gg chat beside them.</li>
+    <li><b>STREAM TIME</b> lines every stream up from its first minute, so you can see at a glance how they went: how long the AFK screen lasted, when the gaming started.</li>
+    <li>Times follow your time zone, or any zone you pick (US Eastern, UTC, Berlin, or any other). Days are cut at your midnight, not the server's.</li>
+    <li>The legend is also a filter: pick TALKING and the views show only where he was talking.</li>
+    <li>When Destiny is live, his stream shows as a red LIVE block on the timeline and a LIVE badge in the header. Both open it in the player,
+      from the moment you clicked or from the start. When he ends, a JUST ENDED shelf plays Kick's copy until the YouTube upload arrives.</li>
+    <li>The ANYTHINGELSE button switches the grid to anythingelse's Kick recordings, also with destiny.gg chat.</li>
+  </ul>
+  <figure>
+    <img src="about/clock.webp" width="1200" height="750" alt="The 24 hour clock view: a row per day in November and December 2026, Destiny's streams as coloured segments, the embeds chat watched in between." loading="lazy">
+    <figcaption>24 H CLOCK, in US Eastern time. The red block at the top was live when this was taken.</figcaption>
+  </figure>
+
+  <h2 id="about-search">Searching what was said</h2>
+  <p>The search box on the overview searches the words spoken in every stream that has a transcript: YouTube's automatic captions,
+    Kick's own captions, and Whisper transcripts for Kick recordings since 7 December 2026. That covers Destiny's YouTube uploads,
+    his Kick recordings, anythingelse's, and the Kick streams chat embedded. Each hit shows the line and plays from it.</p>
+  <figure>
+    <img src="about/search.webp" width="1200" height="750" alt="Search results for the phrase nuclear power: each recording that said it, with the line highlighted and its time." loading="lazy">
+    <figcaption>"nuclear power", across Destiny's YouTube uploads, his Kick recordings and chat's embeds.</figcaption>
+  </figure>
+  <p>It understands the same syntax as Filmot:</p>
+  <ul class="syntax">
+    <li><code>"exact phrase"</code> and <code>"the * war"</code> for any word in the gap</li>
+    <li><code>a | b</code> for either, with <code>( )</code> to group</li>
+    <li><code>-word</code> or <code>-"a phrase"</code> to leave out recordings that say it</li>
+    <li><code>carpet*</code> for any word starting that way</li>
+    <li><code>a NEAR/10 b</code>, <code>a NOTNEAR/50 b</code> and <code>"a b"~3</code> for words close together (or not)</li>
+    <li><code>from:2025 to:2025-06</code> for dates</li>
+  </ul>
+  <p>Captions spell what they hear, so a chatter's handle is also found the way it sounds: <code>4thot</code> finds "forethought" too,
+    and <code>badempanada</code> finds "bad empanada".</p>
+  <p>Next to SAID ON STREAM, the CHAPTERS &amp; TITLES tab searches chapter names and stream titles, and each match opens at its chapter.
+    Filters narrow either one: KIND keeps only what he said during, say, TALKING chapters; WHEN picks a period; ORDER puts the newest,
+    the oldest or the most matches first.</p>
+
+  <h2 id="about-player">The player</h2>
+  <figure>
+    <img src="about/player.webp" width="1200" height="750" alt="The player: the video, chat beside it with emotes, and under it the dot-matrix display, the activity strip with a frame preview, and the deck's keys." loading="lazy">
+    <figcaption>Hovering the activity strip shows a frame from that moment, how busy chat was and the chapter.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The deck.</b> A dot-matrix display shows the time and the chapter playing, and how long the chapter has left.
+      Under it, the activity strip draws chat's messages per minute, so the moments chat went wild are easy to find. Click it to jump; clicks snap to the nearest chapter start.</li>
+    <li><b>Frame previews</b> while hovering the strip, from Kick's preview sheets or YouTube's own.</li>
+    <li><b>Chapters.</b> The CHAPTERS tab lists the stream's LWOD chapters, each one a click away, and SHEET opens its row in the Last Week on Destiny sheet.
+      The skip key sets what to do with each kind: play it, play it fast, or skip it (FAST AFK, SKIP AFK and so on). A note says when it skipped, with a button to go back.</li>
+    <li><b>SAID</b> reads the transcript along with the video. The playing line stays marked and in view; scroll away and BACK TO NOW brings you back. Click any line to play from it.</li>
+    <li><b>SEARCH</b> finds words in this stream's chat, or in what was said, and marks the hits on the activity strip.</li>
+    <li><b>Clips</b> of Kick recordings are cut in your browser and uploaded to a host you pick, for a link to share. <b>Screenshots</b> copy or save the frame.</li>
+    <li>A sleep timer (15, 30 or 60 minutes, the end of the chapter, or any time), speed keys, and the phone's lock screen, notification and media keys:
+      play, pause, 10 seconds back and forward, previous and next chapter. Kick recordings play in the page itself, so all of that works fully there.</li>
+    <li>Go back to the overview and the stream keeps playing in a corner (the miniplayer; <kbd>i</kbd> toggles it).</li>
+    <li>Paste any YouTube or Kick link into the box at the top. A livestream that isn't in the list asks when it went live, and then chat lines up with it too.</li>
+    <li>The address follows playback, so a copied link opens at the same moment. Click a message's time to copy a link to that message: it opens there, highlighted.</li>
+    <li>DAY and NIGHT themes, or AUTO to follow your device. You can also install it as an app.</li>
+  </ul>
+  <figure>
+    <img src="about/side.webp" width="1164" height="860" alt="Three views of the side column: the chapter list with SHEET links, the SAID transcript following the video, and the chat options menu." loading="lazy">
+    <figcaption>Beside the video: CHAPTERS, SAID, and chat's options.</figcaption>
+  </figure>
+
+  <h2 id="about-chat">Chat</h2>
+  <ul>
+    <li>Chat is drawn the way destiny.gg draws it, with the emotes and flairs destiny.gg had on that day. An emote added later stays plain text,
+      as it was, and one that has since been removed still shows. Combos count up and break the same way.</li>
+    <li>Click a name to highlight that chatter, hide them, or list their messages. Type names into the chat menu to hide several at once,
+      and HARSH also hides messages that mention them.</li>
+    <li>Click a name mentioned in a message to follow the conversation between the two; everyone else fades until you close it.</li>
+    <li>Links in a message that says NSFW, NSFL or SPOILERS get destiny.gg's dashed underline (red, yellow, pink), and the menu can hide those messages.
+      <code>||text||</code> stays covered until you click it. Destiny's own messages stand out in blue.</li>
+    <li>Chat out of step with the video? <kbd>[</kbd> and <kbd>]</kbd> move it a second, <kbd>\</kbd> puts it back.
+      Or press FIND, type a message you can see in the on-screen chat, and SYNC lines chat up with it. The offset is remembered per stream.</li>
+  </ul>
+
+  <h2 id="about-keys">Keys</h2>
+  <table class="keys">
+    <tbody>
+      <tr><td><kbd>Space</kbd> <kbd>K</kbd></td><td>Play or pause</td></tr>
+      <tr><td><kbd>J</kbd> <kbd>L</kbd></td><td>10 s back or forward</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>5 s back or forward</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next chapter</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd></td><td>Slower or faster</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen with chat</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Mute</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Copy a link to this moment</td></tr>
+      <tr><td><kbd>S</kbd> <kbd>X</kbd></td><td>Copy the frame, make a clip (Kick recordings)</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd> <kbd>\</kbd></td><td>Chat 1 s earlier, later, back in sync</td></tr>
+      <tr><td><kbd>i</kbd></td><td>Miniplayer</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Every key, and what right click does</td></tr>
+    </tbody>
+  </table>
+
+  <h2>On a phone</h2>
+  <p>Chat sits under the video, the deck folds down, and the overview's filters go behind one button.</p>
+  <div class="phones">
+    <figure><img src="about/phone-player.webp" width="412" height="900" alt="The player on a phone: video, the display, and chat below." loading="lazy"></figure>
+    <figure><img src="about/phone-clock.webp" width="412" height="900" alt="The 24 hour clock view on a phone." loading="lazy"></figure>
+  </div>
+
+  <h2 id="about-elsewhere">Kick, Stremio and Glorp</h2>
+  <h3>Kick VODs</h3>
+  <p>Destiny's Kick recordings, anythingelse's and the streams chat watched already play here while Kick keeps them (about 30 days).
+    For any other Kick VOD, <a href="kick.html">a small userscript</a> adds a DGG DVR button to its page on kick.com.</p>
+
+  <h3>Stremio and Nuvio</h3>
+  <p><a href="stremio.html">The addon</a> brings these streams to Stremio and Nuvio, on a TV, a phone or a computer. It has three rows:</p>
+  <ul>
+    <li><b>DGG Live</b>: Destiny while he's live, then whatever chat has up on destiny.gg right now, most watched first.
+      A live Kick stream comes three ways: live, with rewind back to the start, or from the start. Everything also opens on destiny.gg's bigscreen, with chat.</li>
+    <li><b>DGG Streams</b>: every upload, newest first, with its LWOD chapters in the description.</li>
+    <li><b>DGG on Kick</b>: Destiny's own Kick recordings.</li>
+  </ul>
+  <div class="grid2">
+    <figure><img src="about/stremio-live.webp" width="960" height="557" alt="Stremio's Discover page with the DGG Live row: Destiny's live stream and an embed." loading="lazy"><figcaption>DGG Live</figcaption></figure>
+    <figure><img src="about/stremio-sources.webp" width="960" height="560" alt="The sources of Destiny's live stream in Stremio: YouTube, Kick, Kick with rewind, Kick from the start, destiny.gg's bigscreen." loading="lazy"><figcaption>A live stream's sources</figcaption></figure>
+    <figure><img src="about/stremio-streams.webp" width="960" height="560" alt="The DGG Streams row in Stremio, with a stream's LWOD chapters in its description." loading="lazy"><figcaption>DGG Streams, with chapters</figcaption></figure>
+    <figure><img src="about/stremio-kick.webp" width="960" height="560" alt="The DGG on Kick row in Stremio, with the date Kick deletes each recording." loading="lazy"><figcaption>DGG on Kick</figcaption></figure>
+    <figure class="wide"><img src="about/stremio-playing.webp" width="960" height="560" alt="A stream playing in Stremio." loading="lazy"><figcaption>Playing in Stremio</figcaption></figure>
+  </div>
+
+  <h3>Glorp</h3>
+  <p><a href="https://strawwaffle.dev/glorp/">Glorp</a>, the destiny.gg app for Android, reads the same stream lists for its Stream replays screen.</p>
+
+  <h2 id="about-privacy">Privacy</h2>
+  <p>No account and no sign-in. Your settings, saved positions, hidden chatters and chat offsets live in your browser and nowhere else;
+    clear the site's data and they're gone. Nothing about you is kept on a server. Chat comes straight from vyneer.me and the videos from
+    YouTube or Kick, so those sites see the requests your browser makes to them. The details, and the few exceptions (a pasted video's start time
+    is asked of YouTube's API, a clip goes to the host you pick), are on the <a href="/privacy/#dgg-dvr">privacy page</a>.</p>
+
+  <h2>Thanks</h2>
+  <ul>
+    <li><a href="https://vyneer.me/" rel="noopener">vyneer.me</a> by vyneer keeps destiny.gg's chat logged and lets this site read it.</li>
+    <li><a href="https://www.youtube.com/@OmniBased" rel="noopener">OmniBased</a> uploads every Kick VOD to YouTube.</li>
+    <li>The Last Week on Destiny volunteers write the chapters, stream by stream.</li>
+    <li><a href="https://mitchdev.net/dgg/embeds/" rel="noopener">mitchdev.net</a> kept the record of what chat watched in November 2026.</li>
+    <li>Emotes and flairs are <a href="https://www.destiny.gg/" rel="noopener">destiny.gg</a>'s.</li>
+  </ul>
+</main>
+<footer class="credits">
+  <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://gitlab.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
+</footer>
+</body>
+</html>
+
+<style>
+  body.doc { min-height: 100%; background: var(--bg); }
+  .bar .where { color: var(--vfd-dim); font-size: 12px; letter-spacing: .06em; }
+  main { max-width: 820px; margin: 0 auto; padding: 8px 16px 24px; line-height: 1.6; }
+  h1 { margin: 20px 0 10px; color: var(--vfd); font: 34px/1.1 var(--display); letter-spacing: .02em; }
+  h2 { margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--vfd); font: 22px/1.2 var(--display); letter-spacing: .04em; scroll-margin-top: 48px; }
+  h3 { margin: 18px 0 4px; color: var(--text); font: 18px/1.2 var(--display); letter-spacing: .04em; }
+  p, li, td { color: var(--text); }
+  .lead { font-size: 16px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  a { color: var(--vfd); }
+  code, kbd { padding: 1px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  kbd { border-bottom-width: 2px; }
+  .go {
+    display: inline-block; margin: 4px 0; padding: 0 16px; line-height: 38px;
+    background: var(--vfd); color: var(--glass); border-radius: 4px; text-decoration: none; letter-spacing: .06em;
+  }
+  .go:hover { opacity: .9; }
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 16px 0 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 13px var(--mono); }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  figure { margin: 14px 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #0e0f10; }
+  figcaption { margin-top: 4px; color: var(--muted); font: 12px var(--mono); }
+  .syntax li { margin: 3px 0; }
+  .keys { border-collapse: collapse; font-size: 14px; }
+  .keys td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .keys td:first-child { white-space: nowrap; }
+  .phones { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 12px; }
+  .phones figure { margin: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .grid2 .wide { grid-column: 1 / -1; }
+  .credits { max-width: 820px; margin: 0 auto; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
+  .credits p { color: var(--muted); }
+  @media (max-width: 600px) {
+    h1 { font-size: 28px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .phones { gap: 8px; }
+  }
+</style>
