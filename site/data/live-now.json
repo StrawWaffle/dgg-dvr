@@ -10,6 +10,12 @@
  "ended": 1796696894,
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/8/15/15/hBC63pfhwfy1/media/hls/master.m3u8",
+   "start": 1796742920,
+   "title": "Life is Great  - News & Politics - Something Else?"
+  },
+  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/8/6/1/Wm4TCFfUM3rC/media/hls/master.m3u8",
    "start": 1796709668,
@@ -28,5 +34,5 @@
    "title": "larping as a boy w @chickenandy"
   }
  ],
- "checked": 1796742171
+ "checked": 1796743087
 }
