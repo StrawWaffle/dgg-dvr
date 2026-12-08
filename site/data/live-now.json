@@ -10,6 +10,12 @@
  "ended": 1796696894,
  "embeds": [
   {
+   "channel": "dspgamingreal",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/pgASE8eDnLkE/2026/12/8/3/0/8SRzAPTJRPE0/media/hls/master.m3u8",
+   "start": 1796698863,
+   "title": "DSP Takes On the Shadow Temple in Ocarina of Time Remake! Dec. 7, 2026"
+  },
+  {
    "channel": "twigggs",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/5VbnqifT4R6K/2026/12/8/0/7/dY55kFuhiBlt/media/hls/master.m3u8",
    "start": 1796688457,
@@ -28,5 +34,5 @@
    "title": "Advent of Code (Short Stream)"
   }
  ],
- "checked": 1796708226
+ "checked": 1796708967
 }
