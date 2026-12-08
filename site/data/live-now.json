@@ -10,6 +10,12 @@
  "ended": 1796696894,
  "embeds": [
   {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/8/6/1/Wm4TCFfUM3rC/media/hls/master.m3u8",
+   "start": 1796709668,
+   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
+  },
+  {
    "channel": "dspgamingreal",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/pgASE8eDnLkE/2026/12/8/3/0/8SRzAPTJRPE0/media/hls/master.m3u8",
    "start": 1796698863,
@@ -34,5 +40,5 @@
    "title": "Advent of Code (Short Stream)"
   }
  ],
- "checked": 1796708967
+ "checked": 1796709829
 }
