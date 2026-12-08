@@ -10,10 +10,10 @@
  "ended": 1796696894,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/8/2/23/8NwGEg8xHmfQ/media/hls/master.m3u8",
-   "start": 1796696618,
-   "title": "DRAMA DRAMA DRAMA GET IN HERE! - News & Politics - Something Else?"
+   "channel": "twigggs",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/5VbnqifT4R6K/2026/12/8/0/7/dY55kFuhiBlt/media/hls/master.m3u8",
+   "start": 1796688457,
+   "title": "larping as a boy w @chickenandy"
   },
   {
    "channel": "vegangains",
@@ -28,5 +28,5 @@
    "title": "Advent of Code (Short Stream)"
   }
  ],
- "checked": 1796706944
+ "checked": 1796708226
 }
