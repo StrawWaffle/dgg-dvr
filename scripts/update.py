@@ -191,6 +191,18 @@ def publish(push, paths=PUBLISHED, message=None):
     if not push:
         log("not pushing (--no-push)")
         return
+    # An --autostash pull whose stash doesn't apply cleanly leaves conflict markers in the file and
+    # still exits 0; tapes.json went out like that on 7 Dec and stopped the Whisper worker.
+    broken = []
+    for c in changed:
+        if c.endswith(".json"):
+            try:
+                json.loads((ROOT / c).read_text(encoding="utf8"))
+            except (OSError, ValueError):
+                broken.append(c)
+    if broken:
+        log("not publishing, not valid JSON (conflict markers?):", " ".join(broken))
+        return
     git("add", "--", *paths)
     if not message:
         message = f"Data: update index ({len(load_json(ROOT / 'site' / 'data' / 'vods.json', []))} streams)"
