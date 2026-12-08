@@ -1,0 +1,30 @@
+# The sign-in and transcript guard (auth/): tested here, then its source goes to oracle-vps, whose
+# deploy key's forced command builds the image and restarts the `dvr-auth` stack.
+name: Auth
+on:
+  push:
+    branches: [main]
+    paths: [auth/**, .forgejo/workflows/auth.yml]
+  workflow_dispatch:
+concurrency:
+  group: deploy-auth
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm test && npx tsc --noEmit
+        working-directory: auth
+      - name: Deploy to oracle-vps
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -czf - -C auth --exclude=node_modules --exclude=test --exclude='*.db*' . \
+            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes ubuntu@10.99.99.1 deploy dgg-dvr-auth

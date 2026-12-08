@@ -11,6 +11,9 @@
 //                             stream * 2048 + minute, the list rising, written as base-36 gaps joined by ",".
 //   data/said/t/<id>/<h>.txt  hour h of a stream's transcript, "<second>\t<words>" lines, fetched for
 //                             the lines a result shows.
+//   data/said/streams.json    { v, streams: [[id, hours, hash]] }: which streams have a transcript, no
+//                             words. Public, for the player's SAID tab; index.json and i/ are for the
+//                             people let in (auth/), and t/ is limited per IP for everyone else.
 // Words in too many minutes to be worth a lookup (STOP) are left out of the index; a search uses
 // the rest.
 import { createHash } from "node:crypto";
@@ -79,6 +82,7 @@ export function saidFiles(vods, transcripts, tapes = {}) {
   const info = {};
   for (const { id, t } of extra) info[id] = { ch: t.channel, title: t.title, start: t.start, end: t.end, ...(t.src ? { src: t.src } : {}), ...(t.exp ? { exp: t.exp } : {}) };
   files.set("data/said/index.json", JSON.stringify({ v, streams: meta, shards, stop, tapes: info }));
+  files.set("data/said/streams.json", JSON.stringify({ v, streams: meta.map((s) => s.slice(0, 3)) }));
   return files;
 }
 

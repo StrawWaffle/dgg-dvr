@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createApp, saidFile } from "../src/app.ts";
+import { codeChallenge, safeNext } from "../src/auth.ts";
+import { openDb } from "../src/db.ts";
+import { readEnv } from "../src/env.ts";
+import { StreamLimit } from "../src/limit.ts";
+
+const ORIGIN = "https://strawwaffle.dev";
+
+/** An app with destiny.gg faked: each code signs in as the account it names ("<id>:<username>"). */
+function setup(perHour = 3) {
+  const env = readEnv({
+    DGG_CLIENT_ID: "id", DGG_CLIENT_SECRET: "secret", DGG_REDIRECT_URI: `${ORIGIN}/dgg-dvr/auth/callback`,
+    ADMIN_USERNAMES: "Boss", DB_PATH: ":memory:", STREAMS_PER_HOUR: String(perHour),
+  });
+  const db = openDb(env.dbPath);
+  let t = 1_000_000;
+  const tokens = new Map<string, string>();
+  const http = (async (input: string | URL | Request) => {
+    const u = new URL(String(input));
+    if (u.pathname === "/oauth/token") {
+      const tok = `tok-${tokens.size}`;
+      tokens.set(tok, u.searchParams.get("code")!);
+      return Response.json({ access_token: tok });
+    }
+    const [userId, username] = tokens.get(u.searchParams.get("token")!)!.split(":");
+    return Response.json({ userId: Number(userId), username });
+  }) as typeof fetch;
+  const app = createApp({ db, env, http, now: () => t, limit: new StreamLimit(perHour) });
+  const req = (path: string, init: RequestInit & { cookie?: string } = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set("host", "strawwaffle.dev");
+    if (init.cookie) headers.set("cookie", init.cookie);
+    return app.request(`${ORIGIN}/dgg-dvr/auth${path}`, { ...init, headers });
+  };
+  /** Signs in as this account; returns the cookie. */
+  const signIn = async (account: string) => {
+    const r = await req("/login?next=/dgg-dvr/");
+    const state = new URL(r.headers.get("location")!).searchParams.get("state")!;
+    const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`);
+    assert.equal(cb.status, 302);
+    assert.equal(cb.headers.get("location"), "/dgg-dvr/");
+    const c = /dvr_session=([^;]+)/.exec(cb.headers.get("set-cookie") ?? "");
+    assert.ok(c, "a session cookie");
+    return `dvr_session=${c[1]}`;
+  };
+  const me = async (cookie?: string) => (await req("/me", { cookie })).json() as Promise<{ user: string | null; said: boolean; admin: boolean }>;
+  const check = (uri: string, cookie?: string, ip = "1.1.1.1") =>
+    Promise.resolve(req("/check", { cookie, headers: { "x-forwarded-uri": uri, "cf-connecting-ip": ip } })).then((r) => r.status);
+  const post = (path: string, body: unknown, cookie: string, headers: Record<string, string> = { "x-dvr": "1", origin: ORIGIN }) =>
+    req(path, { method: "POST", cookie, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  return { req, signIn, me, check, post, db, advance: (ms: number) => { t += ms; } };
+}
+
+test("the login sends destiny.gg's own code challenge", async () => {
+  const { req } = setup();
+  const u = new URL((await req("/login")).headers.get("location")!);
+  assert.equal(u.origin, "https://www.destiny.gg");
+  assert.equal(u.searchParams.get("client_id"), "id");
+  assert.equal(u.searchParams.get("code_challenge_method"), "S256");
+  // A known value: base64 of the hex digest itself, not of the bytes.
+  assert.equal(codeChallenge("v", "s"), Buffer.from(
+    (await import("node:crypto")).createHash("sha256").update("v" + (await import("node:crypto")).createHash("sha256").update("s").digest("hex")).digest("hex"),
+  ).toString("base64"));
+});
+
+test("a state works once", async () => {
+  const { req } = setup();
+  const state = new URL((await req("/login")).headers.get("location")!).searchParams.get("state")!;
+  assert.match((await req(`/callback?code=1:a&state=${state}`)).headers.get("set-cookie") ?? "", /dvr_session=/);
+  const again = await req(`/callback?code=1:a&state=${state}`);
+  assert.match(again.headers.get("location")!, /error=/);
+});
+
+test("signed in but not listed: no search", async () => {
+  const { signIn, me } = setup();
+  assert.deepEqual(await me(), { user: null, said: false, admin: false });
+  assert.deepEqual(await me(await signIn("7:someone")), { user: "someone", said: false, admin: false });
+});
+
+test("admins search and run the list; others can't", async () => {
+  const { signIn, me, post, req } = setup();
+  const boss = await signIn("1:boss");
+  assert.deepEqual(await me(boss), { user: "boss", said: true, admin: true });
+  const other = await signIn("2:other");
+  assert.equal((await post("/api/whitelist", { username: "x" }, other)).status, 403);
+  assert.equal((await req("/api/admin", { cookie: other })).status, 403);
+  assert.equal((await req("/admin", { cookie: other })).status, 302);
+  assert.equal((await req("/admin", { cookie: boss })).status, 200);
+  // A change without the page's header or from another site is refused.
+  assert.equal((await post("/api/whitelist", { username: "x" }, boss, { origin: ORIGIN })).status, 403);
+  assert.equal((await post("/api/whitelist", { username: "x" }, boss, { "x-dvr": "1", origin: "https://evil.example" })).status, 403);
+  assert.equal((await post("/api/whitelist", { username: "x" }, boss)).status, 200);
+});
+
+test("listed by name, then bound to the account at its first sign-in", async () => {
+  const { signIn, me, post, req } = setup();
+  const boss = await signIn("1:boss");
+  assert.equal((await post("/api/whitelist", { username: "Bob", note: "mod" }, boss)).status, 200);
+  assert.equal((await post("/api/whitelist", { username: "bob" }, boss)).status, 409);
+  assert.equal((await post("/api/whitelist", { username: "not a name!" }, boss)).status, 400);
+  assert.equal((await me(await signIn("5:bob"))).said, true);
+  // Bob renames: still in, by the account.
+  assert.equal((await me(await signIn("5:robert"))).said, true);
+  // Someone else takes the name bob later: not in.
+  assert.equal((await me(await signIn("6:bob"))).said, false);
+  const d = await (await req("/api/admin", { cookie: boss })).json() as { list: { username: string; current: string }[] };
+  assert.deepEqual(d.list.map((w) => [w.username, w.current]), [["Bob", "robert"]]);
+});
+
+test("added after signing in: in straight away; removed: out straight away", async () => {
+  const { signIn, me, post, req } = setup();
+  const boss = await signIn("1:boss");
+  const carol = await signIn("9:Carol");
+  assert.equal((await me(carol)).said, false);
+  await post("/api/whitelist", { username: "carol" }, boss);
+  assert.equal((await me(carol)).said, true);
+  const d = await (await req("/api/admin", { cookie: boss })).json() as { list: { id: number }[] };
+  await post("/api/whitelist/remove", { id: d.list[0]!.id }, boss);
+  assert.equal((await me(carol)).said, false);
+});
+
+test("the search index is for those let in; a stream's lines for anyone, so many streams an hour", async () => {
+  const { signIn, check, post, advance } = setup(3);
+  assert.equal(await check("/dgg-dvr/data/said/index.json"), 403);
+  assert.equal(await check("/dgg-dvr/data/said/i/12.txt?v=abc"), 403);
+  for (const id of ["a", "b", "c"]) assert.equal(await check(`/dgg-dvr/data/said/t/${id}/0.txt?v=h`), 200);
+  // More hours of a stream already read: free.
+  assert.equal(await check("/dgg-dvr/data/said/t/a/5.txt"), 200);
+  assert.equal(await check("/dgg-dvr/data/said/t/d/0.txt"), 429);
+  assert.equal(await check("/dgg-dvr/data/said/t/d/0.txt", undefined, "2.2.2.2"), 200); // per IP
+  advance(3600_000);
+  assert.equal(await check("/dgg-dvr/data/said/t/d/0.txt"), 200);
+  // Let in: no limit, and the index.
+  const boss = await signIn("1:boss");
+  await post("/api/whitelist", { username: "dan" }, boss);
+  const dan = await signIn("3:dan");
+  assert.equal(await check("/dgg-dvr/data/said/index.json", dan), 200);
+  for (const id of ["p", "q", "r", "s", "t"]) assert.equal(await check(`/dgg-dvr/data/said/t/${id}/0.txt`, dan), 200);
+  assert.equal(await check("/dgg-dvr/other.json"), 404);
+});
+
+test("sign-out ends the session", async () => {
+  const { signIn, me, req } = setup();
+  const c = await signIn("1:boss");
+  assert.equal((await req("/logout", { method: "POST", cookie: c })).status, 403); // no origin
+  const r = await req("/logout", { method: "POST", cookie: c, headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" } });
+  assert.equal(r.status, 303);
+  assert.equal((await me(c)).user, null);
+});
+
+test("saidFile", () => {
+  assert.deepEqual(saidFile("/dgg-dvr/data/said/t/kick-AbC/3.txt?v=1"), { kind: "stream", id: "kick-AbC" });
+  assert.deepEqual(saidFile("/dgg-dvr/data/said/index.json"), { kind: "index" });
+  // Dot segments resolve before the check: this asks for the index.
+  assert.deepEqual(saidFile("/dgg-dvr/data/said/t/../index.json"), { kind: "index" });
+  // An encoded ../ is refused outright.
+  assert.equal(saidFile("/dgg-dvr/data/said/t/a%2F..%2F..%2Fx/0.txt"), null);
+  assert.equal(saidFile("/elsewhere"), null);
+  assert.equal(saidFile(undefined), null);
+});
+
+test("next can't leave the DVR", () => {
+  for (const bad of ["https://evil.example/", "//evil.example/", "/dgg-dvr//evil.example", "/other/", "/dgg-dvr/\\evil.example"]) assert.equal(safeNext(bad), "", bad);
+  assert.equal(safeNext("/dgg-dvr/?q=x"), "/dgg-dvr/?q=x");
+});
+
+test("without an OAuth app: no sign-in, and the files are still guarded", async () => {
+  const env = readEnv({ DB_PATH: ":memory:", STREAMS_PER_HOUR: "1" });
+  const app = createApp({ db: openDb(env.dbPath), env });
+  const r = await app.request("https://strawwaffle.dev/dgg-dvr/auth/login");
+  assert.match(r.headers.get("location")!, /error=/);
+  const check = (uri: string) => app.request("https://strawwaffle.dev/dgg-dvr/auth/check", { headers: { "x-forwarded-uri": uri, "cf-connecting-ip": "1.1.1.1" } });
+  assert.equal((await check("/dgg-dvr/data/said/index.json")).status, 403);
+  assert.equal((await check("/dgg-dvr/data/said/t/a/0.txt")).status, 200);
+  assert.equal((await check("/dgg-dvr/data/said/t/b/0.txt")).status, 429);
+});

@@ -32,7 +32,8 @@ async function load(id: string) {
   const lib = await said();
   lineAt = lib.lineAt;
   const t = await lib.transcriptOf(id).catch(() => null);
-  const got = t ? (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(id, h).catch(() => [])))).flat() : [];
+  let limited = false;
+  const got = t ? (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(id, h).catch((e) => { if (e instanceof lib.Refused) limited = true; return []; })))).flat() : [];
   if (state.vod?.id !== id) return;
   lines = got; forId = id; nowAt = -1;
   const list = $("read-list"), frag = document.createDocumentFragment();
@@ -44,7 +45,11 @@ async function load(id: string) {
     b.append(ts, x); li.append(b); frag.append(li);
   });
   list.replaceChildren(frag);
-  if (!lines.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = "Couldn't load the transcript."; list.append(li); }
+  if (!lines.length) {
+    const li = document.createElement("li"); li.className = "none";
+    li.textContent = limited ? "Transcripts of only so many streams an hour can be read here. Try again later." : "Couldn't load the transcript.";
+    list.append(li);
+  }
 }
 
 function scrollTo(li: Element, first: boolean) {

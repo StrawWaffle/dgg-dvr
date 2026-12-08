@@ -48,6 +48,14 @@ describe("transcript search", () => {
     expect(files.has("data/said/t/none/0.txt")).toBe(false);
   });
 
+  it("lists the streams with a transcript, without their words, for the player", () => {
+    const { files, ix } = build();
+    const list = JSON.parse(files.get("data/said/streams.json")!);
+    expect(list.v).toBe(ix.v);
+    expect(list.streams).toEqual(ix.streams.map((s) => s.slice(0, 3)));
+    expect(files.get("data/said/streams.json")).not.toMatch(/nuance/i);
+  });
+
   it("matches words said within a minute of the rarer one's", () => {
     const { ix, lookup } = build();
     const keys = near([lookup("ukraine"), lookup("nuance")]);

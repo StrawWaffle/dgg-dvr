@@ -1,0 +1,22 @@
+{
+  "name": "dgg-dvr-auth",
+  "private": true,
+  "type": "module",
+  "description": "Sign-in and whitelist for DGG DVR's transcript search (README.md).",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -48,6 +48,10 @@ jobs:
           # The transcript search's index (scripts/said.mjs) peaks near 1.7 GB with every stream in.
           NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
+      # Pages can't check who's asking, so the transcript files never go there: they're served from
+      # oracle-vps behind the auth service (auth/, .forgejo/workflows/site.yml). Only streams.json stays.
+      - name: Leave out the transcript files
+        run: find dist/data/said -mindepth 1 ! -name streams.json -exec rm -rf {} +
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

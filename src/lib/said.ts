@@ -94,8 +94,25 @@ let index: Promise<SaidIndex> | null = null;
 const shards = new Map<number, Promise<string>>();
 const hours = new Map<string, Promise<Line[]>>();
 
+/** A transcript file the site turned away: over the hourly limit for visitors not signed in (429),
+ * or the search's index without being let in (403). See auth/. */
+export class Refused extends Error {
+  readonly status: number;
+  constructor(status: number) { super(status === 429 ? "transcript limit" : "transcripts for signed-in people only"); this.status = status; }
+}
+const fail = (r: Response): never => { throw r.status === 429 || r.status === 403 ? new Refused(r.status) : new Error(`said ${r.status}`); };
+
+let streams: Promise<Map<string, { hours: number; hash: string }>> | null = null;
+/** Which streams have a transcript (streams.json, public; the player's SAID tab needs only this). */
+function loadStreams() {
+  streams ??= fetch(BASE + "streams.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<{ streams: [string, number, string][] }>)
+    .then((j) => new Map(j.streams.map(([id, hours, hash]) => [id, { hours, hash }])));
+  streams.catch(() => { streams = null; });
+  return streams;
+}
+
 export function loadIndex(): Promise<SaidIndex> {
-  index ??= fetch(BASE + "index.json").then((r) => { if (!r.ok) throw new Error(`said ${r.status}`); return r.json() as Promise<SaidIndex>; });
+  index ??= fetch(BASE + "index.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<SaidIndex>);
   index.catch(() => { index = null; });
   return index;
 }
@@ -104,7 +121,7 @@ async function shard(n: number): Promise<string> {
   const ix = await loadIndex();
   let p = shards.get(n);
   if (!p) {
-    p = fetch(`${BASE}i/${n}.txt?v=${ix.v}`).then((r) => { if (!r.ok) throw new Error(`said ${r.status}`); return r.text(); });
+    p = fetch(`${BASE}i/${n}.txt?v=${ix.v}`).then((r) => (r.ok ? r.text() : fail(r)));
     shards.set(n, p);
     p.catch(() => shards.delete(n));
   }
@@ -220,8 +237,7 @@ export function hoursFor(r: SaidResult, id: string): number {
 
 /** Whether a stream has a transcript, and its hours. */
 export async function transcriptOf(id: string): Promise<{ hours: number; hash: string } | null> {
-  const s = (await loadIndex()).streams.find((x) => x[0] === id);
-  return s ? { hours: s[1], hash: s[2] } : null;
+  return (await loadStreams()).get(id) ?? null;
 }
 
 /** Hour h of a stream's transcript. */
@@ -231,7 +247,7 @@ export async function hour(id: string, h: number): Promise<Line[]> {
   if (!p) {
     const t = await transcriptOf(id);
     p = !t || h >= t.hours ? Promise.resolve([]) : fetch(`${BASE}t/${encodeURIComponent(id)}/${h}.txt?v=${t.hash}`)
-      .then((r) => { if (!r.ok) throw new Error(`said ${r.status}`); return r.text(); })
+      .then((r) => (r.ok ? r.text() : fail(r)))
       .then(parseLines);
     hours.set(key, p);
     p.catch(() => hours.delete(key));

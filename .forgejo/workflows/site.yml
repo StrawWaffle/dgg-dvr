@@ -6,6 +6,7 @@ name: Site
 on:
   push:
     branches: [main]
+    paths-ignore: [auth/**, .forgejo/workflows/auth.yml]
   workflow_dispatch:
 concurrency:
   group: deploy
@@ -32,6 +33,12 @@ jobs:
           PUBLIC_YT_KEY: ${{ secrets.YT_API_KEY }}
           THUMBS_CACHE: .cache/thumbs.json
           NODE_OPTIONS: --max-old-space-size=4096
+      # The transcript search's files go to their own folder on the VPS, which Caddy serves only
+      # through the auth service's check (auth/); streams.json (no words) stays with the site.
+      - name: Split off the transcript files
+        run: |
+          mkdir said && mv dist/data/said/* said/
+          cp said/streams.json dist/data/said/streams.json
       - name: Deploy to strawwaffle.dev
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -40,4 +47,6 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The transcripts first, so the site's streams.json never points at files not there yet.
+          tar -czf - -C said . | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes ubuntu@10.99.99.1 deploy dgg-dvr-said
           tar -czf - -C dist . | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes ubuntu@10.99.99.1 deploy dgg-dvr

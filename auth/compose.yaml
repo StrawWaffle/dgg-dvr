@@ -1,0 +1,28 @@
+# DGG DVR's sign-in and transcript guard on oracle-vps, as the stack `dvr-auth` next to
+# `strawwaffle-pages` (whose Caddy reaches it as http://dvr-auth:8080). Copied to
+# /etc/komodo/stacks/dvr-auth/ by hand; the image is built on the VPS by the deploy key's forced
+# command (`deploy dgg-dvr-auth`, infra/oracle-vps/strawwaffle-pages/strawwaffle-receive in the
+# workspace), from this folder, whenever auth/ changes on main (.forgejo/workflows/auth.yml).
+# .env beside it: DGG_CLIENT_ID, DGG_CLIENT_SECRET (its own destiny.gg app), ADMIN_USERNAMES.
+services:
+  auth:
+    image: dgg-dvr-auth:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=64
+    volumes:
+      - /srv/dvr-auth/data:/data
+    mem_limit: 128m
+    networks:
+      pages:
+        aliases: [dvr-auth]
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+networks:
+  pages:
+    name: strawwaffle-pages_default
+    external: true

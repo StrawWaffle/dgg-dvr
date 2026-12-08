@@ -99,7 +99,13 @@ async function runSaid(q: string) {
     return;
   }
   note.textContent = "Searching…";
-  const lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat();
+  let lines: Awaited<ReturnType<typeof lib.hour>>;
+  try { lines = (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(v.id, h)))).flat(); }
+  catch (e) {
+    if (run !== saidRun) return;
+    note.textContent = e instanceof lib.Refused ? "Transcripts of only so many streams an hour can be read here. Try again later." : "Couldn't load the transcript.";
+    return;
+  }
   if (run !== saidRun) return;
   // Words within a minute or two of each other, as the overview's index matches (a word's minute and the ones either side).
   const hits = lib.matchLines(lines, query, 120);

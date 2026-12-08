@@ -161,6 +161,32 @@ VT323 and Share Tech Mono, a dot-matrix display (`src/ui/display.ts`, the radio 
 font) with the counter and the current chapter, the activity strip as dot columns
 (amber: playhead and chapter starts), pixel icons on a 12x12 grid.
 
+## Who may search the transcripts (`auth/`)
+
+Since 9 Dec 2026 the search across every stream's transcript is for people the owner lets in.
+`auth/` is a small Hono service (Node 24 runs its TypeScript as it is; SQLite through
+`node:sqlite`) on oracle-vps, stack `dvr-auth`, behind the same Caddy as the site:
+
+- `/dgg-dvr/auth/`: the sign-in page, linked from nowhere. Sign-in is destiny.gg OAuth with its
+  own app (the workspace's OAUTH-APPS.md); without `DGG_CLIENT_ID`/`DGG_CLIENT_SECRET` in the
+  stack's `.env` sign-in is off and everything else still works. Signing in as someone on the list
+  marks the browser (`localStorage dvr:said`); the overview then shows the search
+  (`src/lib/access.ts`) and checks `/dgg-dvr/auth/me`.
+- `/dgg-dvr/auth/admin`: the list, for `ADMIN_USERNAMES`. People are added by destiny.gg username;
+  their first sign-in ties the entry to their account id, which counts from then on (renaming
+  keeps them in, someone later taking the name doesn't get in). Removing someone counts at once.
+- The files: the build's `data/said/` is split off the site (`.forgejo/workflows/site.yml`) and
+  deployed to `/srv/strawwaffle-said` (`deploy dgg-dvr-said`). Caddy asks `/dgg-dvr/auth/check`
+  before serving each one: `index.json` and `i/` (the search) only for people let in; `t/<id>/`
+  (one stream's lines, the player's SAID tab) for anyone, 20 different streams an hour per IP
+  (`STREAMS_PER_HOUR`, counted in memory). `streams.json` (which streams have a transcript, no
+  words) stays public with the site.
+- Deploys: a push touching `auth/` runs `.forgejo/workflows/auth.yml` (tests, then `deploy
+  dgg-dvr-auth`, which builds the image on the VPS and restarts the stack). Server-side files are
+  in the workspace's `infra/oracle-vps/strawwaffle-pages/`.
+
+`cd auth && npm ci && npm test`.
+
 ## Stremio / Nuvio addon
 
 One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tunnel also answers as `kick-live.strawwaffle.dev`, the first address, which a tester has installed; both stay; links in answers use the address asked), answered by the home server
