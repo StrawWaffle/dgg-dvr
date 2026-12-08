@@ -16,12 +16,6 @@
    "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
   },
   {
-   "channel": "twigggs",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/5VbnqifT4R6K/2026/12/8/0/7/dY55kFuhiBlt/media/hls/master.m3u8",
-   "start": 1796688457,
-   "title": "larping as a boy w @chickenandy"
-  },
-  {
    "channel": "vegangains",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/Qa8t7VFVLGnP/2026/12/8/2/14/5RI0pCeG8fJk/media/hls/master.m3u8",
    "start": 1796696099,
@@ -34,5 +28,5 @@
    "title": "Advent of Code (Short Stream)"
   }
  ],
- "checked": 1796710080
+ "checked": 1796710394
 }
