@@ -83,16 +83,45 @@ export function paintDots(canvas: HTMLCanvasElement, rows: number, pitch: number
   return cols;
 }
 
+const STEP = 90; // ms between scroll steps, one column each, as near as whole screen frames allow
+
+/**
+ * Paces the scroll on screen frames, as the DGG Radio card does: each column shows for the same
+ * whole number of frames, the number nearest STEP at the screen's own frame time (learnt from the
+ * frames, so 60, 120 or 144 Hz alike). A timer lands each step on the next frame after it, 5 then 6
+ * frames apart at 60 Hz, which reads as an unsteady speed. After a stall (a busy page, a hidden
+ * tab) it carries on rather than racing to catch up.
+ */
+class Pacer {
+  last = 0; due = 0; frameMs = 1000 / 60;
+  frame(now: number): boolean {
+    const dt = this.last ? now - this.last : 0;
+    this.last = now;
+    if (dt > 0 && dt < 50) this.frameMs += (dt - this.frameMs) * 0.1; // a stall isn't the screen's rate
+    this.due += dt;
+    const every = Math.max(1, Math.round(STEP / this.frameMs)) * this.frameMs;
+    if (this.due < every - this.frameMs / 2) return false; // half a frame early is the same frame
+    this.due = this.due > 2 * every ? 0 : this.due - every;
+    return true;
+  }
+  reset() { this.last = 0; this.due = 0; }
+}
+
 /** One line of dot-matrix text that scrolls only when it doesn't fit (and never with reduced motion). */
 export class Matrix {
   text: string | null = null;
   lit: string = VFD.lit;
   cols: number[] = [];
+  shown: number[] = [];
   off = 0;
-  timer: ReturnType<typeof setInterval> | null = null;
+  frame: number | null = null;
+  pace = new Pacer();
   still = matchMedia("(prefers-reduced-motion: reduce)");
   constructor(public canvas: HTMLCanvasElement, public pitch: number, public align: "left" | "right" = "left") {
     new ResizeObserver(() => this.draw()).observe(canvas.parentElement!);
+    this.still.addEventListener("change", () => this.draw());
+    // Back on the tab: carry on (the frames stopped while it was hidden).
+    document.addEventListener("visibilitychange", () => this.draw());
   }
   set(text: string, lit: string = VFD.lit) {
     if (text === this.text && lit === this.lit) return;
@@ -109,14 +138,22 @@ export class Matrix {
       const fit = Math.floor((width + 1) / 6);
       shown = strip([...displayText(this.text ?? "")].slice(0, Math.max(0, fit - 2)).join("") + "..");
     } else if (long) shown = this.cols.concat(strip("      "));
+    this.shown = shown;
     const lead = !long && this.align === "right" ? width - (this.cols.length - 1) : 0;
     paintDots(this.canvas, 7, this.pitch, (x, y) => {
       const i = long && !this.still.matches ? (x + this.off) % shown.length : x - lead;
       return ((shown[i] ?? 0) >> y) & 1 ? this.lit || VFD.lit : VFD.dim;
     });
-    const run = long && !this.still.matches && !document.hidden;
-    if (run && !this.timer) this.timer = setInterval(() => { this.off = (this.off + 1) % shown.length; this.draw(); }, 90);
-    else if (!run && this.timer) { clearInterval(this.timer); this.timer = null; }
+    // Runs while it's on screen; the ResizeObserver and visibilitychange start it again.
+    const run = long && !this.still.matches && !document.hidden && this.canvas.offsetParent !== null;
+    if (run && this.frame === null) { this.pace.reset(); this.frame = requestAnimationFrame((t) => this.step(t)); }
+    else if (!run && this.frame !== null) { cancelAnimationFrame(this.frame); this.frame = null; }
+  }
+  step(now: number) {
+    if (!this.pace.frame(now)) { this.frame = requestAnimationFrame((t) => this.step(t)); return; }
+    this.frame = null;
+    this.off = (this.off + 1) % Math.max(1, this.shown.length);
+    this.draw(); // paints, and asks for the next frame while it still scrolls
   }
 }
 
