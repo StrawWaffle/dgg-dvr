@@ -116,7 +116,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
   (word -> the minutes of each stream it's said in, ~48 KB a shard) and
   `data/said/t/<id>/<hour>.txt` (the lines, fetched only for results shown). A
   search fetches the index file and one shard per word; words must fall within
-  a minute of each other. The overview's one search box ("Search what was said", with a help card
+  a minute of each other. Since 8 Dec 2026 the search across streams is off for visitors
+  (`src/lib/access.ts`, `saidSearch()`; the parts of the page only it uses are marked `data-said` in
+  `Shell.astro`): the box searches chapters and titles, and SAID ON STREAM stays hidden. A sign-in for the
+  people the owner lets in comes next (TASKS.md). The player's SAID tab is unchanged. With it on, the overview's one search box ("Search what was said", with a help card
   while focused and empty: what it searches, three example searches, how many streams have
   captions) opens the search page (`src/guide/search-view.ts`, loaded only when searching): the
   overview's controls give way to BACK and SEARCH TIPS, one filter row (KIND from the breakdown,

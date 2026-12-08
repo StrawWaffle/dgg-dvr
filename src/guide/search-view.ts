@@ -4,6 +4,8 @@
 // said-panel.ts) and CHAPTERS & TITLES (Destiny's streams by chapter name or title, each matching
 // chapter a link to its start, and anythingelse's Kick recordings by title). The address carries it
 // all (&q=, &tab=, &kind=, &when=), so a search can be linked. Loaded only once someone searches.
+// SAID ON STREAM only for the visitors ../lib/access.ts lets search it; everyone else gets the
+// chapters alone (the tab stays hidden and nothing of the transcripts is fetched).
 import { KINDS } from "../lib/kinds";
 import { parse, textMatcher } from "../lib/query";
 import { marks } from "../lib/query";
@@ -11,6 +13,7 @@ import { marked } from "../lib/said";
 import { fmt } from "../lib/time";
 import { kickWatchUrl, watchUrl } from "../lib/links";
 import { $, store, stored } from "../ui/dom";
+import { saidSearch } from "../lib/access";
 import type { KickRecord, VodRecord } from "../lib/types";
 import { saidPanel, type Sort } from "./said-panel";
 
@@ -28,8 +31,11 @@ const FIRST_ROWS = 20, MORE_ROWS = 40, FIRST_HITS = 3, MORE_HITS = 20;
 const SORTS: [Sort, string][] = [["new", "NEWEST"], ["old", "OLDEST"], ["most", "MOST MATCHES"]];
 const DAY = 86400;
 
+/** The tab a search opens on. */
+const firstTab = (): Tab => (saidSearch() ? "said" : "chapters");
+
 let ctx: SearchCtx;
-let cur: SearchParams = { q: "", tab: "said", kind: null, when: "" };
+let cur: SearchParams = { q: "", tab: firstTab(), kind: null, when: "" };
 let sort: Sort = "new";
 let tabChosen = false; // picked by the viewer (or the address): what was said finding nothing doesn't switch then
 let drawn = ""; // the parameters the tabs were drawn for
@@ -40,7 +46,7 @@ export function paramsOf(u: URLSearchParams): SearchParams | null {
   const q = (u.get("q") ?? "").trim();
   if (!q) return null;
   const k = KINDS.findIndex(([name]) => name.toLowerCase() === (u.get("kind") ?? "").toLowerCase());
-  return { q, tab: u.get("tab") === "chapters" ? "chapters" : "said", kind: k >= 0 ? k : null, when: u.get("when") ?? "" };
+  return { q, tab: u.get("tab") === "chapters" ? "chapters" : firstTab(), kind: k >= 0 ? k : null, when: u.get("when") ?? "" };
 }
 
 /** The search's part of the address, onto the current one. */
@@ -126,8 +132,8 @@ function set(p: Partial<SearchParams>) {
 /** Shows the search for these parameters; drawn again only if they changed. `typing`: made while the
  * box is typed in (the transcripts wait for a pause). */
 export function showSearch(p: SearchParams, typing: boolean, fromAddress = false): void {
-  if (fromAddress) tabChosen = p.tab !== "said";
-  if (p.q !== cur.q && !fromAddress) { p = { ...p, tab: tabChosen ? cur.tab : "said" }; }
+  if (fromAddress) tabChosen = p.tab !== firstTab();
+  if (p.q !== cur.q && !fromAddress) { p = { ...p, tab: tabChosen ? cur.tab : firstTab() }; }
   cur = p;
   draw(false, typing);
 }
@@ -138,7 +144,7 @@ export function chaptersArrived(visible: boolean): void {
   // What was said stays as drawn, unless a kind is picked (which needs the chapters).
   counts.chapters = "";
   drawChapters();
-  if (cur.kind !== null) drawSaid(false);
+  if (cur.kind !== null && saidSearch()) drawSaid(false);
   tabCounts();
 }
 
@@ -153,9 +159,9 @@ function draw(force: boolean, typing = false) {
   const key = JSON.stringify([cur.q, cur.kind, cur.when, sort]);
   if (key === drawn && !force) return;
   drawn = key;
-  counts = { said: "…", chapters: "" };
+  counts = { said: saidSearch() ? "…" : "", chapters: "" };
   drawChapters();
-  drawSaid(typing);
+  if (saidSearch()) drawSaid(typing);
   tabCounts();
 }
 

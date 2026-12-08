@@ -14,7 +14,7 @@ import "../styles/day.css";
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>About · DGG DVR</title>
-<meta name="description" content="What DGG DVR does: Destiny's past streams with destiny.gg chat replayed beside them, a search of everything said on stream, and the same streams in Stremio and Nuvio.">
+<meta name="description" content="What DGG DVR does: Destiny's past streams with destiny.gg chat replayed beside them, each stream's transcript read along with it, and the same streams in Stremio and Nuvio.">
 <meta name="theme-color" content="#0e0f10">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script is:inline>
@@ -38,13 +38,13 @@ import "../styles/day.css";
 <main>
   <h1>What DGG DVR does</h1>
   <p class="lead">DGG DVR plays Destiny's past streams with destiny.gg chat replayed beside them, line for line, as chat
-    saw it. You can search everything he said on stream, skip the AFK parts, and watch the streams chat watched
+    saw it. You can read along with what he says, find a stream by its chapters, skip the AFK parts, and watch the streams chat watched
     between his own. It's free, there's no account, and nothing about you is kept on a server.</p>
   <p><a class="go" href="./">OPEN DGG DVR</a></p>
 
   <nav class="toc" aria-label="On this page">
     <a href="#about-browse">Finding a stream</a>
-    <a href="#about-search">Searching what was said</a>
+    <a href="#about-search">Searching chapters and titles</a>
     <a href="#about-player">The player</a>
     <a href="#about-chat">Chat</a>
     <a href="#about-keys">Keys</a>
@@ -82,27 +82,19 @@ import "../styles/day.css";
     <figcaption>24 H CLOCK, in US Eastern time. The red block at the top was live when this was taken.</figcaption>
   </figure>
 
-  <h2 id="about-search">Searching what was said</h2>
-  <p>The search box on the overview searches the words spoken in every stream that has a transcript: YouTube's automatic captions,
-    Kick's own captions, and Whisper transcripts for Kick recordings since 7 December 2026. That covers Destiny's YouTube uploads,
-    his Kick recordings, anythingelse's, and the Kick streams chat embedded. Each hit shows the line and plays from it.</p>
-  <figure>
-    <img src="about/search.webp" width="1200" height="750" alt="Search results for the phrase nuclear power: each recording that said it, with the line highlighted and its time." loading="lazy">
-    <figcaption>"nuclear power", across Destiny's YouTube uploads, his Kick recordings and chat's embeds.</figcaption>
-  </figure>
+  <h2 id="about-search">Searching chapters and titles</h2>
+  <p>The search box on the overview finds streams by their chapter names, from Last Week on Destiny's breakdown, and by their titles,
+    including anythingelse's Kick recordings while Kick keeps them. Each chapter that matches opens at its start.</p>
   <p>It understands the same syntax as Filmot:</p>
   <ul class="syntax">
     <li><code>"exact phrase"</code> and <code>"the * war"</code> for any word in the gap</li>
     <li><code>a | b</code> for either, with <code>( )</code> to group</li>
-    <li><code>-word</code> or <code>-"a phrase"</code> to leave out recordings that say it</li>
+    <li><code>-word</code> or <code>-"a phrase"</code> to leave out what has it</li>
     <li><code>carpet*</code> for any word starting that way</li>
     <li><code>a NEAR/10 b</code>, <code>a NOTNEAR/50 b</code> and <code>"a b"~3</code> for words close together (or not)</li>
     <li><code>from:2025 to:2025-06</code> for dates</li>
   </ul>
-  <p>Captions spell what they hear, so a chatter's handle is also found the way it sounds: <code>4thot</code> finds "forethought" too,
-    and <code>badempanada</code> finds "bad empanada".</p>
-  <p>Next to SAID ON STREAM, the CHAPTERS &amp; TITLES tab searches chapter names and stream titles, and each match opens at its chapter.
-    Filters narrow either one: KIND keeps only what he said during, say, TALKING chapters; WHEN picks a period; ORDER puts the newest,
+  <p>Filters narrow the results: KIND keeps only, say, TALKING chapters; WHEN picks a period; ORDER puts the newest,
     the oldest or the most matches first.</p>
 
   <h2 id="about-player">The player</h2>

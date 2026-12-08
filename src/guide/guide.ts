@@ -14,6 +14,7 @@ import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/ti
 import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
 import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type TopEmbed } from "../lib/now";
+import { saidSearch } from "../lib/access";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -1261,13 +1262,20 @@ export function initGuide(): void {
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.onclick = () => { state.channel = b.dataset.ch ?? ""; state.sel = -1; render(); scrollTo(0, 0); };
   $("embeds").onchange = () => { state.embedRank = Number($<HTMLSelectElement>("embeds").value); savePrefs(); render(); };
   const search = $<HTMLInputElement>("search");
+  // The transcript search across streams, for those let in (../lib/access.ts): the box, its help
+  // card and the SAID ON STREAM tab say so. Everyone else searches chapters and titles.
+  if (saidSearch()) {
+    search.placeholder = "Search what was said";
+    search.setAttribute("aria-label", "Search what was said on stream, chapter names and titles");
+    for (const el of document.querySelectorAll<HTMLElement>("[data-said]")) el.hidden = el.dataset.said === "off";
+  }
   // What the box searches: shown while it's focused and empty, with examples to click and how much
   // of the archive has transcripts (said.ts's list, fetched the first time).
   const help = $("search-help");
   const showHelp = () => {
     help.hidden = !tipsOpen && (!!search.value.trim() || document.activeElement !== search);
     $("search-tips").setAttribute("aria-expanded", String(tipsOpen));
-    if (!help.hidden && !help.dataset.cover) {
+    if (!help.hidden && !help.dataset.cover && saidSearch()) {
       help.dataset.cover = "1";
       void import("../lib/said").then((m) => m.loadIndex()).then((ix) => {
         $("said-cover").textContent = `${ix.streams.length.toLocaleString("en")} of ${(state.vods.length || ix.streams.length).toLocaleString("en")} streams`;
@@ -1329,7 +1337,7 @@ export function initGuide(): void {
   // A link with a search (?q=): the search page's code, the transcripts' list and the words' index
   // shards start with the stream list, so what was said can be shown sooner.
   const linked = params.get("q")?.trim();
-  if (linked) { void loadSearch(); void import("../lib/said").then((m) => m.search(linked)).catch(() => {}); }
+  if (linked) { void loadSearch(); if (saidSearch()) void import("../lib/said").then((m) => m.search(linked)).catch(() => {}); }
   loaded = (async () => {
     state.positions = stored<Record<string, Position>>("dvr:positions", {});
     // First the list without its chapters (data/tapes.json, 65 KB gzipped, made at build for the
