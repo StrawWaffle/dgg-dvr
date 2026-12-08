@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1796676592,
  "kick_start": 1796676592,
  "youtube": "sP9zzueXHAA",
@@ -7,6 +7,7 @@
  "title": "chillin' like a villin'",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/7/20/49/vncnuC3nFBOt/media/hls/master.m3u8",
  "kick_id": "01a25245-2180-7c0b-a0f3-c4d99e54bbb6",
+ "ended": 1796696894,
  "embeds": [
   {
    "channel": "anythingelse",
@@ -15,5 +16,5 @@
    "title": "DRAMA DRAMA DRAMA GET IN HERE! - News & Politics - Something Else?"
   }
  ],
- "checked": 1796696767
+ "checked": 1796696894
 }
