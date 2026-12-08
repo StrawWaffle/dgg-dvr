@@ -36,7 +36,7 @@ export function ipOf(c: Context): string {
 }
 
 export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour) }: Deps) {
-  const app = new Hono().basePath(env.base);
+  const app = new Hono({ strict: false }).basePath(env.base); // /dgg-dvr/auth/ and /dgg-dvr/auth alike
   const viewer = (c: Context): Viewer | null => viewerFor(db, env, getCookie(c, SESSION_COOKIE), now());
   const noStore = (c: Context) => { c.header("Cache-Control", "no-store"); c.header("X-Robots-Tag", "noindex"); };
 

@@ -176,3 +176,12 @@ test("without an OAuth app: no sign-in, and the files are still guarded", async 
   assert.equal((await check("/dgg-dvr/data/said/t/a/0.txt")).status, 200);
   assert.equal((await check("/dgg-dvr/data/said/t/b/0.txt")).status, 429);
 });
+
+test("the sign-in page with or without the slash, never cached", async () => {
+  const { req } = setup();
+  for (const path of ["/", ""]) {
+    const r = await req(path);
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+});
