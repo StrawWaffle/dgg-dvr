@@ -88,7 +88,7 @@ import { icon } from "../ui/display";
     </div>
   </div>
   <button type="button" id="search-tips" class="toggle" aria-controls="search-help" aria-expanded="false">SEARCH TIPS</button>
-  <form id="gpaste-form" class="paste"><input id="gpaste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"></form>
+  <form id="gpaste-form" class="paste"><input id="gpaste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"><button type="button" class="chat-at-key" title="destiny.gg chat at a date and time, without video" aria-label="Chat at a date and time, without video"><Fragment set:html={icon("clock")} /></button></form>
   <span id="count"></span>
 </header>
 <div id="legend" role="group" aria-label="Show one kind of segment"></div>
@@ -128,7 +128,7 @@ import { icon } from "../ui/display";
     <select id="vod" aria-label="Stream"></select>
   </label>
   <button type="button" id="bar-more" class="more" aria-expanded="false" aria-controls="paste-form sync" title="Paste a link, chat sync" aria-label="Paste a link, chat sync">⋯</button>
-  <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"></form>
+  <form id="paste-form" class="paste"><input id="paste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"><button type="button" class="chat-at-key" title="destiny.gg chat at a date and time, without video" aria-label="Chat at a date and time, without video"><Fragment set:html={icon("clock")} /></button></form>
   <div id="sync" title="Move chat earlier or later if it doesn't match the video">
     <span class="group-label">CHAT SYNC</span>
     <span class="stepper">
@@ -237,7 +237,7 @@ import { icon } from "../ui/display";
     document.getElementById("player-wrap").append(img);
   })();</script>
 </main>
-<dialog id="when" aria-labelledby="when-h">
+<dialog id="when" class="ask" aria-labelledby="when-h">
   <form id="when-form" method="dialog">
     <h2 id="when-h">WHEN DID THIS STREAM START?</h2>
     <p id="when-note"></p>
@@ -284,5 +284,15 @@ import { icon } from "../ui/display";
 </dialog>
 </div>
 <slot />
+<!-- Chat at a moment without video (ui/chatat.ts): opened from both views, so outside them. -->
+<dialog id="chat-at" class="ask" aria-labelledby="chat-at-h">
+  <form id="chat-at-form" method="dialog">
+    <h2 id="chat-at-h">CHAT REPLAY, NO VIDEO</h2>
+    <p>destiny.gg chat as it was at a moment, with a clock in place of the video: for a stream there's no recording of here, or one you're watching somewhere else. Sync it by hand with − and +.</p>
+    <label>From <input id="chat-at-when" type="datetime-local" step="1" min="2022-06-01T00:00" required></label>
+    <p class="when-tz" id="chat-at-tz"></p>
+    <div class="when-keys"><button type="button" id="chat-at-cancel">CANCEL</button><button type="submit">OPEN CHAT</button></div>
+  </form>
+</dialog>
 </body>
 </html>

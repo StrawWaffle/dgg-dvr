@@ -25,6 +25,8 @@ export interface Player {
   destroy?(): void;
   /** Kick recordings only (kick.ts). */
   isKick?: boolean;
+  /** Chat replay without a video (clock.ts). */
+  isClock?: boolean;
 }
 
 export interface PlayerEvent<T = unknown> { data: T; target: Player }

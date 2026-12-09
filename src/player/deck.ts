@@ -8,6 +8,7 @@ import type { Chapter } from "../lib/types";
 import { now, state, vod } from "./state";
 import { kickExpiry } from "./kick";
 import { askStart } from "./pasted";
+import { chatAt } from "../ui/chatat";
 
 let counter: Matrix, title: Matrix;
 let shownMode: string | null = null;
@@ -82,7 +83,18 @@ export function status(): void {
   const v = state.vod;
   if (!v || flashing) return;
   const el = $("status");
-  if (v.custom) {
+  if (v.clock) { // chat alone: its window, and GO TO for any other moment
+    el.textContent = `CHAT REPLAY · NO VIDEO${v.title ? " · " + v.title.toUpperCase() : ""} · ${stamp(v.start!)} TO ${stamp(v.start! + v.duration)}`;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "change"; b.textContent = "GO TO"; b.title = "Chat at another date and time";
+    // Within this window it moves there; another moment opens anew.
+    b.onclick = () => chatAt(v.start! + now(), (u) => {
+      if (u < v.start! || u > v.start! + v.duration || !state.ready) return false;
+      state.player!.seekTo(u - v.start!, true);
+      return true;
+    });
+    el.append(" ", b);
+  } else if (v.custom) {
     const from = ({ youtube: "FROM YOUTUBE", kick: "FROM KICK", "kick-path": "FROM THE KICK LINK, TO THE MINUTE · SYNC WITH FIND" } as Record<string, string>)[v.startFrom ?? ""] || "SET BY HAND";
     const gone = v.kick ? kickExpiry(v.exp) : "";
     el.textContent = v.start ? `STARTED ${stamp(v.start)} · ${from}${gone ? " · " + gone : ""}` : "WAITING FOR A START TIME";

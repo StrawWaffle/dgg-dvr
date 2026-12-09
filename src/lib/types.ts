@@ -41,6 +41,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   custom?: boolean;
   /** A Kick recording's playlist. */
   kick?: string;
+  /** Chat replay with no video (player/clock.ts): chat from start, for duration seconds. */
+  clock?: boolean;
   /** A live stream: Kick's recording still being written (the player keeps reloading it), or a
    *  YouTube live stream. */
   live?: boolean;

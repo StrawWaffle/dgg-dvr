@@ -21,6 +21,8 @@ import { initQol, shot } from "./qol";
 import { clipTapeChanged, initClip } from "./clip";
 import { initSearch, openSaid } from "./search";
 import { initChatters } from "./chatters";
+import { ClockPlayer } from "./clock";
+import { stamp } from "../lib/zones";
 import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
@@ -34,6 +36,14 @@ const noPoster = () => document.querySelector("#player-wrap > .poster")?.remove(
 /** This tape at t seconds, as a link (with a message to highlight, m=). */
 export function shareUrl(t: number, msg?: string | null): string {
   const v = vod(), u = new URL("watch.html", location.href); // from the overview too (the miniplayer)
+  if (v.clock) { // chat replay without video: its window and label
+    u.searchParams.set("chat", String(v.start));
+    u.searchParams.set("len", String(v.duration));
+    if (v.title) u.searchParams.set("title", v.title);
+    u.searchParams.set("t", linkTime(t));
+    if (msg) u.searchParams.set("m", msg);
+    return u.toString();
+  }
   if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
     u.searchParams.set("kick", v.kick);
     if (v.title) u.searchParams.set("title", v.title);
@@ -68,7 +78,7 @@ function followUrl(t: number) {
 // Where each tape was left, in this browser only, for the overview's Continue watching.
 let lastSave = 0;
 function savePosition(t: number) {
-  if (!playing() || Date.now() - lastSave < 5000) return;
+  if (!playing() || Date.now() - lastSave < 5000 || vod().clock) return; // chat alone isn't a tape to continue
   lastSave = Date.now();
   const all = stored<Record<string, { t: number; at: number }>>("dvr:positions", {});
   all[vod().id] = { t: Math.floor(t), at: Date.now() };
@@ -191,7 +201,7 @@ let opening = 0; // counts open() calls: only the last one picked goes on
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
 export async function open(id: string, t: number, msg: string | null, start?: number | null,
   kick?: { src: string; title: string; exp: number | null; live?: boolean; channel?: string | undefined } | null,
-  live?: { channel?: string | undefined } | null): Promise<void> {
+  live?: { channel?: string | undefined } | null, clock?: ClockTape | null): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
   const gen = ++opening;
   if (known) { await withChapters(known); if (gen !== opening) return; } // another tape was picked meanwhile
@@ -199,8 +209,11 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
   const rec = !kick && v ? destinyRecording(v) : null, viaKick = !!rec && sourcePref() === "kick";
   // YouTube's player loads the next video itself; a Kick recording gets a <video> of its own (kick.ts).
-  if (state.player && (kick || viaKick || state.player.isKick || !state.ready)) dropPlayer();
-  if (kick) {
+  if (state.player && (kick || clock || viaKick || state.player.isKick || state.player.isClock || !state.ready)) dropPlayer();
+  if (clock) {
+    v = { id, custom: true, clock: true, title: clock.title, date: "", start: clock.start, duration: clock.len, fixes: [], chapters: [], source: "manual" };
+    addTapeOption(id, `Chat replay: ${clock.title || stamp(clock.start)}`);
+  } else if (kick) {
     v = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
       startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp, live: !!kick.live, ...(kick.channel ? { channel: kick.channel } : {}) };
     addTapeOption(id, `Kick: ${v.title}`);
@@ -223,9 +236,9 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   resetHeat();
   setAddress(shareUrl(t || 0, msg));
   // Chat, and the emotes and flairs of the moment, load while the player starts.
-  if (!tape.custom) beginChat(t);
+  if (!tape.custom || tape.clock) beginChat(t);
   const events: PlayerEvents = {
-    onReady: () => { state.ready = true; noPoster(); if (tape.custom) fillPasted(t); },
+    onReady: () => { state.ready = true; noPoster(); if (tape.custom && !tape.clock) fillPasted(t); },
     onStateChange: (e) => onPlayerState(e.data),
     onPlaybackRateChange: (e) => rateChanged(e.data),
     onError: (e) => {
@@ -236,7 +249,9 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
         : `YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`);
     },
   };
-  if (tape.kick) {
+  if (tape.clock) {
+    state.player = new ClockPlayer("player", { start: tape.start!, at: t || 0, duration: tape.duration, title: tape.title, events });
+  } else if (tape.kick) {
     const p = new KickPlayer("player", { src: tape.kick, start: t || 0, title: tape.title, author: "Kick", events, live: !!tape.live });
     state.player = p;
     kickQuality(p);
@@ -372,12 +387,22 @@ async function withChapters(v: VodRecord): Promise<void> {
   if (got) v.chapters = got;
 }
 
-/** The player's view at an address (watch.html?v=…, ?kick=…): the first one, and each one after. */
+/** Chat replay without video (watch.html?chat=<unix start>&len=<seconds>&title=…&t=…). */
+export interface ClockTape { start: number; len: number; title: string }
+const DAY = 86400;
+function clockFrom(q: URLSearchParams): ClockTape | null {
+  if (!/^\d{9,11}$/.test(q.get("chat") || "")) return null;
+  const len = Math.round(Number(q.get("len")));
+  return { start: +q.get("chat")!, len: Number.isFinite(len) && len >= 60 ? Math.min(len, 2 * DAY) : 8 * 3600, title: (q.get("title") || "").slice(0, 120) };
+}
+const clockId = (c: ClockTape) => `chat-${c.start}-${c.len}`;
+
+/** The player's view at an address (watch.html?v=…, ?kick=…, ?chat=…): the first one, and each one after. */
 /** The browser tab (and history, bookmarks): the stream and its date. */
 function tapeTitle() {
   const v = state.vod;
   if (!v) return;
-  const name = cleanTitle(v.title || "") || (v.kick ? "Kick recording" : "Video");
+  const name = v.clock ? `Chat replay${v.title ? ": " + v.title : ""} (${stamp(v.start!)})` : cleanTitle(v.title || "") || (v.kick ? "Kick recording" : "Video");
   document.title = `${name}${v.date ? ` (${v.date})` : ""} · DGG DVR`;
 }
 
@@ -391,7 +416,8 @@ export async function playerRoute(u: URL): Promise<void> {
   const live = q.get("live") === "1", channel = /^[\w-]{1,40}$/.test(q.get("ch") || "") ? q.get("ch")!.toLowerCase() : undefined;
   const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp, live, channel } : null;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
-  const asked = kick ? kickId(kick.src) : q.get("v");
+  const clock = clockFrom(q);
+  const asked = clock ? clockId(clock) : kick ? kickId(kick.src) : q.get("v");
   const said = (q.get("said") || "").slice(0, 200); // from the overview's SAID results: that search, open
   // The tape already here (back from the miniplayer, or a link to it): it plays on, moved only
   // when the link asks for a moment well away from where it is.
@@ -399,6 +425,13 @@ export async function playerRoute(u: URL): Promise<void> {
     if (t !== null && state.ready && Math.abs(t - now()) > 10) state.player!.seekTo(t, true);
     setAddress(shareUrl(now(), null));
     tapeTitle();
+    if (said) openSaid(said);
+    return;
+  }
+  if (clock) { // chat alone: no player to load, nor the lists
+    void loadHistory().catch(() => {});
+    if (t === null && msg) t = Math.max(0, +msg.split("-")[0]! - clock.start); // a message link: where it was said
+    await open(clockId(clock), t || 0, msg, null, null, null, clock);
     if (said) openSaid(said);
     return;
   }

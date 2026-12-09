@@ -79,7 +79,7 @@
     .tile .kth, .said-pic { background-color: #22231f; }
     #legend .play { color: #1d6b0e; }
     .tile .kth .len { color: #1d6b0e; }
-    #gtip, #search-help { box-shadow: 0 4px 14px rgba(60, 50, 30, .2); }
+    #gtip, #gask, #search-help { box-shadow: 0 4px 14px rgba(60, 50, 30, .2); }
     .said mark, #search-view mark { color: #7a3d03; background: #f3dcae; border-radius: 2px; }
   }
 }
