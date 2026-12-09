@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T20:15:28Z",
+ "generated": "2026-12-08T23:45:39Z",
  "files": {
   "emotes/emotes.css": [
    {
@@ -1537,10 +1537,17 @@
    },
    {
     "from": "2026-12-07T00:57:40Z",
-    "until": null,
+    "until": "2026-12-08T22:18:48Z",
     "after": null,
     "source": "cdn",
     "file": "files/3ced61c79e8192990bb3.css"
+   },
+   {
+    "from": "2026-12-08T22:18:48Z",
+    "until": null,
+    "after": null,
+    "source": "cdn",
+    "file": "files/a3b718f6650e39b21e38.css"
    }
   ],
   "emotes/emotes.json": [
@@ -2085,10 +2092,17 @@
    },
    {
     "from": "2026-12-07T00:57:41Z",
-    "until": null,
+    "until": "2026-12-08T22:18:49Z",
     "after": null,
     "source": "cdn",
     "file": "files/0d5f680e1a67dd38f87f.json"
+   },
+   {
+    "from": "2026-12-08T22:18:49Z",
+    "until": null,
+    "after": null,
+    "source": "cdn",
+    "file": "files/f8b019d5b46886480b0b.json"
    }
   ],
   "flairs/flairs.css": [
@@ -2517,7 +2531,7 @@
   ]
  },
  "images": {
-  "archived": 1340,
+  "archived": 1342,
   "missing": [
    "emotes/5bd0bcedca931.png",
    "emotes/5c2bbd6a7a9fc.png",
