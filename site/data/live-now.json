@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1796830832,
  "kick_start": 1796830832,
  "youtube": "Y7ZsYPXlxpo",
@@ -7,6 +7,7 @@
  "title": "The Arsenal of Liberalism: Livestream at FoFCon 2026",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/9/15/40/A9wFNdsJIEW4/media/hls/master.m3u8",
  "kick_id": "01a25b76-a580-75cd-a826-98a07388674c",
+ "ended": 1796848490,
  "embeds": [
   {
    "channel": "drt0",
@@ -21,5 +22,5 @@
    "title": "Ana Kasparian v Nick Matau Israel Debate"
   }
  ],
- "checked": 1796848364
+ "checked": 1796848490
 }
