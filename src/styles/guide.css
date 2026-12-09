@@ -84,7 +84,7 @@
 .said-row .kind { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 1px; vertical-align: 0; }
 #tab-chapters .said-row .x { color: var(--text); }
 #search-view mark { background: none; color: var(--amber); }
-#tz, #embeds, #channels, #tz-find {
+#tz, #embeds, #tz-find {
   height: 28px; max-width: 210px; padding: 0 6px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
 }
@@ -254,9 +254,13 @@
 .month.shelf .sorts button:hover:not([aria-pressed="true"]), .month.shelf .sorts button:focus-visible { color: var(--text); }
 &:not([data-view="list"]) #channels { display: none; }
 &[data-view="list"] #embeds { display: none; }
-/* One slot, as wide in every view, so the bar wraps at the same width whichever view is shown: boring
-   mode's channels there, the embeds menu in the timeline views (only the 24 h view uses it). */
-#channels, #embeds { flex: none; width: 176px; max-width: none; }
+/* The embeds menu (only the 24 h view uses it) keeps one width; boring mode's channel pictures take less. */
+#embeds { flex: none; width: 176px; max-width: none; }
+#channels { flex: none; }
+#channels button { display: grid; place-items: center; padding: 0 7px; }
+#channels img { width: 20px; height: 20px; border-radius: 3px; opacity: .55; filter: grayscale(.6); }
+#channels button:hover img, #channels button:focus-visible img { opacity: .85; filter: none; }
+#channels button[aria-pressed="true"] img { opacity: 1; filter: none; }
 &[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }

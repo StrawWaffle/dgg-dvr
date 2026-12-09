@@ -1067,7 +1067,7 @@ function render() {
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
-  $<HTMLSelectElement>("channels").value = state.channel;
+  for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.channel === state.channel));
   if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
@@ -1344,10 +1344,8 @@ export function initGuide(): void {
 
   zonePicker();
   for (const v of VIEWS) $(`view-${v}`).onclick = () => { state.view = v; state.sel = -1; savePrefs(); render(); };
-  const channels = $<HTMLSelectElement>("channels");
-  for (const id of CHANNELS) channels.add(new Option(showById(id)!.name.toUpperCase(), id));
-  channels.value = state.channel;
-  channels.onchange = () => { state.channel = channels.value; state.sel = -1; render(); scrollTo(0, 0); };
+  for (const b of $("channels").querySelectorAll<HTMLElement>("button"))
+    b.onclick = () => { state.channel = b.dataset.channel!; state.sel = -1; render(); scrollTo(0, 0); };
   $("embeds").onchange = () => { state.embedRank = Number($<HTMLSelectElement>("embeds").value); savePrefs(); render(); };
   const search = $<HTMLInputElement>("search");
   // The transcript search across streams, for those let in (../lib/access.ts): the box, its help
