@@ -9,5 +9,17 @@ if [ ! -d /repo/.git ]; then
 else
   auth -C /repo pull -q --rebase --autostash || echo "pull failed; carrying on with what is there"
 fi
+# data/transcripts is a private repo of its own (dgg-dvr-transcripts, next to REPO_URL), cloned
+# into the git-ignored folder. The Forgejo login /repo uses (.git/forgejo-auth.inc) is shared.
+T=/repo/data/transcripts
+TRANSCRIPTS_URL="${TRANSCRIPTS_URL:-${REPO_URL%dgg-dvr.git}dgg-dvr-transcripts.git}"
+inc=""; [ -f /repo/.git/forgejo-auth.inc ] && inc="-c include.path=/repo/.git/forgejo-auth.inc"
+if [ ! -d "$T/.git" ]; then
+  if [ -d "$T" ] && [ -n "$(ls -A "$T")" ]; then
+    echo "data/transcripts has files but isn't a clone of $TRANSCRIPTS_URL; leaving it (see README)"
+  else
+    auth $inc clone -q "$TRANSCRIPTS_URL" "$T" && { [ -z "$inc" ] || git -C "$T" config include.path /repo/.git/forgejo-auth.inc; }
+  fi
+fi
 cd /repo
 exec python -I scripts/service.py

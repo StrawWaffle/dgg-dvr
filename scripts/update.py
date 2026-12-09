@@ -5,6 +5,10 @@
     python -I scripts/update.py --live                       (quick: publish site/data/live-now.json)
     python -I scripts/update.py --transcripts                (quick: publish data/transcripts, the Whisper worker's)
 
+data/transcripts is its own private repo since 9 Dec 2026 (strawwaffle/dgg-dvr-transcripts on Forgejo,
+cloned there by docker/entrypoint.sh; git-ignored here): what was said is served only through the
+auth service (auth/), so it stays out of this public repo. publish() commits it there.
+
 1. New OmniBased uploads from the channel's feed (lengths from the watch page,
    15 s apart), added to data/vods.json.
 2. Start times from the owner's dgg-archive (GET /streams): a session whose
@@ -58,14 +62,15 @@ KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json", "data/storyboards.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
-             "site/data/live-now.json", "data/transcripts"]
+             "site/data/live-now.json"]
+TRANSCRIPTS_REPO = transcripts.OUT  # data/transcripts, a repo of its own
 
 
 def log(*a):
     print(time.strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
 
 
-def git(*args, check=True):
+def git(*args, check=True, cwd=None):
     env = dict(os.environ, GIT_AUTHOR_NAME="StrawWaffle", GIT_COMMITTER_NAME="StrawWaffle",
                GIT_AUTHOR_EMAIL=os.environ.get("GIT_EMAIL", "355859478+StrawWaffle@users.noreply.github.com"))
     env["GIT_COMMITTER_EMAIL"] = env["GIT_AUTHOR_EMAIL"]
@@ -73,7 +78,7 @@ def git(*args, check=True):
     if os.environ.get("GITHUB_TOKEN"):  # the token stays in the environment, never in .git/config
         helper = ["-c", "credential.helper=", "-c",
                   'credential.helper=!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f']
-    return subprocess.run(["git", *helper, *args], cwd=ROOT, env=env, capture_output=True, text=True, check=check)
+    return subprocess.run(["git", *helper, *args], cwd=cwd or ROOT, env=env, capture_output=True, text=True, check=check)
 
 
 def new_uploads(vods):
@@ -181,9 +186,19 @@ def script(name, *args):
         log(f"{name} exited {out.returncode}")
 
 
-def publish(push, paths=PUBLISHED, message=None):
-    paths = [p for p in paths if (ROOT / p).exists()]
-    changed = [l[3:] for l in git("status", "--porcelain", "--", *paths).stdout.splitlines() if l.strip()]
+def publish_transcripts(push, message):
+    """Commits and pushes data/transcripts in its own repo (TRANSCRIPTS_REPO)."""
+    if not (TRANSCRIPTS_REPO / ".git").exists():
+        log("data/transcripts isn't its repo's clone; not publishing transcripts")
+        return
+    publish(push, ["."], message, repo=TRANSCRIPTS_REPO)
+
+
+def publish(push, paths=PUBLISHED, message=None, repo=None):
+    repo = repo or ROOT
+    g = lambda *a, **k: git(*a, cwd=repo, **k)
+    paths = [p for p in paths if (repo / p).exists()]
+    changed = [l[3:] for l in g("status", "--porcelain", "--", *paths).stdout.splitlines() if l.strip()]
     if not changed:
         log("nothing changed")
         return
@@ -197,24 +212,24 @@ def publish(push, paths=PUBLISHED, message=None):
     for c in changed:
         if c.endswith(".json"):
             try:
-                json.loads((ROOT / c).read_text(encoding="utf8"))
+                json.loads((repo / c).read_text(encoding="utf8"))
             except (OSError, ValueError):
                 broken.append(c)
     if broken:
         log("not publishing, not valid JSON (conflict markers?):", " ".join(broken))
         return
-    git("add", "--", *paths)
+    g("add", "--", *paths)
     if not message:
         message = f"Data: update index ({len(load_json(ROOT / 'site' / 'data' / 'vods.json', []))} streams)"
-    git("commit", "-q", "-m", message, "--", *paths)
+    g("commit", "-q", "-m", message, "--", *paths)
     # --autostash: files another part wrote and hasn't published yet (a Whisper transcript between
     # its publishes) would otherwise stop the rebase, and every publish after it, with nothing pushed.
-    r = git("pull", "-q", "--rebase", "--autostash", check=False)
+    r = g("pull", "-q", "--rebase", "--autostash", check=False)
     if r.returncode:
         log("pull failed:", r.stderr.strip()[-300:])
-        git("rebase", "--abort", check=False)
+        g("rebase", "--abort", check=False)
         return
-    r = git("push", "-q", check=False)
+    r = g("push", "-q", check=False)
     log("pushed" if r.returncode == 0 else "push failed: " + r.stderr.strip()[-300:])
 
 
@@ -226,12 +241,16 @@ def main():
         r = git("pull", "-q", "--rebase", "--autostash", check=False)
         if r.returncode:
             log("pull failed:", r.stderr.strip()[-300:])
+        if (TRANSCRIPTS_REPO / ".git").exists():
+            r = git("pull", "-q", "--rebase", "--autostash", check=False, cwd=TRANSCRIPTS_REPO)
+            if r.returncode:
+                log("transcripts pull failed:", r.stderr.strip()[-300:])
     if "--live" in sys.argv:
         live = load_json(ROOT / "site" / "data" / "live-now.json", {})
         step("publish", publish, push, ["site/data/live-now.json"], "Data: live now" if live.get("live") else "Data: offline")
         return
     if "--transcripts" in sys.argv:
-        step("publish", publish, push, ["data/transcripts"], "Data: Whisper transcripts")
+        step("publish", publish_transcripts, push, "Data: Whisper transcripts")
         log("quick update done")
         return
     if "--kick" in sys.argv:
@@ -258,10 +277,11 @@ def main():
     step("transcripts", lambda: log("transcripts written:", transcripts.write_missing()))
     script("emote_history.py")
     step("publish", publish, push)
+    step("publish transcripts", publish_transcripts, push, "Data: transcripts")
     # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read
     # slowly (kick_captions.py), after the rest is published so new uploads don't wait on them.
     if KICK_CAPTIONS_MIN > 0 and step("kick captions", kick_captions.run, KICK_CAPTIONS_MIN):
-        step("publish", publish, push, ["data/transcripts"], "Data: Kick captions")
+        step("publish", publish_transcripts, push, "Data: Kick captions")
     log("update done")
 
 

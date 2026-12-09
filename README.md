@@ -185,6 +185,17 @@ Since 9 Dec 2026 the search across every stream's transcript is for people the o
   dgg-dvr-auth`, which builds the image on the VPS and restarts the stack). Server-side files are
   in the workspace's `infra/oracle-vps/strawwaffle-pages/`.
 
+- The transcripts themselves (`data/transcripts/`) are a private repo of their own since 9 Dec
+  2026, `strawwaffle/dgg-dvr-transcripts` on Forgejo, git-ignored here (this repo's history was
+  rewritten without them). Clone it into that folder on any machine that writes or builds
+  transcripts: clone it from the same Forgejo as `origin` (`.../strawwaffle/dgg-dvr-transcripts.git`)
+  into `data/transcripts`. The updater's entrypoint clones it next to `REPO_URL` and `update.py`
+  commits and pushes there (`publish_transcripts`); the Forgejo build checks it out with the
+  `TRANSCRIPTS_TOKEN` secret. Anything that writes transcripts by hand (Filmot captions,
+  `kick_remote.py pull`) commits in `data/transcripts`, not here. A push there doesn't rebuild
+  the site: new transcripts go live with the next push here (the updater's data commits, several
+  a day).
+
 `cd auth && npm ci && npm test`.
 
 ## Stremio / Nuvio addon

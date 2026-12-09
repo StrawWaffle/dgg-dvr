@@ -6,3 +6,5 @@ dist/
 .astro/
 .cache/
 auth/*.db*
+# Its own private repo, strawwaffle/dgg-dvr-transcripts (README: who may search the transcripts).
+data/transcripts/

@@ -18,6 +18,12 @@ jobs:
       image: node:24-bookworm
     steps:
       - uses: actions/checkout@v4
+      # What was said: the private repo the transcript search is built from (README, auth/).
+      - uses: actions/checkout@v4
+        with:
+          repository: strawwaffle/dgg-dvr-transcripts
+          token: ${{ secrets.TRANSCRIPTS_TOKEN }}
+          path: data/transcripts
       - run: npm ci
       - run: npm test
       - run: python3 -I -m unittest discover -s test -p "test_*.py"
