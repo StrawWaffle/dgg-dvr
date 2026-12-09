@@ -1,0 +1,11 @@
+{
+  "_": "Community shows, read by the site (src/lib/shows.ts) and the updater (scripts/common.py shows()). kick: a channel the watcher follows whether or not chat has it up; title/not: patterns (case ignored) a stream's title must and mustn't match for it to count, so only the show's streams on that channel do; chapter: a Destiny chapter that marks the show on his own stream; youtube: chat's name for its YouTube embeds; list: in boring mode's channel menu; badge: a live button in the header; colors: [primary, secondary] from its logo, for its blocks on the 24 h clock and its legend chip.",
+  "shows": [
+    { "id": "anythingelse", "name": "anythingelse", "short": "AE", "kick": "anythingelse", "list": true, "badge": true, "colors": ["#fa62b4", "#52a4fa"] },
+    { "id": "bluewave", "name": "The Blue Wave", "short": "BW", "kick": "imreallyimportant",
+      "title": "\\bblue wave\\b", "not": "\\bno blue wave\\b",
+      "chapter": "\\bblue wave\\b.*\\b(ep ?\\d+|irl)\\b|\\b(ep ?\\d+|episode)\\b.*\\bblue wave\\b",
+      "list": true, "badge": true, "colors": ["#1374ea", "#e8f8f8"] },
+    { "id": "lesserevil", "name": "The Lesser Evil", "youtube": "The Lesser Evil", "colors": ["#e82a22", "#e2e2da"] }
+  ]
+}

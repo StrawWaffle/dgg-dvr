@@ -223,7 +223,9 @@ One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tun
 (rank, platform, id, name, title, count in chat, picture, bigscreen link, and `kick` {src, start, title} or `youtube`
 where it plays in the player). Answered from what the addon keeps, so a request never adds one to the archive or a
 platform. The overview reads it every minute while the page is visible (falling back to `data/live-now.json`) for the
-LIVE block and badge, anythingelse's green button (the watcher follows anythingelse whether or not chat has it up),
+LIVE block and badge, the community shows' green buttons (`src/lib/shows.json`: the watcher follows their Kick channels
+whether or not chat has them up; The Blue Wave only while imreallyimportant's title names it, and not while Destiny's own
+title does), the 24 h view's community shows (any rank, in blue),
 the 24 h view's current embed (clickable up to the now-line) and boring mode's LIVE NOW shelf. Every 5 minutes it
 also reads `data/version.json` (written by the build: a hash of the lists it reads and one of its code): new lists are
 fetched and drawn in place, new code offers a reload. The service worker never caches either file.
