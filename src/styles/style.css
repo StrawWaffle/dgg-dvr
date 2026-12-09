@@ -645,6 +645,25 @@ body.resizing iframe { pointer-events: none; }
   #chat { width: min(42vw, 360px) !important; }
 }
 
+/* Chat in a window of its own (player/popout.ts, watch.html?…&pop=1): the bar's time, play and
+   follow, chat sync, then chat; the rest of the player is there but not shown. */
+#pop-bar { display: none; }
+html.pop #guide-view, html.pop #video, html.pop #brand, html.pop #tape-label, html.pop #bar-more, html.pop #paste-form,
+html.pop #sync .group-label, html.pop #sync-find, html.pop #chat-resize, html.pop #chat-pop, html.pop #player-view .credits { display: none !important; }
+html.pop #bar { flex-wrap: nowrap; gap: 8px; padding: 4px 8px; }
+html.pop #bar #sync { display: flex !important; }
+html.pop #pmain { flex-direction: column; overflow: hidden; }
+html.pop #chat { flex: 1 1 0; width: auto !important; min-height: 0; border: 0; }
+html.pop #pop-bar { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+#pop-time { font: 24px/1 var(--display); color: var(--vfd); letter-spacing: .04em; margin-right: 2px; }
+#pop-bar button {
+  display: inline-grid; place-items: center; height: 26px; padding: 0 8px; background: var(--glass); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px;
+  font: 11px var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+#pop-bar button:hover { color: var(--text); }
+#pop-follow[aria-pressed="true"] { color: var(--vfd); border-color: var(--vfd-dim); }
+#chat-pop { flex: none; width: 30px; padding: 0; display: grid; place-items: center; }
+
 /* Paste a link: header form on both pages. */
 .paste { display: flex; }
 .paste input {

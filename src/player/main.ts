@@ -22,6 +22,7 @@ import { clipTapeChanged, initClip } from "./clip";
 import { initSearch, openSaid } from "./search";
 import { initChatters } from "./chatters";
 import { ClockPlayer } from "./clock";
+import { drawBar, initPopped, popOut, popped, sayWhere } from "./popout";
 import { stamp } from "../lib/zones";
 import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
@@ -42,6 +43,7 @@ export function shareUrl(t: number, msg?: string | null): string {
     if (v.title) u.searchParams.set("title", v.title);
     u.searchParams.set("t", linkTime(t));
     if (msg) u.searchParams.set("m", msg);
+    if (popped()) for (const k of ["pop", "follow"]) { const x = new URLSearchParams(location.search).get(k); if (x) u.searchParams.set(k, x); }
     return u.toString();
   }
   if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
@@ -147,6 +149,8 @@ async function tick() {
   if (!state.vod) return;
   const t = now();
   if (route() !== "player") miniTick();
+  sayWhere(t);
+  drawBar();
   // A live stream grows (YouTube's, or Kick's recording as it's written): its length is the
   // player's, asked again as it plays.
   const v = state.vod;
@@ -298,6 +302,7 @@ function wire() {
   alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
 
   $("full").onclick = fullScreen;
+  $("chat-pop").onclick = popOut;
   // Keys stay with the page. A click in the video moves focus into YouTube's frame, where neither
   // these keys nor YouTube's speed keys reach (the embed has none), so focus comes straight back.
   window.addEventListener("blur", () => setTimeout(() => {
@@ -432,6 +437,11 @@ export async function playerRoute(u: URL): Promise<void> {
     void loadHistory().catch(() => {});
     if (t === null && msg) t = Math.max(0, +msg.split("-")[0]! - clock.start); // a message link: where it was said
     await open(clockId(clock), t || 0, msg, null, null, null, clock);
+    if (popped()) { // chat in its own window (popout.ts): the opener's offset to start with, and following it
+      const d = Math.round(Number(q.get("d")));
+      if (d && Math.abs(d) < 3600) setDelay(d, false);
+      if (!document.getElementById("pop-bar")) initPopped(/^\w{1,16}$/.test(q.get("follow") || "") ? q.get("follow") : null);
+    }
     if (said) openSaid(said);
     return;
   }
