@@ -10,6 +10,12 @@
  "ended": 1796696894,
  "embeds": [
   {
+   "channel": "adrianahlee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/8/22/19/0rir2d4Z83wE/media/hls/master.m3u8",
+   "start": 1796768353,
+   "title": "Just chatting"
+  },
+  {
    "channel": "dariusirl",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/8/21/46/UexSTHoy3X6v/media/hls/master.m3u8",
    "start": 1796766379,
@@ -22,5 +28,5 @@
    "title": "\ud83e\ude73LIVE\ud83e\ude73CLICK\ud83e\ude73DRAMA\ud83e\ude73NEWS\ud83e\ude73VIDEOS\ud83e\ude73GAMES\ud83e\ude73REACTS\ud83e\ude73THINGS\ud83e\ude73STUFF\ud83e\ude73IMPORTANT BROADCAST\ud83e\ude73LOCK IT IN"
   }
  ],
- "checked": 1796790542
+ "checked": 1796801444
 }
