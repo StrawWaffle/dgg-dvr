@@ -197,3 +197,12 @@ test("coming back from destiny.gg marks the browser only for people let in", asy
   await signIn("2:nobody");
   assert.equal(mark(), false);
 });
+
+test("every sign-in page says what's kept", async () => {
+  const { req, signIn, post } = setup();
+  const boss = await signIn("1:boss");
+  await post("/api/whitelist", { username: "in" }, boss);
+  for (const cookie of [undefined, boss, await signIn("2:in"), await signIn("3:out")]) {
+    assert.match(await (await req("/", { cookie })).text(), /PRIVACY[\s\S]*dvr_session[\s\S]*in memory only/);
+  }
+});

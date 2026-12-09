@@ -14,6 +14,7 @@ p { margin: 0 0 12px; }
 a { color: var(--vfd); }
 .muted { color: var(--muted); }
 .err { color: var(--warn); }
+code { font: 13px ui-monospace, monospace; }
 button, .btn { display: inline-block; padding: 8px 14px; background: var(--raised); color: var(--text); border: 1px solid var(--line);
   border-radius: 4px; font: 600 13px/1 ui-monospace, monospace; letter-spacing: .04em; cursor: pointer; text-decoration: none; }
 button:hover, .btn:hover { border-color: var(--vfd); }
@@ -26,6 +27,17 @@ th { color: var(--muted); font-weight: 500; }
 td button { padding: 4px 8px; }
 .scroll { overflow-x: auto; }
 `;
+
+/** What signing in keeps, on every version of the sign-in page. */
+const PRIVACY = `<h2>PRIVACY</h2>
+<p class="muted">Signing in keeps your destiny.gg user ID and username, when you first and last signed in, and a cookie,
+<code>dvr_session</code>, for 30 days or until you sign out. Your browser also remembers that you may search
+(<code>dvr:said</code>), so the overview knows to show the search. Nothing from destiny.gg beyond your name and ID is asked for or kept.
+The site's admins see who has signed in. Signing out ends the session; to have your record removed, write to
+<a href="mailto:strawwaffle.dev@proton.me">strawwaffle.dev@proton.me</a>.</p>
+<p class="muted">Without signing in, each stream's transcript can still be read in its player, up to 20 different streams an hour from
+one address. To count that, the server holds your IP address and which transcripts you opened, in memory only, for an hour.
+More on the <a href="/privacy/#dgg-dvr">privacy page</a>.</p>`;
 
 function shell(title: string, body: string, script = ""): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,18 +62,18 @@ export function signInPage(base: string, v: Viewer | null, error: string): strin
     return shell("DGG DVR · Sign in", `<h1>DGG DVR · SIGN IN</h1>${err}
 <p>The search of what was said across streams is open to the people the site's admin lets in. Sign in with your destiny.gg account to use it.</p>
 <div class="row"><a class="btn" href="${base}/login?next=${encodeURIComponent("/dgg-dvr/")}">SIGN IN WITH DESTINY.GG</a></div>
-<p class="muted">Signing in keeps your destiny.gg username and account number, and when you signed in, so the admin can let you in. Nothing else.</p>`, remember(false));
+${PRIVACY}`, remember(false));
   }
   const out = `<form method="post" action="${base}/logout"><button type="submit">SIGN OUT</button></form>`;
   const adminLink = v.admin ? `<a class="btn" href="${base}/admin">ADMIN</a>` : "";
   if (v.allowed) {
     return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
 <p>Signed in as <b>${esc(v.username)}</b>. The overview's search box searches what was said on stream for you.</p>
-<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${adminLink}${out}</div>`, remember(true));
+<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${adminLink}${out}</div>${PRIVACY}`, remember(true));
   }
   return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
 <p>Signed in as <b>${esc(v.username)}</b>, but this account isn't on the list for the transcript search. Ask the site's admin to add <b>${esc(v.username)}</b>.</p>
-<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${out}</div>`, remember(false));
+<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${out}</div>${PRIVACY}`, remember(false));
 }
 
 export function adminPage(base: string, v: Viewer): string {

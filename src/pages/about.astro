@@ -39,7 +39,7 @@ import "../styles/day.css";
   <h1>What DGG DVR does</h1>
   <p class="lead">DGG DVR plays Destiny's past streams with destiny.gg chat replayed beside them, line for line, as chat
     saw it. You can read along with what he says, find a stream by its chapters, skip the AFK parts, and watch the streams chat watched
-    between his own. It's free, there's no account, and nothing about you is kept on a server.</p>
+    between his own. It's free, there's no account to make, and almost nothing about you is kept on a server.</p>
   <p><a class="go" href="./">OPEN DGG DVR</a></p>
 
   <nav class="toc" aria-label="On this page">
@@ -186,8 +186,10 @@ import "../styles/day.css";
   <p><a href="https://strawwaffle.dev/glorp/">Glorp</a>, the destiny.gg app for Android, reads the same stream lists for its Stream replays screen.</p>
 
   <h2 id="about-privacy">Privacy</h2>
-  <p>No account and no sign-in. Your settings, saved positions, hidden chatters and chat offsets live in your browser and nowhere else;
-    clear the site's data and they're gone. Nothing about you is kept on a server. Chat comes straight from vyneer.me and the videos from
+  <p>No account to make. Your settings, saved positions, hidden chatters and chat offsets live in your browser and nowhere else;
+    clear the site's data and they're gone. The one thing the server holds is a count: to limit how many streams' transcripts one address
+    can read (20 different streams an hour), it remembers your IP address and which transcripts you opened, in memory only, for an hour.
+    The few people let in to search every transcript sign in with destiny.gg, and for them their destiny.gg name and ID are kept. Chat comes straight from vyneer.me and the videos from
     YouTube or Kick, so those sites see the requests your browser makes to them. The details, and the few exceptions (a pasted video's start time
     is asked of YouTube's API, a clip goes to the host you pick), are on the <a href="/privacy/#dgg-dvr">privacy page</a>.</p>
 
