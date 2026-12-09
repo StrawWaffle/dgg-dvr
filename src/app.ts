@@ -3,6 +3,7 @@
 // history.pushState, and Back and Forward come back through popstate. Leaving the player for the
 // overview keeps the tape playing in a corner (the miniplayer); opening it again, or any link to
 // the same tape, brings it back as it was.
+import { initChatAt } from "./ui/chatat";
 import { route, setRouter } from "./ui/nav";
 import { initTheme } from "./ui/theme";
 
@@ -73,6 +74,7 @@ function navigate(url: string, push: boolean) {
 /** Starts the page with the module its first view needs already loaded (the other loads on demand). */
 export function startApp(given: { guide?: GuideModule; player?: PlayerModule }): void {
   initTheme();
+  initChatAt();
   if (given.guide) guideMod = Promise.resolve(given.guide);
   if (given.player) playerMod = Promise.resolve(given.player);
   root = new URL(".", location.href).pathname;

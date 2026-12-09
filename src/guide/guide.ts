@@ -11,7 +11,7 @@ import { pasteBox } from "../ui/paste";
 import { browserZone, zoneName, zoneOptions, zoneParts, zoneTime } from "../lib/zones";
 import { KINDS, chapterBody, kindOf } from "../lib/kinds";
 import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/time";
-import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
+import { clockUrl, kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
 import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type LiveRec, type TopEmbed } from "../lib/now";
 import { saidSearch } from "../lib/access";
@@ -1076,7 +1076,7 @@ function back() {
 function render() {
   const view = $("guide-view");
   view.dataset.view = state.view;
-  state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; // a tooltip from before would stay stuck
+  state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; closeAsk(); // a tooltip from before would stay stuck
   view.dataset.channel = state.view === "list" ? state.channel : "";
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
@@ -1134,6 +1134,7 @@ function tipText(b: Block): DocumentFragment {
   } else if (b.emb) {
     line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
+    if (!b.rec && !b.href) line("m", `No recording of it here · ${touch.matches ? "Tap again" : "Click"} for destiny.gg chat from that moment, without video`);
     if (b.rec) {
       const x = zoneParts(b.rec.expires, state.tz);
       if (b.rec.title) line("", b.rec.title);
@@ -1160,6 +1161,36 @@ function placeTip(el: Element, clientX: number, clientY: number) {
   const y = cy + 16 + h + 8 > vh ? cy - h - 10 : cy + 16;
   tip.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
   tip.style.top = Math.max(8, Math.min(y, vh - h - 8)) + "px";
+}
+// A block chat watched that we have no recording of: a small panel by it offers destiny.gg chat
+// from that moment without video (player/clock.ts), from 15 minutes before the block to 15 after.
+let ask: HTMLElement | null = null;
+function closeAsk() { if (ask) { ask.remove(); ask = null; } }
+function askChat(b: EmbedBlock, at: number, clientX: number, clientY: number) {
+  closeAsk(); tip.hidden = true; armed = null;
+  const name = `${b.text} on ${b.platform}`;
+  const p = document.createElement("div");
+  p.id = "gask"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Chat replay without video");
+  const line = (cls: string, text: string) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; p.append(d); };
+  line("k", `${b.platform} · ${b.text}`);
+  line("", "There's no recording of this here.");
+  line("m", `Open destiny.gg chat from ${clock(at)} ${zoneShort()}, without video? Sync it to the stream by hand.`);
+  const keys = document.createElement("div"); keys.className = "keys";
+  const open = document.createElement("a");
+  open.className = "go"; open.textContent = "OPEN CHAT REPLAY";
+  open.href = clockUrl(b.abs - 900, b.end - b.abs + 1800, at, name);
+  open.onclick = (e) => { e.preventDefault(); closeAsk(); go(open.href); };
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.textContent = "CANCEL"; cancel.onclick = closeAsk;
+  keys.append(open, cancel); p.append(keys);
+  $("guide-view").append(p);
+  // Placed like the tooltip: beside the click, inside the window.
+  const z = pageZoom(), cx = clientX / z, cy = clientY / z;
+  const w = p.offsetWidth, h = p.offsetHeight, vw = document.documentElement.clientWidth / z, vh = document.documentElement.clientHeight / z;
+  p.style.left = Math.max(8, Math.min(cx - 20, vw - w - 8)) + "px";
+  p.style.top = Math.max(8, cy + 12 + h + 8 > vh ? cy - h - 12 : cy + 12) + "px";
+  open.focus();
+  ask = p;
 }
 const tipAt = (el: Element) => { const r = el.getBoundingClientRect(); placeTip(el, r.left + Math.min(r.width / 2, 40), r.bottom); };
 // Touch screens have no hover: the first tap on a segment shows what it is, the second plays it.
@@ -1256,7 +1287,10 @@ function shelfKey(e: KeyboardEvent, row: HTMLElement) {
 }
 function openBlock(el: Element) {
   const b = blockOf.get(el)!;
-  if (b.emb) { if (b.ext) window.open(b.href, "_blank", "noopener"); else if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) go(b.href); }
+  if (b.emb) {
+    if (b.ext) window.open(b.href, "_blank", "noopener"); else if (b.rec) go(kickUrl(b.rec, b.text, b.abs)); else if (b.href) go(b.href);
+    else { const r = el.getBoundingClientRect(); askChat(b, b.abs, r.left + Math.min(r.width / 2, 40), r.bottom); }
+  }
   else go(watchUrl(b.v.id, b.at));
 }
 
@@ -1311,11 +1345,20 @@ export function initGuide(): void {
   });
   guide.addEventListener("load", (e) => { if ((e.target as Element).tagName === "IMG") (e.target as Element).classList.add("in"); }, true); // fade in
   guide.addEventListener("mouseleave", () => { if (state.cur < 0) tip.hidden = true; });
-  addEventListener("scroll", () => { if (armed) { armed = null; tip.hidden = true; } }, { passive: true });
+  addEventListener("scroll", () => { if (armed) { armed = null; tip.hidden = true; } closeAsk(); }, { passive: true });
+  document.addEventListener("pointerdown", (e) => { if (ask && !ask.contains(e.target as Node)) closeAsk(); }, true);
+  document.addEventListener("keydown", (e) => { if (ask && e.key === "Escape") { e.stopPropagation(); closeAsk(); } }, true);
   guide.addEventListener("click", (e) => {
     const any = (e.target as Element).closest(".blk");
     if (touch.matches && any && armed !== any) { e.preventDefault(); armed = any; tipAt(any); return; }
     if (!any && armed) { armed = null; tip.hidden = true; }
+    const bare = (e.target as Element).closest("span.blk");
+    const bb = bare ? blockOf.get(bare) : undefined;
+    if (bare && bb?.emb) { // chat watched it, and there's no recording: chat alone, if wanted
+      const r = bare.getBoundingClientRect();
+      askChat(bb, bb.abs + (e.clientX - r.left) / r.width * (bb.end - bb.abs), e.clientX, e.clientY);
+      return;
+    }
     const el = (e.target as Element).closest("a.blk");
     const b = el ? blockOf.get(el) : undefined;
     if (el && b?.emb && b.top) { // chat's embed now: Kick's recording from the moment clicked; the others as linked

@@ -105,6 +105,19 @@ button { font: inherit; color: inherit; }
 #keys-row .tools > #source[hidden], #keys-row .tools > #quality-wrap[hidden], #keys-row .tools > #clip-wrap[hidden],
 #keys-row .tools > #shot[hidden] { display: inline-flex; visibility: hidden; }
 #player-wrap > .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* Chat replay without video (player/clock.ts): the moment's time where the video would be. A screen,
+   so the night colours in both themes; sized to the frame (the miniplayer's too). */
+#player.clock-face {
+  container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4cqh 4cqw; background: #000; color: #6ef2c9; text-align: center; cursor: pointer; user-select: none;
+  font-family: var(--mono); letter-spacing: .06em;
+}
+.clock-face .cf-kind { color: #3f8f78; font-size: max(10px, 3.4cqh); }
+.clock-face .cf-title { color: #c9cdd3; font-size: max(11px, 4.4cqh); margin-top: 1.5cqh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock-face .cf-title:empty { display: none; }
+.clock-face .cf-time { font-family: var(--display); font-size: min(30cqh, 19cqw); line-height: 1; margin-top: 3cqh; }
+.clock-face .cf-date { font-size: max(11px, 4.6cqh); }
+.clock-face .cf-state { color: #ffc53d; font-size: max(10px, 3.6cqh); min-height: 1.4em; margin-top: 3cqh; }
 #keys-row button, #sync button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; min-width: 38px; padding: 0 10px;
@@ -632,6 +645,25 @@ body.resizing iframe { pointer-events: none; }
   #chat { width: min(42vw, 360px) !important; }
 }
 
+/* Chat in a window of its own (player/popout.ts, watch.html?…&pop=1): the bar's time, play and
+   follow, chat sync, then chat; the rest of the player is there but not shown. */
+#pop-bar { display: none; }
+html.pop #guide-view, html.pop #video, html.pop #brand, html.pop #tape-label, html.pop #bar-more, html.pop #paste-form,
+html.pop #sync .group-label, html.pop #sync-find, html.pop #chat-resize, html.pop #chat-pop, html.pop #player-view .credits { display: none !important; }
+html.pop #bar { flex-wrap: nowrap; gap: 8px; padding: 4px 8px; }
+html.pop #bar #sync { display: flex !important; }
+html.pop #pmain { flex-direction: column; overflow: hidden; }
+html.pop #chat { flex: 1 1 0; width: auto !important; min-height: 0; border: 0; }
+html.pop #pop-bar { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+#pop-time { font: 24px/1 var(--display); color: var(--vfd); letter-spacing: .04em; margin-right: 2px; }
+#pop-bar button {
+  display: inline-grid; place-items: center; height: 26px; padding: 0 8px; background: var(--glass); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px;
+  font: 11px var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+#pop-bar button:hover { color: var(--text); }
+#pop-follow[aria-pressed="true"] { color: var(--vfd); border-color: var(--vfd-dim); }
+#chat-pop { flex: none; width: 30px; padding: 0; display: grid; place-items: center; }
+
 /* Paste a link: header form on both pages. */
 .paste { display: flex; }
 .paste input {
@@ -639,21 +671,27 @@ body.resizing iframe { pointer-events: none; }
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono);
 }
 .paste input:focus { outline: none; border-color: var(--vfd-dim); }
+/* Beside it, the clock: chat at a moment without video (ui/chatat.ts). */
+.chat-at-key {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 4px; padding: 0;
+  background: var(--glass); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
+}
+.chat-at-key:hover, .chat-at-key:focus-visible { color: var(--vfd); border-color: var(--vfd-dim); outline: none; }
 
-/* "When did this stream start?" */
-#when {
+/* "When did this stream start?", and chat at a moment (ui/chatat.ts). */
+dialog.ask {
   max-width: 420px; padding: 16px 18px; color: var(--text); background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: 6px; font: 14px/1.45 var(--mono);
 }
-#when::backdrop { background: rgba(0, 0, 0, .6); }
-#when h2 { margin: 0 0 8px; font: 22px/1 var(--display); color: var(--vfd); font-weight: 400; letter-spacing: .04em; }
-#when p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
-#when label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
-#when input {
+dialog.ask::backdrop { background: rgba(0, 0, 0, .6); }
+dialog.ask h2 { margin: 0 0 8px; font: 22px/1 var(--display); color: var(--vfd); font-weight: 400; letter-spacing: .04em; }
+dialog.ask p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+dialog.ask label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+dialog.ask input {
   height: 32px; padding: 0 8px; color: var(--text); background: var(--glass);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); color-scheme: dark;
 }
-#when .when-tz { margin-top: 6px; font-size: 12px; }
+dialog.ask .when-tz { margin-top: 6px; font-size: 12px; }
 .when-keys { display: flex; justify-content: flex-end; gap: 8px; }
 .when-keys button {
   height: 30px; padding: 0 12px; background: var(--raised); color: var(--text);

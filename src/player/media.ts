@@ -34,7 +34,7 @@ export function mediaTick(t: number): void {
   if (key !== shownFor) {
     shownFor = key;
     const name = cleanTitle(v.title);
-    const pic = v.kick ? null : `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
+    const pic = v.kick || v.clock ? null : `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
     try {
       ms.metadata = new MediaMetadata({
         title: i >= 0 ? chs[i]![1] : name,

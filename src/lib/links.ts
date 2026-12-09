@@ -33,6 +33,13 @@ export const kickId = (u: string) => "kick-" + (/\/([\w-]+)\/media\//.exec(u || 
 
 // ---------- the player's addresses ----------
 /** One of the list's streams (or any YouTube video) at t seconds. */
+/** Chat replay without video (player/clock.ts): from start for len seconds, opening at the unix time at. */
+export function clockUrl(start: number, len: number, at: number, title = ""): string {
+  const q = new URLSearchParams({ chat: String(Math.floor(start)), len: String(Math.round(len)) });
+  if (title) q.set("title", title);
+  q.set("t", linkTime(Math.max(0, at - start)));
+  return `watch.html?${q}`;
+}
 export const watchUrl = (id: string, t = 0) => `watch.html?v=${encodeURIComponent(id)}${t > 1 ? "&t=" + linkTime(t) : ""}`;
 
 /** A Kick recording at t seconds, with destiny.gg chat from then. */
