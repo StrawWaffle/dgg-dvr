@@ -62,7 +62,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
        YouTube picture at 56 px); guide.ts wires them. -->
   <div class="seg" id="channels" role="group" aria-label="Channel in boring mode">
     {channels.map((c) => (
-      <button type="button" data-channel={c.id} aria-label={c.name} title={c.id ? `${c.name}: its recordings while Kick keeps them (30 days)` : "Destiny's streams"}>
+      <button type="button" data-channel={c.id} aria-label={c.id ? `${c.short}: ${c.name}` : c.name} title={c.id ? `${c.name}: its recordings while Kick keeps them (30 days)` : "Destiny's streams"}>
         <span>{c.short}</span><img src={`channels/${c.id || "destiny"}.webp`} width="20" height="20" alt="" loading="lazy">
       </button>
     ))}
@@ -98,9 +98,11 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
   </div>
   <button type="button" id="search-tips" class="toggle" aria-controls="search-help" aria-expanded="false">SEARCH TIPS</button>
   <form id="gpaste-form" class="paste"><input id="gpaste" type="text" placeholder="Paste a YouTube or Kick link" aria-label="Paste a YouTube or Kick link" autocomplete="off"></form>
-  <span id="count"></span>
+  <!-- Destiny live, and community shows live on Kick (guide.ts liveBadge), at the bar's end. -->
+  <div id="lives" hidden></div>
 </header>
-<div id="legend" role="group" aria-label="Show one kind of segment"></div>
+<!-- The kinds of segment (guide.ts); the count, then JUMP TO, at its end. -->
+<div id="legend" role="group" aria-label="Show one kind of segment"><span id="count"></span></div>
 <div id="search-view">
   <div id="sfilters" role="group" aria-label="Search filters"></div>
   <div id="stabs" role="tablist" aria-label="Results">

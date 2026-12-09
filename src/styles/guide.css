@@ -2,7 +2,7 @@
    All of it inside #guide-view (nested), so its class names stay off the player beside it. */
 #guide-view {
 & { --label: 132px; --row: 19px; }
-#gbar { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; }
+#gbar { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; gap: 8px 12px; }
 
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; }
 .seg button, .toggle {
@@ -14,7 +14,7 @@
 .toggle { height: 28px; border: 1px solid var(--line-strong); border-radius: 4px; } /* .seg: 26 + its 1px border = 28, as the menus and boxes */
 .toggle:disabled { opacity: .4; cursor: default; }
 .seg button:hover:not([aria-pressed="true"]), .toggle:hover:not([aria-pressed="true"]):not(:disabled) { color: var(--text); }
-.search-wrap { position: relative; display: flex; flex: 1; min-width: 140px; max-width: 360px; }
+.search-wrap { position: relative; display: flex; flex: 1; min-width: 130px; max-width: 360px; }
 #search {
   flex: 1; min-width: 0; height: 28px; padding: 0 10px;
   background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit;
@@ -89,23 +89,28 @@
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
 }
 #embeds:disabled { opacity: .4; }
-#tz, #tz-find { width: 210px; } /* #tz is filled in by the script: its width is set, so the bar does not rewrap then */
+#tz, #tz-find { width: 180px; } /* #tz is filled in by the script: its width is set, so the bar does not rewrap then */
 #tz-find:focus { outline: none; border-color: var(--vfd-dim); }
-#count { color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; margin-left: auto; white-space: nowrap; }
-.live-badge { display: inline-flex; align-items: center; height: 28px; margin-left: 10px; padding: 0 8px; border: 1px solid #c6453f; border-radius: 3px; color: #ffd9d6; background: #5c1d1d;
+/* In the legend row, before JUMP TO: how many streams, or how many match. */
+#legend-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 16px; margin-left: auto; padding-left: 10px; }
+#count { color: var(--vfd-dim); font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+#count:empty { display: none; }
+/* What's live, at the bar's end: Destiny red, a community show green. */
+#lives { display: flex; gap: 6px; margin-left: auto; }
+#lives[hidden] { display: none; }
+#lives[hidden] + .theme-switch { margin-left: auto; }
+.live-badge { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: 1px solid #c6453f; border-radius: 3px; color: #ffd9d6; background: #5c1d1d;
   font-size: 12px; letter-spacing: .04em; white-space: nowrap; text-decoration: none; }
-.live-badge::before { content: "● "; color: #ff5a4f; animation: live-dot 2s ease-in-out infinite; }
+.live-badge::before { content: "●"; color: #ff5a4f; animation: live-dot 2s ease-in-out infinite; }
 .live-badge:hover, .live-badge:focus-visible { border-color: #ff5a4f; }
 .live-badge[hidden] { display: none; }
-#count.while-live { display: none; }
 /* anythingelse live on Kick: green, like ▶ PLAYS HERE, so it isn't read as Destiny's own. */
 .live-badge.other { border-color: #3c7a26; color: #d9f5cf; background: #1a2b16; }
-.live-badge.other::before { content: "▶ "; color: #53fc18; animation: none; }
+.live-badge.other::before { content: "▶"; color: #53fc18; animation: none; }
 .live-badge.other:hover, .live-badge.other:focus-visible { border-color: #53fc18; }
-.live-badge + .live-badge { margin-left: 6px; }
 /* The paste box gives way like the search box, so one more group (boring mode's channels, the LIVE
    badge) doesn't wrap the bar onto a second line in one view and not the others. */
-#gpaste-form { flex: 1 1 0; min-width: 150px; max-width: 264px; }
+#gpaste-form { flex: 1 1 0; min-width: 130px; max-width: 264px; }
 #gpaste { width: 100%; }
 
 #legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 6px; position: sticky; top: var(--bar-h, 41px); z-index: 2; background: var(--bg); }
@@ -121,10 +126,10 @@
 /* Desktop: the hint takes what room is left and is cut short, rather than wrapping the row in the timeline views only. */
 @media (min-width: 701px) {
   #legend .note, #legend .play { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #legend .play { max-width: max-content; }
+  #legend .play { flex: none; }
 }
-#years { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--vfd-dim); font-size: 12px; }
-#years:empty { min-height: 22px; min-width: min(31em, 100%); } /* its place kept until the first drawing fills it */
+#years { display: inline-flex; align-items: center; gap: 6px; color: var(--vfd-dim); font-size: 12px; white-space: nowrap; }
+#years:empty { min-height: 22px; min-width: min(31em, 100vw - 24px); } /* its place kept until the first drawing fills it */
 &[data-view] #years:empty { display: none; }
 #years button[aria-current="true"] { color: var(--vfd); border-color: var(--vfd-dim); }
 #years button .n { color: var(--vfd-dim); margin-left: 2px; }
@@ -254,19 +259,9 @@
 .month.shelf .sorts button:hover:not([aria-pressed="true"]), .month.shelf .sorts button:focus-visible { color: var(--text); }
 &:not([data-view="list"]) #channels { display: none; }
 &[data-view="list"] #embeds { display: none; }
-/* The embeds menu (only the 24 h view uses it) keeps one width; boring mode's channel pictures take less. */
-#embeds { flex: none; width: 176px; max-width: none; }
-#channels { flex: none; }
-/* Short names (DESTINY / AE / BW) on a wide screen; on a narrow one, where the bar is tight, pictures. */
-#channels img { display: none; }
-@media (max-width: 1100px) {
-  #channels button { display: grid; place-items: center; padding: 0 7px; }
-  #channels span { display: none; }
-  #channels img { display: block; }
-}
-#channels img { width: 20px; height: 20px; border-radius: 3px; opacity: .55; filter: grayscale(.6); }
-#channels button:hover img, #channels button:focus-visible img { opacity: .85; filter: none; }
-#channels button[aria-pressed="true"] img { opacity: 1; filter: none; }
+#embeds, #channels { flex: none; }
+/* Boring mode's channels: short names (DESTINY / AE / BW), or pictures where the bar is folded (below). */
+#channels img { display: none; width: 20px; height: 20px; border-radius: 2px; }
 &[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
@@ -345,11 +340,28 @@
 .said-more:hover, .said-more:focus-visible { color: var(--vfd); border-color: var(--vfd); }
 .said-more[hidden] { display: none; }
 
+/* Folded bar: where it would wrap, FILTERS opens the time zone, the paste box and the theme (and on
+   a phone the embeds menu and the kinds too, below); boring mode's channels as pictures. */
+@media (max-width: 1300px) {
+  #gfilters { display: inline-flex; height: 28px; }
+  &:not(.filters) #tz, &:not(.filters) #tz-find, &:not(.filters) #gpaste-form, &:not(.filters) .theme-switch { display: none; }
+  #tz, #tz-find { order: 7; }
+  .theme-switch { order: 8; }
+  #gpaste-form { order: 9; }
+  #lives[hidden] + .theme-switch { margin-left: 0; }
+  .search-wrap { max-width: none; }
+  #channels button { display: grid; place-items: center; padding: 0 7px; }
+  #channels span { display: none; }
+  #channels img { display: block; }
+}
 @media (max-width: 700px) {
   & { --label: 62px; --row: 22px; }
   .who .t { display: none; }
   #count { display: none; }
-  .live-badge { margin-left: auto; }
+  /* What's live beside the name, on a row of their own; the views start the next. */
+  #lives { order: 1; }
+  #gbar::before { content: ""; order: 2; flex-basis: 100%; margin-top: -8px; }
+  #gbar > .seg:first-of-type, #channels { order: 3; }
   /* Search and FILTERS share a row; what FILTERS opens pairs up under them. */
   .search-wrap { order: 5; max-width: none; flex: 1 1 150px; width: auto; }
   #gfilters { order: 6; }

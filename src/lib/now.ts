@@ -18,8 +18,15 @@ export interface LiveNow {
   youtube?: string | null; youtube_start?: number | null; embeds?: LiveRec[]; top?: TopEmbed[];
 }
 
-/** The live data, or null when neither answers. */
+/** The live data, or null when neither answers. The first time on the overview, what its page asked
+ * for as it loaded (index.astro, window.dvrNow). */
 export async function fetchNow(): Promise<LiveNow | null> {
+  const w = globalThis as { dvrNow?: Promise<LiveNow | null> };
+  if (w.dvrNow) {
+    const early = await w.dvrNow;
+    w.dvrNow = undefined;
+    if (early) return early;
+  }
   for (const url of [NOW_URL, `data/live-now.json?t=${Math.floor(Date.now() / 60000)}`]) {
     try {
       const r = await fetch(url, { cache: "no-store" });

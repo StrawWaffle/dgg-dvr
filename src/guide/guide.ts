@@ -352,7 +352,7 @@ function liveBadge() {
     el = document.createElement("a");
     el.id = "live-badge"; el.className = "live-badge";
     el.title = "Destiny is live: watch from the start with destiny.gg chat (click the timeline's LIVE block for any moment since)";
-    $("count").after(el);
+    $("lives").append(el);
   }
   const on = !!l && l.live;
   el.hidden = !on;
@@ -372,7 +372,7 @@ function liveBadge() {
     prev = b;
     const rec = lives.find((x) => x.show === s)?.rec;
     b.hidden = !rec;
-    // More than one at once take less room than the count they replace only if all are short: LIVE, AE, BW.
+    // More than one at once: the short names (LIVE, AE, BW), so they fit the bar.
     const short = (on ? 1 : 0) + lives.length > 1;
     b.textContent = short ? s.short : s.name.toUpperCase();
     if (short) b.setAttribute("aria-label", `${s.short}: ${s.name}, live on Kick`); else b.removeAttribute("aria-label");
@@ -381,8 +381,7 @@ function liveBadge() {
       b.title = `${s.name} is live on Kick${rec.channel !== s.id ? ` (${rec.channel})` : ""}${rec.title ? `: ${rec.title.trim()}` : ""}. Watch from the start with destiny.gg chat`;
     }
   }
-  // In the count's place while any is live, so the bar keeps its width (a count while filtering stays).
-  $("count").classList.toggle("while-live", (on || lives.length > 0) && state.kind === null && !state.channel);
+  $("lives").hidden = !on && !lives.length;
   if (on) {
     el.textContent = on && lives.length ? "LIVE" : `LIVE ${hm(Date.now() / 1000 - l!.a)}`;
     const href = liveUrl(l!.a); // from the start
@@ -792,7 +791,8 @@ function liveRow() {
     });
     return;
   }
-  const h0 = document.documentElement.scrollHeight;
+  const keep = !!old && scrollY > 0; // measured only then: reading the height lays the page out
+  const h0 = keep ? document.documentElement.scrollHeight : 0;
   if (old) { old.h.remove(); old.row.remove(); }
   liveShelf = null;
   if (tiles.length) {
@@ -800,7 +800,7 @@ function liveRow() {
     s.h.classList.add("live-shelf");
     liveShelf = { h: s.h, row: s.row, key };
   }
-  if (old && scrollY > 0) scrollBy(0, document.documentElement.scrollHeight - h0); // stay on what was on screen
+  if (keep) scrollBy(0, document.documentElement.scrollHeight - h0); // stay on what was on screen
 }
 
 // Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top. Only those newer
@@ -1412,7 +1412,8 @@ export function initGuide(): void {
     b.onclick = () => { state.kind = state.kind === i ? null : i; render(); };
     $("legend").append(b);
   });
-  $("legend").insertAdjacentHTML("beforeend", `<span class="play" id="legend-play" title="A Kick recording chat watched, which Kick still keeps: it plays here, with destiny.gg chat">▶ PLAYS HERE</span><span class="note" id="legend-note"></span><span id="years"></span>`);
+  $("legend").insertAdjacentHTML("beforeend", `<span class="play" id="legend-play" title="A Kick recording chat watched, which Kick still keeps: it plays here, with destiny.gg chat">▶ PLAYS HERE</span><span class="note" id="legend-note"></span><span id="legend-end"><span id="years"></span></span>`);
+  $("years").before($("count")); // the count and JUMP TO keep together at the row's end
   const stuck = new ResizeObserver(() => {
     if (!active) return; // hidden: 0 high
     document.body.style.setProperty("--bar-h", $("gbar").offsetHeight + "px");
@@ -1456,7 +1457,7 @@ export function initGuide(): void {
       .then(() => pickAt(Number(params.get("at"))));
   })();
   pasteBox($<HTMLFormElement>("gpaste-form"), $<HTMLInputElement>("gpaste"));
-  $("gpaste-form").after(themeSwitch());
+  $("lives").after(themeSwitch());
   // Phones: FILTERS opens what's folded away (guide.css), and keeps it open next time.
   const filters = $("gfilters"), view = $("guide-view");
   const setFilters = (open: boolean) => { view.classList.toggle("filters", open); filters.setAttribute("aria-expanded", String(open)); };

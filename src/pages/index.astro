@@ -9,6 +9,9 @@ import Shell from "../components/Shell.astro";
 <link slot="head" rel="preload" href="data/embeds.json" as="fetch" crossorigin>
 <link slot="head" rel="preload" href="data/kick-vods.json" as="fetch" crossorigin>
 <link slot="head" rel="preconnect" href="https://i.ytimg.com">
+<!-- What's live (src/lib/now.ts NOW_URL), asked for now rather than once the code has run: the first
+     drawing waits for it, and it's on another server (a connection of its own). fetchNow takes it. -->
+<script slot="head" is:inline>window.dvrNow = fetch("https://dgg-dvr-stremio.strawwaffle.dev/now.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
 <script>
   import { startApp } from "../app";
   import * as guide from "../guide/guide";
