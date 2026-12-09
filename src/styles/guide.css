@@ -194,9 +194,18 @@
 /* Chat's embed now (/now.json), up to the now-line: plays here (.play), or opens bigscreen (.ext). */
 .blk.emb.now { font-style: normal; box-shadow: inset 0 0 0 1px #3c7a26; }
 /* A community show (src/lib/shows.json), drawn whichever embed rank is picked. */
-.blk.emb.show { background: #172036; color: #b4c8f5; font-style: normal; }
-.blk.emb.show::before { color: #7fa2f0; }
-.blk.emb.show.play::before { color: #7fa2f0; }
+/* A community show: its logo's hue (shows.json primary, set on the block as --c1). The hue says
+   which show; the large fill stays dark and quiet, and the colour goes into a stripe along the
+   bottom. Every show at the same lightness and chroma (OKLCH), so none outweighs the others or
+   Destiny's segments. The stripe also tells a show from his plain segments without colour. Text
+   and the platform mark at 4.5:1 or more. */
+.blk.emb.show {
+  background: oklch(from var(--c1, #4a6fd0) 0.29 0.045 h); color: #e6e8ea; font-style: normal;
+  box-shadow: inset 0 -3px 0 oklch(from var(--c1, #4a6fd0) 0.66 0.15 h);
+}
+.blk.emb.show::before, .blk.emb.show.play::before { color: oklch(from var(--c1, #4a6fd0) 0.84 0.09 h); }
+.blk.show-ch { box-shadow: inset 0 -3px 0 oklch(from var(--c1) 0.66 0.15 h); } /* one of Destiny's chapters that is a show: its stripe under it */
+&[data-view="list"] #legend button.show { display: none; } /* boring mode has the channel buttons */
 .blk.emb.ext { background: #1a2321; color: #8fb3a8; cursor: pointer; }
 .blk.emb.ext::before { content: "↗ " attr(data-p); color: #53fc18; }
 .blk.emb.ext:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }

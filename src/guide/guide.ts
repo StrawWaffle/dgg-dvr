@@ -15,7 +15,7 @@ import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
 import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type LiveRec, type TopEmbed } from "../lib/now";
 import { saidSearch } from "../lib/access";
-import { SHOWS, destinyShowAt, kickShow, showById, showTitle, youtubeShow, type Show } from "../lib/shows";
+import { SHOWS, chapterIs, destinyShowAt, kickShow, showById, showTitle, youtubeShow, type Show } from "../lib/shows";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -44,6 +44,8 @@ type View = "list" | "clock" | "stream";
 interface State {
   vods: VodRecord[]; embeds: EmbedRecord[]; kick: KickRecord[]; positions: Record<string, Position>;
   view: View; channel: string; embedRank: number; tz: string; collapsed: Record<string, boolean>;
+  /** A community show picked in the legend (the timeline views): only it, as a kind would be. */
+  show: string | null;
   embedSort: "new" | "watched"; kind: number | null; rows: RowRef[]; sel: number; cur: number; embHits: number;
 }
 interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: string; collapsed?: Record<string, boolean>; embedSort?: string }
@@ -76,7 +78,8 @@ function initState() {
     tz: prefs.tz || "", // "" = the browser's own zone
     collapsed: prefs.collapsed || {}, // shelves above the months that the viewer folded away
     embedSort: prefs.embedSort === "new" ? "new" : "watched", // top embeds: longest watched, or newest first
-    kind: null, rows: [], sel: -1, cur: -1, embHits: 0, // cur: the picked block in the selected row (←→)
+    kind: null, show: SHOWS.some((s) => s.colors && s.id === params.get("show")) ? params.get("show") : null,
+    rows: [], sel: -1, cur: -1, embHits: 0, // cur: the picked block in the selected row (←→)
   };
 }
 const savePrefs = () => store("dvr:guide", { view: state.view, embedRank: state.embedRank, tz: state.tz, collapsed: state.collapsed, embedSort: state.embedSort });
@@ -86,6 +89,7 @@ function syncUrl() {
   if (state.view === "clock" && state.embedRank !== 0) u.searchParams.set("embeds", state.embedRank < 0 ? "off" : String(state.embedRank + 1));
   else u.searchParams.delete("embeds");
   if (state.view === "list" && state.channel) u.searchParams.set("channel", state.channel); else u.searchParams.delete("channel");
+  if (state.view !== "list" && state.show) u.searchParams.set("show", state.show); else u.searchParams.delete("show");
   u.searchParams.delete("at");
   history.replaceState(null, "", u);
 }
@@ -110,8 +114,13 @@ function segments(v: VodRecord): Seg[] {
 }
 
 function matches(s: Seg, v: VodRecord): boolean {
+  if (showPicked()) return chapterIs(showPicked()!, s.text); // a show picked: Destiny's chapters that are it
   return state.kind === null || s.kind === state.kind;
 }
+/** The show picked in the legend, in the timeline views only (boring mode has the channel buttons). */
+const showPicked = (): Show | null => (state.view !== "list" && state.show ? showById(state.show) : null);
+/** A kind or a show picked: the rest dimmed. */
+const picking = () => state.kind !== null || !!showPicked();
 
 // ---------- rows ----------
 function streamRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
@@ -154,7 +163,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
   const pending = kickOnly(), lv = liveSpan(), lt = liveTop();
-  const shows = state.embedRank < 0 ? [] : showSpans();
+  const shows = state.embedRank < 0 && !showPicked() ? [] : showSpans(); // a show picked is drawn with embeds off too
   let next1: number | null = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
@@ -432,7 +441,7 @@ function redraw() {
   scrollTo(0, y);
 }
 
-const embMatches = (_b: EmbedBlock): boolean => false; // a kind picked: embeds have none
+const embMatches = (b: EmbedBlock): boolean => !!showPicked() && b.show?.id === state.show; // a kind picked: embeds have none
 
 // ---------- drawing ----------
 const PLATFORM: Record<string, string> = { kick: "K", youtube: "YT", twitch: "TTV", rumble: "R", angelthump: "AT", facebook: "FB", vimeo: "V" };
@@ -441,14 +450,16 @@ function renderGuide(): number {
   state.rows = rows; state.cur = -1; state.embHits = 0;
   $("ticks").innerHTML = ticks.map(([t, l]) => `<span style="left:${t / span * 100}%">${l}</span>`).join("");
   guide.style.setProperty("--tick", `calc(100% / ${ticks.length - 1})`);
-  const filtering = state.kind !== null;
-  let shown = 0;
+  const filtering = picking();
+  let shown = 0, rowsHit = 0;
   for (const r of rows) {
     const streamHit = r.blocks.some((b) => !b.emb && matches(b, b.v)), embHits = r.blocks.filter((b) => b.emb && embMatches(b)).length;
     r.any = streamHit || embHits > 0;
+    if (r.any) rowsHit++;
     state.embHits += embHits;
     if (streamHit || (!filtering && r.vods.length)) shown += r.vods.length;
   }
+  if (showPicked()) shown = rowsHit; // the days (or streams) it's on
   let month: number | null = null;
   liveEls = [];
   startDrawing(rows.length, (i, out) => {
@@ -482,15 +493,18 @@ function renderGuide(): number {
         if (b.top) liveEls.push({ el, b, d0: r.d0 ?? b.abs, d1: r.d1 ?? b.abs + span, span });
         if (b.rank === -2) { el.dataset.p = b.live ? "●" : "K"; liveEls.push({ el, b, d0: r.d0 ?? b.abs, d1: r.d1 ?? b.abs + span, span }); }
         if (filtering && !embMatches(b)) el.classList.add("dim");
+        if (b.show?.colors) { el.style.setProperty("--c1", b.show.colors[0]); el.style.setProperty("--c2", b.show.colors[1]); }
       } else {
         el.style.background = b.kind >= 0 ? KINDS[b.kind]![1] : "";
+        const sh = SHOWS.find((s) => s.colors && chapterIs(s, b.text));
+        if (sh) { el.classList.add("show-ch"); el.style.setProperty("--c1", sh.colors![0]); }
         (el as HTMLAnchorElement).href = watchUrl(b.v.id, b.at);
         if (!matches(b, b.v)) el.classList.add("dim");
       }
       if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
       else if (b.emb && b.rank === -2) el.setAttribute("aria-label", b.text);
       else if (b.emb && b.top) el.setAttribute("aria-label", `${b.text}, live now${b.ext ? " on destiny.gg's bigscreen" : ""}`);
-      else if (b.emb && b.show) el.setAttribute("aria-label", `${b.text}${b.rec ? ", Kick's recording" : ""}`);
+      else if (b.emb && b.show) { el.setAttribute("aria-label", `${b.text}${b.rec ? ", Kick's recording" : ""}`); if (el.tagName === "SPAN") el.setAttribute("role", "img"); } // a label needs a role on a span
       else if (!b.emb || b.rec) el.setAttribute("aria-label", b.emb ? `${b.text}'s Kick recording` : `${b.kind >= 0 ? KINDS[b.kind]![0] + ": " : ""}${chapterBody(b.text)}`); // too narrow for its text
       blockOf.set(el, b);
       track.append(el);
@@ -1069,6 +1083,7 @@ function render() {
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.channel === state.channel));
   if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
+  else if (showPicked()) $("count").textContent = `${shown} ${state.view === "clock" ? (shown === 1 ? "DAY" : "DAYS") : shown === 1 ? "STREAM" : "STREAMS"} WITH ${showPicked()!.name.toUpperCase()}`;
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
@@ -1080,8 +1095,9 @@ function render() {
   embeds.disabled = state.view !== "clock";
   $("legend-note").textContent = touch.matches ? (state.view === "list" ? "" : "TAP A SEGMENT TO SEE IT, AGAIN TO PLAY")
     : state.view === "list" ? "↑↓←→ ENTER" : "CLICK A SEGMENT TO PLAY · ↑↓←→ ENTER";
-  $("gfilters").classList.toggle("on", state.kind !== null); // a kind picked while they're folded away
-  [...$("legend").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", String(state.kind === i)));
+  $("gfilters").classList.toggle("on", picking()); // a kind or show picked while they're folded away
+  [...$("legend").querySelectorAll("button.kind")].forEach((b, i) => b.setAttribute("aria-pressed", String(state.kind === i)));
+  for (const b of $("legend").querySelectorAll<HTMLElement>("button.show")) b.setAttribute("aria-pressed", String(state.show === b.dataset.show));
   $("legend-play").hidden = state.view !== "clock" || state.embedRank < 0;
   liveBadge();
 }
@@ -1406,12 +1422,21 @@ export function initGuide(): void {
   });
   KINDS.forEach(([name, color], i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.title = `Show only ${name}`;
+    b.type = "button"; b.className = "kind"; b.title = `Show only ${name}`;
     b.innerHTML = `<i style="background:${color}"></i>`;
     b.append(name.toUpperCase());
-    b.onclick = () => { state.kind = state.kind === i ? null : i; render(); };
+    b.onclick = () => { state.kind = state.kind === i ? null : i; state.show = null; render(); };
     $("legend").append(b);
   });
+  // Community shows (../lib/shows.ts) in the timeline views: only that one, its days and Destiny's chapters of it.
+  for (const s of SHOWS.filter((x) => x.colors)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "show"; b.dataset.show = s.id; b.title = `Show only ${s.name}: its days, and Destiny's streams it was on`;
+    b.innerHTML = `<i style="background:${s.colors![0]};box-shadow:inset 0 -3px 0 ${s.colors![1]}"></i>`;
+    b.append(s.name.toUpperCase());
+    b.onclick = () => { state.show = state.show === s.id ? null : s.id; state.kind = null; render(); };
+    $("legend").append(b);
+  }
   $("legend").insertAdjacentHTML("beforeend", `<span class="play" id="legend-play" title="A Kick recording chat watched, which Kick still keeps: it plays here, with destiny.gg chat">▶ PLAYS HERE</span><span class="note" id="legend-note"></span><span id="legend-end"><span id="years"></span></span>`);
   $("years").before($("count")); // the count and JUMP TO keep together at the row's end
   const stuck = new ResizeObserver(() => {

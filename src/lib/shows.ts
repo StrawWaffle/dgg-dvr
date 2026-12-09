@@ -7,6 +7,8 @@ import type { VodRecord } from "./types";
 export interface Show {
   id: string; name: string; short: string; kick?: string; title?: string; not?: string; chapter?: string;
   youtube?: string; list?: boolean; badge?: boolean;
+  /** Primary and secondary, from its logo. */
+  colors?: [string, string];
 }
 export const SHOWS: Show[] = (data.shows as Partial<Show>[]).map((s) => ({ ...s, short: s.short ?? s.name ?? "" }) as Show);
 
@@ -39,6 +41,11 @@ export function destinyShowAt(s: Show, v: VodRecord): number | null {
   const ch = v.chapters.find(([, label]) => c.chapter!.test(label));
   if (ch) return ch[0];
   return c.title && showTitle(s, v.title) ? 0 : null;
+}
+
+/** True when one of Destiny's chapters, labelled so, is the show on his stream. */
+export function chapterIs(s: Show, label: string): boolean {
+  return !!compiled.get(s.id)?.chapter?.test(label);
 }
 
 export const showById = (id: string): Show | null => SHOWS.find((s) => s.id === id) ?? null;

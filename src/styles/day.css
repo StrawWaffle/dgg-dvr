@@ -73,8 +73,9 @@
     .blk.emb.ext { background: #c8d5cb; color: #1c4a3d; }
     .blk.emb.ext::before { color: #1d6b0e; }
     .blk.emb.now { box-shadow: inset 0 0 0 1px #3f7a2a; }
-    .blk.emb.show { background: #cfd9ee; color: #1d3260; }
-    .blk.emb.show::before, .blk.emb.show.play::before { color: #2c4f9e; }
+    .blk.emb.show { background: oklch(from var(--c1, #4a6fd0) 0.93 0.03 h); color: #1d1f22; box-shadow: inset 0 -3px 0 oklch(from var(--c1, #4a6fd0) 0.56 0.15 h); }
+    .blk.emb.show::before, .blk.emb.show.play::before { color: oklch(from var(--c1, #4a6fd0) 0.42 0.11 h); }
+    .blk.show-ch { box-shadow: inset 0 -3px 0 oklch(from var(--c1) 0.56 0.15 h); }
     .tile .kth .len.on { color: #6b1410; background: #f3cfc9; }
     .mark { background: #22231f; }
     .tile .th { border-color: #c9c1ae; box-shadow: 0 1px 2px rgba(60, 50, 30, .16); }
