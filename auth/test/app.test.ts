@@ -17,6 +17,7 @@ function setup(perHour = 3) {
   const db = openDb(env.dbPath);
   let t = 1_000_000;
   const tokens = new Map<string, string>();
+  let lastMark = false;
   const http = (async (input: string | URL | Request) => {
     const u = new URL(String(input));
     if (u.pathname === "/oauth/token") {
@@ -39,8 +40,11 @@ function setup(perHour = 3) {
     const r = await req("/login?next=/dgg-dvr/");
     const state = new URL(r.headers.get("location")!).searchParams.get("state")!;
     const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`);
-    assert.equal(cb.status, 302);
-    assert.equal(cb.headers.get("location"), "/dgg-dvr/");
+    assert.equal(cb.status, 200);
+    const html = await cb.text();
+    assert.match(html, /location\.replace\("\/dgg-dvr\/"\)/);
+    // The browser is marked only for people who may search.
+    lastMark = html.includes('setItem("dvr:said"');
     const c = /dvr_session=([^;]+)/.exec(cb.headers.get("set-cookie") ?? "");
     assert.ok(c, "a session cookie");
     return `dvr_session=${c[1]}`;
@@ -50,7 +54,7 @@ function setup(perHour = 3) {
     Promise.resolve(req("/check", { cookie, headers: { "x-forwarded-uri": uri, "cf-connecting-ip": ip } })).then((r) => r.status);
   const post = (path: string, body: unknown, cookie: string, headers: Record<string, string> = { "x-dvr": "1", origin: ORIGIN }) =>
     req(path, { method: "POST", cookie, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
-  return { req, signIn, me, check, post, db, advance: (ms: number) => { t += ms; } };
+  return { req, signIn, me, check, post, db, mark: () => lastMark, advance: (ms: number) => { t += ms; } };
 }
 
 test("the login sends destiny.gg's own code challenge", async () => {
@@ -184,4 +188,12 @@ test("the sign-in page with or without the slash, never cached", async () => {
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get("cache-control"), "no-store");
   }
+});
+
+test("coming back from destiny.gg marks the browser only for people let in", async () => {
+  const { signIn, mark } = setup();
+  await signIn("1:boss");
+  assert.equal(mark(), true);
+  await signIn("2:nobody");
+  assert.equal(mark(), false);
 });

@@ -12,7 +12,7 @@ import { SESSION_COOKIE, SESSION_TTL_MS, SignInError, endSession, finishSignIn, 
 import type { Db } from "./db.ts";
 import { signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
-import { adminPage, signInPage } from "./pages.ts";
+import { adminPage, signInPage, signedInPage } from "./pages.ts";
 
 export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
 
@@ -59,7 +59,9 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
       setCookie(c, SESSION_COOKIE, r.sessionToken, {
         path: "/dgg-dvr", httpOnly: true, secure: env.secureCookie, sameSite: "Lax", maxAge: SESSION_TTL_MS / 1000,
       });
-      return c.redirect(r.next || `${env.base}/`, 302);
+      const v = viewerFor(db, env, r.sessionToken, now());
+      noStore(c);
+      return c.html(signedInPage(r.next || `${env.base}/`, !!v?.allowed));
     } catch (e) {
       const msg = e instanceof SignInError ? e.message : "The sign-in failed. Try again.";
       if (!(e instanceof SignInError)) console.error("sign-in", e);

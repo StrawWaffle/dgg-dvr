@@ -37,6 +37,13 @@ function shell(title: string, body: string, script = ""): string {
  * and checks /me before trusting it. */
 const remember = (on: boolean) => `try { ${on ? `localStorage.setItem("dvr:said", "1")` : `localStorage.removeItem("dvr:said")`} } catch {}`;
 
+/** Back from destiny.gg: marks the browser (or clears the mark), then goes on, so the overview
+ * shows the search straight after the first sign-in. */
+export function signedInPage(next: string, allowed: boolean): string {
+  return shell("DGG DVR · Signed in", `<p>Signed in. <a href="${esc(next)}">Continue</a></p>`,
+    `${remember(allowed)} location.replace(${JSON.stringify(next)});`);
+}
+
 export function signInPage(base: string, v: Viewer | null, error: string): string {
   const err = error ? `<p class="err">${esc(error)}</p>` : "";
   if (!v) {
