@@ -2,7 +2,8 @@
 
     python -I scripts/kick_vods.py
 
-Also every recording of the channels in CHANNELS: anythingelse (listed in full on the overview) and
+Also every recording of the channels in CHANNELS: the community shows' (src/lib/shows.json:
+anythingelse in full, imreallyimportant's only when titled The Blue Wave; listed on the overview) and
 Destiny's own (the player plays a stream from Kick's copy, rather than OmniBased's YouTube upload,
 while Kick keeps it).
 
@@ -31,15 +32,22 @@ import urllib.request
 from datetime import datetime
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
-from common import ROOT, load_json
+from common import ROOT, kick_shows, load_json, show_title
 
 EMBEDS = ROOT / "site" / "data" / "embeds.json"
 OUT = ROOT / "site" / "data" / "kick-vods.json"
 KNOWN = ROOT / "data" / "cache" / "kick-vods.json"
 KEEP = 30 * 86400
-# Channels listed in full, embedded or not: anythingelse for the overview's channel switch, destiny
-# for the player's SOURCE key.
-CHANNELS = ["anythingelse", "destiny"]
+# Channels listed in full, embedded or not: destiny for the player's SOURCE key, and the community
+# shows' channels (src/lib/shows.json) for the overview's channel menu. A show with a title pattern
+# (The Blue Wave on imreallyimportant's) lists only the recordings whose title matches it.
+SHOWS = kick_shows()
+CHANNELS = sorted(SHOWS) + ["destiny"]
+
+
+def counts(channel, title):
+    """True when a recording of `channel` titled `title` is one of its show's (or the channel has no show)."""
+    return channel not in SHOWS or show_title(SHOWS[channel], title)
 PACE = 3.0
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 _last = [0.0]
@@ -187,6 +195,8 @@ def main():
         for r in recs:
             if r["id"] in known or any(v["channel"] == channel and v["start"] == r["start"] for v in known.values()) or r["expires"] <= now:
                 continue
+            if not counts(channel, r["title"]) and not any(r["start"] < e and r["end"] > a for a, e in wanted.get(channel, [])):
+                continue  # not the show's, and chat didn't have it up: not wanted
             try:
                 src = playlist(channel, r["id"])
             except (urllib.error.URLError, TimeoutError) as e:
@@ -197,7 +207,7 @@ def main():
                 found += 1
     for channel, spans in sorted(wanted.items()):
         if channel in CHANNELS or (only is not None and channel not in only):
-            continue  # its whole list is read above, or not asked for this time
+            continue  # its list is read above, or not asked for this time
         have = [v for v in known.values() if v["channel"] == channel]
         missing = [s for s in spans if not any(v["start"] < s[1] and v["end"] > s[0] for v in have)]
         # Recordings found before thumbnails were kept: read the list once more for them.
@@ -221,8 +231,8 @@ def main():
                 found += 1
     KNOWN.parent.mkdir(parents=True, exist_ok=True)
     KNOWN.write_text(json.dumps(known, indent=1), encoding="utf8")
-    # Recordings that some embed points at, and every one of the listed channels.
-    used = [v for v in known.values() if v["channel"] in CHANNELS or any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
+    # Recordings that some embed points at, and every one of the listed channels' (a show's only).
+    used = [v for v in known.values() if (v["channel"] in CHANNELS and counts(v["channel"], v["title"])) or any(v["channel"] == n.lower() and v["start"] < e and v["end"] > a
                                              for a, e, p, n in embeds if p == "kick")]
     used.sort(key=lambda v: -v["start"])
     OUT.write_text(json.dumps([[v["channel"], v["start"], v["end"], v["expires"], v["src"], v["title"], v.get("thumb", "")] for v in used],

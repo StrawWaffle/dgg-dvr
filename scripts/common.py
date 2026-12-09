@@ -66,3 +66,24 @@ def vtt_words(vtt):
 def load_json(path, default=None):
     p = Path(path)
     return json.loads(p.read_text(encoding="utf8")) if p.exists() else default
+
+
+SHOWS = ROOT / "src" / "lib" / "shows.json"
+
+
+def shows():
+    """The community shows (src/lib/shows.json, shared with the site)."""
+    return load_json(SHOWS, {"shows": []})["shows"]
+
+
+def show_title(show, title):
+    """True when a stream titled `title` counts as the show (always, for a show without a title pattern)."""
+    if not show.get("title"):
+        return True
+    t = title or ""
+    return bool(re.search(show["title"], t, re.I)) and not (show.get("not") and re.search(show["not"], t, re.I))
+
+
+def kick_shows():
+    """{Kick channel: show} for the shows on a Kick channel."""
+    return {s["kick"]: s for s in shows() if s.get("kick")}

@@ -84,7 +84,7 @@
 .said-row .kind { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 1px; vertical-align: 0; }
 #tab-chapters .said-row .x { color: var(--text); }
 #search-view mark { background: none; color: var(--amber); }
-#tz, #embeds, #tz-find {
+#tz, #embeds, #channels, #tz-find {
   height: 28px; max-width: 210px; padding: 0 6px; background: var(--glass); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); color-scheme: dark;
 }
@@ -188,6 +188,10 @@
 .blk.emb.play:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
 /* Chat's embed now (/now.json), up to the now-line: plays here (.play), or opens bigscreen (.ext). */
 .blk.emb.now { font-style: normal; box-shadow: inset 0 0 0 1px #3c7a26; }
+/* A community show (src/lib/shows.json), drawn whichever embed rank is picked. */
+.blk.emb.show { background: #172036; color: #b4c8f5; font-style: normal; }
+.blk.emb.show::before { color: #7fa2f0; }
+.blk.emb.show.play::before { color: #7fa2f0; }
 .blk.emb.ext { background: #1a2321; color: #8fb3a8; cursor: pointer; }
 .blk.emb.ext::before { content: "↗ " attr(data-p); color: #53fc18; }
 .blk.emb.ext:hover { outline: 1px solid var(--text); outline-offset: -1px; z-index: 1; }
@@ -253,7 +257,6 @@
 /* One slot, as wide in every view, so the bar wraps at the same width whichever view is shown: boring
    mode's channels there, the embeds menu in the timeline views (only the 24 h view uses it). */
 #channels, #embeds { flex: none; width: 176px; max-width: none; }
-#channels button { flex: 1; padding: 0 6px; }
 &[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }

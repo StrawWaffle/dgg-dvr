@@ -13,8 +13,9 @@ import { KINDS, chapterBody, kindOf } from "../lib/kinds";
 import { cleanTitle, hm, hmsLong as hms, linkTime, pad2 as pad } from "../lib/time";
 import { kickId, kickWatchUrl, watchUrl } from "../lib/links";
 import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
-import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type TopEmbed } from "../lib/now";
+import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type LiveRec, type TopEmbed } from "../lib/now";
 import { saidSearch } from "../lib/access";
+import { SHOWS, destinyShowAt, kickShow, showById, showTitle, youtubeShow, type Show } from "../lib/shows";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -28,6 +29,7 @@ interface Rec { channel: string; start: number; end: number; expires: number; sr
 interface EmbedBlock {
   emb: true; platform: string; text: string; x: number; w: number; abs: number; end: number; rank: number; rec: Rec | null; low?: string; href?: string; live?: boolean;
   top?: TopEmbed; ext?: boolean; // chat's embed now (/now.json), up to the now-line; ext: it plays on destiny.gg's bigscreen
+  show?: Show; // a community show (../lib/shows.ts): named and drawn whichever embed rank is picked
 }
 type Block = StreamBlock | EmbedBlock;
 /** What keys and RANDOM need of a row or tile. */
@@ -50,7 +52,7 @@ interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: stri
 // The address carries the view (?view=clock), the embed rank (&embeds=2, or off) and the search
 // (&q=), so a link opens the same page; ?at=<unix> (from the player) picks that moment's day.
 const VIEWS: View[] = ["list", "clock", "stream"];
-const CHANNELS = ["anythingelse"]; // as in scripts/kick_vods.py
+const CHANNELS = SHOWS.filter((s) => s.list).map((s) => s.id); // boring mode's channel menu (shows.json)
 let guide: HTMLElement, tip: HTMLElement, params: URLSearchParams, state: State;
 let touch: MediaQueryList; // touch screens have no hover
 let dismissed: Record<string, number> = {};
@@ -152,6 +154,7 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const longestEmbed = Math.max(0, ...embeds.map(([a, e]) => e - a));
   let embedFrom = 0;
   const pending = kickOnly(), lv = liveSpan(), lt = liveTop();
+  const shows = state.embedRank < 0 ? [] : showSpans();
   let next1: number | null = null; // the next day's midnight, from the step before
   for (let day = Date.UTC(top.y, top.m - 1, top.d); day >= firstDay; day -= 86400000) {
     const cal = new Date(day), y = cal.getUTCFullYear(), m = cal.getUTCMonth() + 1, dd = cal.getUTCDate();
@@ -183,15 +186,24 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
       const a = Math.max(lv.a, d0), e = Math.min(lv.e, d1);
       if (e > a) { cover.push([lv.a, lv.e]); blocks.push(liveBlock(lv, a, e, (a - d0) / (d1 - d0) * span, (e - a) / (d1 - d0) * span)); }
     }
+    // Community shows, whichever rank is picked, where no stream of Destiny's covers them; chat's
+    // embed of the picked rank keeps to the rest.
+    const showCover: [number, number][] = [];
+    for (const sp of shows) {
+      if (sp.e <= d0 || sp.a >= d1) continue;
+      for (const [a, e] of uncovered(sp.a, sp.e, d0, d1, cover)) {
+        showCover.push([a, e]);
+        blocks.push({ emb: true, platform: sp.platform, text: sp.show.name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e,
+          rank: state.embedRank, rec: sp.rec, show: sp.show });
+      }
+    }
     if (embeds.length) {
       while (embedFrom < embeds.length && embeds[embedFrom]![0] >= d1) embedFrom++;
       for (let j = embedFrom; j < embeds.length && embeds[j]![0] > d0 - longestEmbed; j++) {
         const [a0, e0, platform, name] = embeds[j]!;
         if (e0 <= d0) continue;
-        // Only the parts no stream covers.
-        let pieces: [number, number][] = [[Math.max(a0, d0), Math.min(e0, d1)]];
-        for (const [c0, c1] of cover) pieces = pieces.flatMap(([a, e]): [number, number][] => [[a, Math.min(e, c0)], [Math.max(a, c1), e]]).filter(([a, e]) => e - a >= 300);
-        for (const [a, e] of pieces) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e, rank: state.embedRank,
+        // Only the parts no stream or show covers.
+        for (const [a, e] of uncovered(a0, e0, d0, d1, showCover.length ? [...cover, ...showCover] : cover)) blocks.push({ emb: true, platform, text: name, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, abs: a, end: e, rank: state.embedRank,
           rec: platform === "kick" ? kickRecording(name, a, e) : null });
       }
     }
@@ -206,6 +218,36 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
     next1 = d0;
   }
   return { rows, span, ticks: Array.from({ length: 9 }, (_, i): [number, string] => [i * 10800, `${pad(i * 3 % 24)}:00`]) };
+}
+
+/** The parts of [a0, e0) within the day [d0, d1) that nothing in `cover` covers, 5 minutes or longer. */
+function uncovered(a0: number, e0: number, d0: number, d1: number, cover: [number, number][]): [number, number][] {
+  let pieces: [number, number][] = [[Math.max(a0, d0), Math.min(e0, d1)]];
+  for (const [c0, c1] of cover) pieces = pieces.flatMap(([a, e]): [number, number][] => [[a, Math.min(e, c0)], [Math.max(a, c1), e]]).filter(([a, e]) => e - a >= 300);
+  return pieces;
+}
+
+// Community shows on the 24 h clock (../lib/shows.ts), newest first: their Kick recordings while Kick
+// keeps them (The Blue Wave only by its titles), and chat's embeds of them at any rank (YouTube ones like
+// The Lesser Evil; a Kick show's older ones, once Kick has deleted the recording).
+interface ShowSpan { a: number; e: number; show: Show; platform: string; rec: Rec | null }
+function showSpans(): ShowSpan[] {
+  const now = Date.now() / 1000, out: ShowSpan[] = [];
+  for (const [channel, start, end, expires, src, title, thumb] of state.kick) {
+    const show = kickShow(channel, title);
+    if (show && expires > now) out.push({ a: start, e: end, show, platform: "kick", rec: { channel, start, end, expires, src, title, thumb } });
+  }
+  const recs = out.slice();
+  const byShow = new Map<string, ShowSpan>(); // the last embed span per show, to join chat's 15-minute pieces
+  for (const [a, e, platform, name] of [...state.embeds].sort((x, y) => x[0] - y[0])) {
+    const show = platform === "youtube" ? youtubeShow(name) : platform === "kick" ? SHOWS.find((s) => s.kick === name.toLowerCase() && !s.title) ?? null : null;
+    if (!show || recs.some((r) => r.show === show && r.a < e && r.e > a)) continue;
+    const last = byShow.get(show.id);
+    if (last && a <= last.e + 60) { last.e = Math.max(last.e, e); continue; }
+    const sp: ShowSpan = { a, e, show, platform, rec: null };
+    byShow.set(show.id, sp); out.push(sp);
+  }
+  return out.sort((x, y) => y.a - x.a);
 }
 
 // Chat's embed of the rank the 24 h view shows, while it's up and Destiny isn't live (/now.json).
@@ -314,30 +356,47 @@ function liveBadge() {
   }
   const on = !!l && l.live;
   el.hidden = !on;
-  // anythingelse live on Kick (the watcher follows it whether or not chat has it up): its own button, green.
-  let ae = document.getElementById("ae-badge") as HTMLAnchorElement | null;
-  if (!ae) {
-    ae = document.createElement("a");
-    ae.id = "ae-badge"; ae.className = "live-badge other"; ae.textContent = "ANYTHINGELSE";
-    el.after(ae);
+  // A community show live on Kick (the watcher follows their channels whether or not chat has them up;
+  // The Blue Wave only while imreallyimportant's title says so): its own button each, green.
+  // A show also on Destiny's own stream now (his title names it) is under his LIVE already.
+  const lives = liveShows().filter(({ show }) => !(on && show.chapter && show.title && showTitle(show, liveNow.title)));
+  let prev: HTMLElement = el;
+  for (const s of SHOWS.filter((x) => x.badge)) {
+    const id = `show-badge-${s.id}`;
+    let b = document.getElementById(id) as HTMLAnchorElement | null;
+    if (!b) {
+      b = document.createElement("a");
+      b.id = id; b.className = "live-badge other";
+      prev.after(b);
+    }
+    prev = b;
+    const rec = lives.find((x) => x.show === s)?.rec;
+    b.hidden = !rec;
+    // More than one at once take less room than the count they replace only if all are short: LIVE, AE, BW.
+    const short = (on ? 1 : 0) + lives.length > 1;
+    b.textContent = short ? s.short : s.name.toUpperCase();
+    if (short) b.setAttribute("aria-label", `${s.short}: ${s.name}, live on Kick`); else b.removeAttribute("aria-label");
+    if (rec) {
+      b.href = kickWatchUrl({ src: rec.src, start: rec.start ?? null, title: `${s.name}: ${(rec.title || "").trim() || "live"}`, live: true, channel: rec.channel });
+      b.title = `${s.name} is live on Kick${rec.channel !== s.id ? ` (${rec.channel})` : ""}${rec.title ? `: ${rec.title.trim()}` : ""}. Watch from the start with destiny.gg chat`;
+    }
   }
-  const rec = liveRec(liveNow, "anythingelse");
-  ae.hidden = !rec;
-  // Both at once take less room than the count they replace only if both are short: LIVE and AE.
-  const both = on && !!rec;
-  ae.textContent = both ? "AE" : "ANYTHINGELSE";
-  if (both) ae.setAttribute("aria-label", "AE: anythingelse, live on Kick"); else ae.removeAttribute("aria-label");
-  if (rec) {
-    ae.href = kickWatchUrl({ src: rec.src, start: rec.start ?? null, title: `anythingelse: ${(rec.title || "").trim() || "live"}`, live: true, channel: "anythingelse" });
-    ae.title = `anythingelse is live on Kick${rec.title ? `: ${rec.title.trim()}` : ""}. Watch from the start with destiny.gg chat`;
-  }
-  // In the count's place while either is live, so the bar keeps its width (a count while filtering stays).
-  $("count").classList.toggle("while-live", (on || !!rec) && state.kind === null && !state.channel);
+  // In the count's place while any is live, so the bar keeps its width (a count while filtering stays).
+  $("count").classList.toggle("while-live", (on || lives.length > 0) && state.kind === null && !state.channel);
   if (on) {
-    el.textContent = both ? "LIVE" : `LIVE ${hm(Date.now() / 1000 - l!.a)}`;
+    el.textContent = on && lives.length ? "LIVE" : `LIVE ${hm(Date.now() / 1000 - l!.a)}`;
     const href = liveUrl(l!.a); // from the start
     if (href) el.href = href; else el.removeAttribute("href");
   }
+}
+/** The community shows live on Kick now, as the watcher lists them (../lib/shows.ts). */
+function liveShows(): { show: Show; rec: LiveRec }[] {
+  const out: { show: Show; rec: LiveRec }[] = [];
+  for (const s of SHOWS) {
+    const rec = s.kick ? liveRec(liveNow, s.kick) : null;
+    if (rec && showTitle(s, rec.title)) out.push({ show: s, rec });
+  }
+  return out;
 }
 // What, changed, draws the overview again; counts and titles alone are updated in place.
 const liveKey = () => JSON.stringify([liveNow.live, liveNow.start, liveNow.ended, liveNow.kick_src, liveNow.youtube, liveNow.title,
@@ -413,7 +472,7 @@ function renderGuide(): number {
     for (const b of r.blocks) {
       const el = document.createElement(b.emb && !b.rec && !b.href ? "span" : "a");
       el.className = "blk" + (b.emb ? (b.rank === -2 ? " emb live" + (b.live ? " on" : " own")
-        : " emb" + (b.top ? (b.ext ? " ext" : " play") + " now" : b.rec ? " play" : "") + (b.rank < 0 ? " own" : "")) : b.kind < 0 ? " plain" : "");
+        : " emb" + (b.top ? (b.ext ? " ext" : " play") + " now" : b.rec ? " play" : "") + (b.rank < 0 ? " own" : "") + (b.show ? " show" : "")) : b.kind < 0 ? " plain" : "");
       el.style.left = (b.x / span * 100) + "%";
       el.style.width = (b.w / span * 100) + "%";
       if (b.emb) {
@@ -432,6 +491,7 @@ function renderGuide(): number {
       if (b.w / span * zoomNow() > 0.045) el.append(chapterBody(b.text));
       else if (b.emb && b.rank === -2) el.setAttribute("aria-label", b.text);
       else if (b.emb && b.top) el.setAttribute("aria-label", `${b.text}, live now${b.ext ? " on destiny.gg's bigscreen" : ""}`);
+      else if (b.emb && b.show) el.setAttribute("aria-label", `${b.text}${b.rec ? ", Kick's recording" : ""}`);
       else if (!b.emb || b.rec) el.setAttribute("aria-label", b.emb ? `${b.text}'s Kick recording` : `${b.kind >= 0 ? KINDS[b.kind]![0] + ": " : ""}${chapterBody(b.text)}`); // too narrow for its text
       blockOf.set(el, b);
       track.append(el);
@@ -694,7 +754,7 @@ function continueRow() {
 }
 
 // LIVE NOW, above every other shelf: Destiny while he's live, then what chat has up now (/now.json),
-// then anythingelse if it's live on Kick and chat hasn't it up. Each minute (liveTick) the tiles'
+// then the community shows live on Kick that chat hasn't up. Each minute (liveTick) the tiles'
 // counts change in place; a different set of tiles is drawn again, the page kept where it was.
 let liveShelf: { h: HTMLElement; row: HTMLElement; key: string } | null = null;
 const NOW_BASE = new URL(NOW_URL).origin;
@@ -711,10 +771,11 @@ function liveTiles(): LiveTile[] {
     out.push({ key: `${e.platform}/${e.id}`, info: { href: t.href, external: t.external, name: e.platform === "youtube" ? "YOUTUBE" : e.id, title: e.title, when: now,
       thumb: e.picture, badge: e.platform === "youtube" ? "YT" : e.where.toUpperCase(), note: `${e.count} in chat watching${t.external ? " · on bigscreen" : ""}` } });
   }
-  const ae = liveRec(liveNow, "anythingelse");
-  if (ae && !out.some((x) => x.key.toLowerCase() === "kick/anythingelse")) {
-    out.push({ key: "kick/anythingelse", info: { href: kickWatchUrl({ src: ae.src, start: ae.start ?? null, title: `anythingelse: ${(ae.title || "").trim() || "live"}`, live: true, channel: "anythingelse" }),
-      name: "anythingelse", title: ae.title || "", when: now, thumb: `${NOW_BASE}/kick/anythingelse.jpg`, badge: "KICK", note: "Live on Kick" } });
+  for (const { show, rec } of liveShows()) {
+    const key = `kick/${rec.channel}`;
+    if (out.some((x) => x.key.toLowerCase() === key)) continue;
+    out.push({ key, info: { href: kickWatchUrl({ src: rec.src, start: rec.start ?? null, title: `${show.name}: ${(rec.title || "").trim() || "live"}`, live: true, channel: rec.channel }),
+      name: show.name, title: rec.title || "", when: now, thumb: `${NOW_BASE}/kick/${rec.channel}.jpg`, badge: "KICK", note: rec.channel === show.id ? "Live on Kick" : `Live on Kick · ${rec.channel}` } });
   }
   return out;
 }
@@ -792,30 +853,45 @@ function chatWatchedRow() {
   const s = shelf("watched", "TOP EMBEDS · LAST 30 DAYS", tiles(), sorts);
 }
 
-// Boring mode for one of CHANNELS: its Kick recordings, newest first, each with destiny.gg chat.
-function renderChannel(ch: string): number {
-  const now = Date.now() / 1000;
-  const recs = state.kick.filter((r) => r[0] === ch && r[3] > now)
-    .sort((a, b) => b[1] - a[1])
-    .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
-  const urls = recs.map((rec) => kickUrl(rec, ch, rec.start));
-  state.rows = urls.map((url) => ({ vods: [], url }));
+// Boring mode for one of CHANNELS (a community show): its Kick recordings while Kick keeps them, newest
+// first, each with destiny.gg chat (The Blue Wave: only imreallyimportant's titled so). A show that also
+// goes out on Destiny's own stream (a chapter pattern) lists those streams too, each opening at the show.
+type ChannelItem = { rec: Rec; at?: undefined; v?: undefined } | { v: VodRecord; at: number; rec?: undefined };
+function renderChannel(id: string): number {
+  const now = Date.now() / 1000, show = showById(id);
+  const items: ChannelItem[] = state.kick
+    .filter((r) => r[3] > now && (show ? kickShow(r[0], r[5]) === show || (r[0] === "destiny" && !!show.chapter && showTitle(show, r[5])
+      && !state.vods.some((v) => Math.min(v.start + v.duration, r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2)) : r[0] === id))
+    .map(([channel, start, end, expires, src, title, thumb]) => ({ rec: { channel, start, end, expires, src, title, thumb } }));
+  if (show?.chapter) for (const v of state.vods) { const at = destinyShowAt(show, v); if (at !== null) items.push({ v, at }); }
+  const startOf = (x: ChannelItem) => x.rec ? x.rec.start : x.v.start + x.at;
+  items.sort((x, y) => startOf(y) - startOf(x));
+  const urls = items.map((x) => x.rec ? kickUrl(x.rec, x.rec.channel, x.rec.start) : watchUrl(x.v.id, x.at));
+  state.rows = items.map((x, i) => (x.v ? { vods: [x.v], url: urls[i]! } : { vods: [], url: urls[i]! }));
   let month: number | null = null, grid: HTMLDivElement | null = null;
-  startDrawing(recs.length, (i, out) => {
-    const rec = recs[i]!, p = zoneParts(rec.start, state.tz), pos = state.positions[kickId(rec.src)];
+  startDrawing(items.length, (i, out) => {
+    const x = items[i]!, p = zoneParts(startOf(x), state.tz);
     if (p.y * 12 + p.m !== month || !grid) {
       month = p.y * 12 + p.m;
       grid = document.createElement("div"); grid.className = "tiles";
       out.append(monthHead(p.m, p.y), grid);
     }
-    const t = kickTile({ href: pos ? kickUrl(rec, ch, rec.start + pos.t) : urls[i]!, name: hm(rec.end - rec.start), title: rec.title,
-      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
-    t.dataset.i = String(i);
-    if (i === state.sel) t.classList.add("sel");
+    let t: HTMLAnchorElement;
+    if (x.v) {
+      const seg = x.at > 0 ? segments(x.v).find((s) => s.a <= x.at && x.at < s.e) ?? null : null; // 0: only the title says so
+      t = tile(x.v, seg && { ...seg, a: x.at }, i);
+    } else {
+      const rec = x.rec, pos = state.positions[kickId(rec.src)];
+      // Destiny's own (a show also on his stream, not uploaded yet) says so.
+      t = kickTile({ href: pos ? kickUrl(rec, rec.channel, rec.start + pos.t) : urls[i]!, name: rec.channel === "destiny" ? `DESTINY · ${hm(rec.end - rec.start)}` : hm(rec.end - rec.start),
+        title: rec.title, when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
+      t.dataset.i = String(i);
+      if (i === state.sel) t.classList.add("sel");
+    }
     grid.append(t);
-  }, recs.length ? null : "No recordings that Kick still keeps.",
-  (i) => zoneParts(recs[i]!.start, state.tz).y, () => true, (i) => urls[i]!);
-  return recs.length;
+  }, items.length ? null : show?.chapter ? "No episodes found yet." : "No recordings that Kick still keeps.",
+  (i) => zoneParts(startOf(items[i]!), state.tz).y, () => true, (i) => urls[i]!);
+  return items.length;
 }
 
 // ---------- drawing a little at a time ----------
@@ -991,8 +1067,8 @@ function render() {
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
-  for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.ch === state.channel));
-  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${state.channel.toUpperCase()} RECORDINGS`;
+  $<HTMLSelectElement>("channels").value = state.channel;
+  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
     : `${state.vods.length} STREAMS · ${hours.toLocaleString("en")} H`;
@@ -1030,6 +1106,15 @@ function tipText(b: Block): DocumentFragment {
     if (e.title) line("", e.title);
     line("m", `${e.count} in destiny.gg chat ${e.count === 1 ? "is" : "are"} watching it · ${b.ext ? `${how} to open it on destiny.gg's bigscreen (new tab)`
       : e.platform === "kick" ? `${how} to watch Kick's recording of it so far, from that moment, with destiny.gg chat` : `${how} to watch it here, live, with destiny.gg chat`}`);
+  } else if (b.emb && b.show) {
+    const where = b.rec ? b.rec.channel : b.platform === "youtube" ? "YouTube" : b.platform;
+    line("k", `${b.show.name} · community show${where.toLowerCase() !== b.show.name.toLowerCase() ? ` · ${where}` : ""}`);
+    if (b.rec?.title) line("", b.rec.title);
+    line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}`);
+    if (b.rec) {
+      const x = zoneParts(b.rec.expires, state.tz);
+      line("m", `${touch.matches ? "Tap again" : "Click"} to watch Kick's recording with destiny.gg chat · Kick keeps it until ${x.y}-${pad(x.m)}-${pad(x.d)}`);
+    } else line("m", "Drawn whichever embed is picked");
   } else if (b.emb) {
     line("k", `${["Top", "2nd", "3rd"][b.rank || 0]} embed · ${b.platform} · ${b.text}`);
     line("m", `${clock(b.abs)}–${clock(b.end)} ${zoneShort()}, while Destiny was offline`);
@@ -1259,7 +1344,10 @@ export function initGuide(): void {
 
   zonePicker();
   for (const v of VIEWS) $(`view-${v}`).onclick = () => { state.view = v; state.sel = -1; savePrefs(); render(); };
-  for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.onclick = () => { state.channel = b.dataset.ch ?? ""; state.sel = -1; render(); scrollTo(0, 0); };
+  const channels = $<HTMLSelectElement>("channels");
+  for (const id of CHANNELS) channels.add(new Option(showById(id)!.name.toUpperCase(), id));
+  channels.value = state.channel;
+  channels.onchange = () => { state.channel = channels.value; state.sel = -1; render(); scrollTo(0, 0); };
   $("embeds").onchange = () => { state.embedRank = Number($<HTMLSelectElement>("embeds").value); savePrefs(); render(); };
   const search = $<HTMLInputElement>("search");
   // The transcript search across streams, for those let in (../lib/access.ts): the box, its help
@@ -1440,7 +1528,7 @@ async function withChapters(vods: VodRecord[]) {
   if (searchMod) void searchMod.then((m) => m.chaptersArrived(searching));
   if (searching) { unseen = true; return; }
   if (!guide.childElementCount) { render(); return; }
-  if (state.view === "list" && state.kind === null) {
+  if (state.view === "list" && state.kind === null && !showById(state.channel)?.chapter) {
     for (const el of guide.querySelectorAll(".strip")) { const v = stripVod.get(el); if (v) el.innerHTML = stripOf(segments(v), v); }
     return;
   }

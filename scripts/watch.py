@@ -13,7 +13,9 @@
 - Top embeds: the archive's /embeds (on the shared network, free) gives what chat is
   watching. A Kick channel in the top three is followed while it's live (Kick's
   livestream API every KICK_EVERY); its growing recording goes into live-now.json's
-  "embeds" for the live page while chat has it up (anythingelse always, chat or not: ALWAYS); when it goes offline, update.py --kick <channel> runs
+  "embeds" for the live page while chat has it up; the community shows' channels (src/lib/shows.json:
+  ALWAYS) are followed chat or not, and listed while live whenever the title is the show's (anythingelse
+  always, imreallyimportant only for The Blue Wave); when it goes offline, update.py --kick <channel> runs
   every TRY_EVERY until its recording is on the site, for up to TRY_FOR. The 6-hourly
   full update still looks for anything missed.
 
@@ -29,7 +31,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
-from common import ROOT, load_json, title_date
+from common import ROOT, kick_shows, load_json, show_title, title_date
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 LIVE_NOW = ROOT / "site" / "data" / "live-now.json"
@@ -45,8 +47,9 @@ FEED_EVERY = float(os.environ.get("FEED_EVERY_MIN", "3")) * 60
 FEED_FOR = float(os.environ.get("WATCH_HOURS", "12")) * 3600
 FORGET = 12 * 3600  # a followed channel nobody embedded for this long is dropped
 EMBED_GONE = 30 * 60  # a live embed leaves the live page once it's been out of the top three this long
-# Followed whether or not chat has it up: the overview's second channel, which gets its own LIVE button.
-ALWAYS = ("anythingelse",)
+# Followed whether or not chat has it up: the community shows' channels, which get their own LIVE buttons.
+SHOWS = kick_shows()
+ALWAYS = tuple(sorted(SHOWS))
 
 
 def log(*a):
@@ -78,13 +81,19 @@ def destiny_now():
 
 
 def kick_live(channel):
-    """True or False from Kick's livestream API; None when Kick didn't answer."""
+    """(live, title) from Kick's livestream API: live True or False, or None when Kick didn't answer."""
     try:
-        return bool(json.loads(fetch(f"https://kick.com/api/v2/channels/{channel}/livestream")).get("data"))
+        data = json.loads(fetch(f"https://kick.com/api/v2/channels/{channel}/livestream")).get("data")
+        return bool(data), (data or {}).get("session_title") or ""
     except urllib.error.HTTPError as e:
-        return False if e.code == 404 else None
+        return (False if e.code == 404 else None), ""
     except (urllib.error.URLError, TimeoutError, ValueError):
-        return None
+        return None, ""
+
+
+def is_show(channel, title):
+    """True when a live stream of `channel` counts as its community show now (see ALWAYS)."""
+    return channel in SHOWS and show_title(SHOWS[channel], title)
 
 
 def top_kick_embeds():
@@ -199,7 +208,7 @@ class Watcher:
             f = self.followed.setdefault(ch, {"since": now, "seen": now, "live": None, "checked": 0})
             f["seen"] = now
         for ch, f in list(self.followed.items()):
-            if now - f["seen"] > FORGET:
+            if now - f["seen"] > FORGET and ch not in ALWAYS:
                 del self.followed[ch]
         # The live page lists a top embed's growing recording while chat still has it up.
         gone = [ch for ch in self.live_embeds if ch not in self.followed or now - self.followed[ch]["seen"] > EMBED_GONE]
@@ -211,24 +220,32 @@ class Watcher:
     def check_followed(self, now):
         changed = False
         for ch in ALWAYS:
-            self.followed.setdefault(ch, {"since": now, "seen": now, "live": None, "checked": 0})["seen"] = now
+            self.followed.setdefault(ch, {"since": now, "seen": 0, "live": None, "checked": 0})
         for ch, f in list(self.followed.items()):
             if now - f["checked"] < KICK_EVERY:
                 continue
-            live = kick_live(ch)
+            live, title = kick_live(ch)
             f["checked"] = now
             if live is None:
                 continue
             if live:
                 if not f["live"]:
                     f["since"] = now
+                    f.pop("show", None)
                 f["live"] = True
+                if is_show(ch, title):  # the show is on: listed as if chat had it up
+                    f["seen"] = now
+                    f["show"] = True
+                rec = self.live_embeds.get(ch)
+                if rec and title and rec.get("title") != title:  # a new title (the show may start or end with it)
+                    rec["title"] = title
+                    changed = True
                 # Kick's recording of it so far, for the live page (looked for every KICK_EVERY until found).
                 if ch not in self.live_embeds and now - f["seen"] < EMBED_GONE:
                     import kick_vods
                     rec = kick_vods.live_recording(ch)
                     if rec and rec["src"]:
-                        self.live_embeds[ch] = {"channel": ch, "src": rec["src"], "start": rec["start"], "title": rec["title"]}
+                        self.live_embeds[ch] = {"channel": ch, "src": rec["src"], "start": rec["start"], "title": title or rec["title"]}
                         log(ch, "live recording found")
                         changed = True
                 continue
@@ -237,8 +254,11 @@ class Watcher:
             if ch in ALWAYS:  # stays followed, checked every KICK_EVERY
                 if f["live"]:
                     log(ch, "went offline")
-                    self.looking[ch] = {"after": f["since"], "until": now + TRY_FOR, "tried": 0}
+                    # Its recording is listed if it was the show's or chat had it up (scripts/kick_vods.py).
+                    if f.get("show") or now - f["seen"] < FORGET:
+                        self.looking[ch] = {"after": f["since"], "until": now + TRY_FOR, "tried": 0}
                 f["live"] = False
+                f.pop("show", None)
                 continue
             if f["live"]:  # was live while we followed it: its recording should be on Kick soon
                 log(ch, "went offline")
