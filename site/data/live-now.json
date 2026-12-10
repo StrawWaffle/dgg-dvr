@@ -7,6 +7,13 @@
  "title": "The Arsenal of Liberalism: Livestream at FoFCon 2026",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/10/15/44/ng2X3oA7qgfe/media/hls/master.m3u8",
  "kick_id": "01a260a0-83f0-7ddc-80fd-2cff6f89093b",
- "embeds": [],
- "checked": 1796920693
+ "embeds": [
+  {
+   "channel": "itspagi",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/10/16/52/v0XflYrcInDn/media/hls/master.m3u8",
+   "start": 1796921539,
+   "title": "RAID TIME : hyjal  peepoRiot"
+  }
+ ],
+ "checked": 1796924926
 }
