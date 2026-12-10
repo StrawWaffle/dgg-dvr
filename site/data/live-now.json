@@ -7,13 +7,6 @@
  "title": "The Arsenal of Liberalism: Livestream at FoFCon 2026",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/10/15/44/ng2X3oA7qgfe/media/hls/master.m3u8",
  "kick_id": "01a260a0-83f0-7ddc-80fd-2cff6f89093b",
- "embeds": [
-  {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/10/11/55/YBxgS5R0KEfz/media/hls/master.m3u8",
-   "start": 1796903716,
-   "title": "Life is Great  - News & Politics - Something Else?"
-  }
- ],
- "checked": 1796917655
+ "embeds": [],
+ "checked": 1796917838
 }
