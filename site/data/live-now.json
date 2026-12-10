@@ -10,12 +10,6 @@
  "ended": 1796939594,
  "embeds": [
   {
-   "channel": "adrianahlee",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/10/22/18/GVbTUKvjXdJ4/media/hls/master.m3u8",
-   "start": 1796941135,
-   "title": "NOT ENDING THE STREAM UNTIL I BEAT GTA6"
-  },
-  {
    "channel": "anythingelse",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/10/21/50/qgZ25otisATb/media/hls/master.m3u8",
    "start": 1796939409,
@@ -28,5 +22,5 @@
    "title": "NETANYAHU OUSTED | SCHUMER WINS GOVERNMENT SHUTDOWN FIGHT | NO BLUE WAVE TONIGHT"
   }
  ],
- "checked": 1796945962
+ "checked": 1796947004
 }
