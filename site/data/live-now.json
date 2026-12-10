@@ -10,6 +10,12 @@
  "ended": 1796848490,
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/10/11/55/YBxgS5R0KEfz/media/hls/master.m3u8",
+   "start": 1796903716,
+   "title": "Life is Great  - News & Politics - Something Else?"
+  },
+  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/10/8/24/32PZMxRbM0gR/media/hls/master.m3u8",
    "start": 1796891103,
@@ -22,5 +28,5 @@
    "title": "need a 1B dollar run - i need something impossible"
   }
  ],
- "checked": 1796897578
+ "checked": 1796903836
 }
