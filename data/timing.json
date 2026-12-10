@@ -24653,5 +24653,45 @@
     101.6
    ]
   ]
+ },
+ "iyMtXLZj7RE": {
+  "video": "iyMtXLZj7RE",
+  "title": "2026-12-09 destiny The Arsenal of Liberalism: Livestream at FoFCon 2026",
+  "duration": 17462,
+  "words": 53129,
+  "messages": 18136,
+  "lo": 1796827232,
+  "hi": 1796834432,
+  "window": 1796830836,
+  "onset": 1796830837,
+  "peak": 1796830845,
+  "z": 111.1,
+  "hours": [
+   [
+    0,
+    -1,
+    82.9
+   ],
+   [
+    1,
+    0,
+    46.0
+   ],
+   [
+    2,
+    0,
+    32.4
+   ],
+   [
+    3,
+    1,
+    39.4
+   ],
+   [
+    4,
+    -7,
+    31.1
+   ]
+  ]
  }
 }
