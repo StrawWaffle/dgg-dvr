@@ -9,11 +9,23 @@
  "kick_id": "01a260a0-83f0-7ddc-80fd-2cff6f89093b",
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/10/21/50/qgZ25otisATb/media/hls/master.m3u8",
+   "start": 1796939409,
+   "title": "Life is Great  - News & Politics - Something Else?"
+  },
+  {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/10/21/49/qk3Ip2550TNQ/media/hls/master.m3u8",
+   "start": 1796939369,
+   "title": "\ud83d\udea8This stream might change your life \ud83d\udea8(technically, anything is possible)\ud83d\udea8"
+  },
+  {
    "channel": "itspagi",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/10/16/52/v0XflYrcInDn/media/hls/master.m3u8",
    "start": 1796921539,
    "title": "RAID TIME : hyjal  peepoRiot"
   }
  ],
- "checked": 1796924926
+ "checked": 1796939462
 }
