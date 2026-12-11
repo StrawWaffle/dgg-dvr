@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1796920039,
- "kick_start": 1796917462,
- "youtube": "LPL0kbIkwCU",
- "youtube_start": 1796920611,
- "title": "The Arsenal of Liberalism: Livestream at FoFCon 2026",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/10/15/44/ng2X3oA7qgfe/media/hls/master.m3u8",
- "kick_id": "01a260a0-83f0-7ddc-80fd-2cff6f89093b",
- "ended": 1796939594,
+ "live": true,
+ "start": 1797027306,
+ "kick_start": 1797027306,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "boy o boy what a day | Charlie/Nikandros Stuff | Ethan Stuff | Konstantin on Jubilee?",
  "embeds": [
   {
    "channel": "drt0",
@@ -16,5 +13,5 @@
    "title": "shorty stream with muzaak"
   }
  ],
- "checked": 1797023155
+ "checked": 1797027349
 }
