@@ -10,12 +10,6 @@
  "ended": 1796939594,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/11/13/59/2GNiFd4IHU2R/media/hls/master.m3u8",
-   "start": 1796997554,
-   "title": "H3 REACT STREAM BIG DRAMA - Politics & News - Something Else?"
-  },
-  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/11/18/50/nlf8pAOKynQr/media/hls/master.m3u8",
    "start": 1797015014,
@@ -28,5 +22,5 @@
    "title": "RAID TIME : hyjal  peepoRiot"
   }
  ],
- "checked": 1797015120
+ "checked": 1797016401
 }
