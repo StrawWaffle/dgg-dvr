@@ -10,12 +10,6 @@
  "ended": 1796939594,
  "embeds": [
   {
-   "channel": "adrianahlee",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/10/23/32/2y8I19AhACgj/media/hls/master.m3u8",
-   "start": 1796945533,
-   "title": "NOT ENDING THE STREAM UNTIL I BEAT GTA6"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/10/19/51/lJO6gruxdKk7/media/hls/master.m3u8",
    "start": 1796932284,
@@ -28,5 +22,5 @@
    "title": "chiller mornin stream"
   }
  ],
- "checked": 1796982752
+ "checked": 1796991993
 }
