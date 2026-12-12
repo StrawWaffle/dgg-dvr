@@ -8,13 +8,6 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/11/22/14/BiXP6h65HguQ/media/hls/master.m3u8",
  "kick_id": "01a2672c-9a10-787c-9cf3-6bce1d908655",
  "ended": 1797041985,
- "embeds": [
-  {
-   "channel": "prsek",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/12/6/33/xbTfQCgtig82/media/hls/master.m3u8",
-   "start": 1797057200,
-   "title": "chiller mornin stream"
-  }
- ],
- "checked": 1797063237
+ "embeds": [],
+ "checked": 1797073239
 }
