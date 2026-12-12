@@ -7,6 +7,13 @@
  "title": "Short stream until 5:30 ET | Ethan Drama | Other Memes",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/12/18/35/AjaWIYLa7jSf/media/hls/master.m3u8",
  "kick_id": "01a26b89-fcd8-7b81-9cc0-80a8026c126f",
- "embeds": [],
- "checked": 1797106306
+ "embeds": [
+  {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/12/23/53/dauwA3KVLTQD/media/hls/master.m3u8",
+   "start": 1797119590,
+   "title": "Plotting my revenge"
+  }
+ ],
+ "checked": 1797119689
 }
