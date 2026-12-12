@@ -14,7 +14,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/10/19/51/lJO6gruxdKk7/media/hls/master.m3u8",
    "start": 1796932284,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "viebax",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/S6VjfCEqfJVS/2026/12/12/13/43/GCqplk7DTxsz/media/hls/master.m3u8",
+   "start": 1797083041,
+   "title": "Woozy & Drowsy, Still Rolling \ud83e\udd74 | TFT #282"
   }
  ],
- "checked": 1797084336
+ "checked": 1797085553
 }
