@@ -5,6 +5,8 @@
  "youtube": null,
  "youtube_start": null,
  "title": "streamin' and memein' and dreamin' | maybe short stream we'll see",
+ "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/13/19/28/BziK8UUIyt2c/media/hls/master.m3u8",
+ "kick_id": "01a270e0-9480-747d-a100-a3cc76af6d8c",
  "embeds": [
   {
    "channel": "gemzar",
@@ -25,5 +27,5 @@
    "title": "\ud83d\udedcLIVE\ud83d\udedcALERT\ud83d\udedcLOCKIN\ud83d\udedcBIG\ud83d\udedcDAY\ud83d\udedcDRAMA\ud83d\udedcNEWS\ud83d\udedcVIDEOS\ud83d\udedcHYPERCODING\ud83d\udedcREAL VIDEO GAMES\ud83d\udedcFOR EVERYONE\ud83d\udedcASTRA MEGACOOKING TODAY\ud83d\udedcPULL UP\ud83d\udedc"
   }
  ],
- "checked": 1797190152
+ "checked": 1797190221
 }
