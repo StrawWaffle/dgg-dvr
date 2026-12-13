@@ -21,7 +21,7 @@ import io
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
-from common import ROOT, get, load_json
+from common import ROOT, get, load_json, tidy
 
 # December 2026; its front page links every other month, and newer months link back.
 START = "1yFOD3KR1BDesNQgjB9IQH7HNTIiPc5u1FswLc90w-P4"
@@ -124,8 +124,9 @@ def this_month(z, strings):
     return None
 
 
-def chapters(z, strings, refs=None):
-    """{video id: [[seconds, label]]} from every weekly tab; `refs` gets {video: {seconds: (tab, row)}}."""
+def chapters(z, strings, refs=None, in_order=False):
+    """{video id: [[seconds, label]]} from every weekly tab; `refs` gets {video: {seconds: (tab, row)}}.
+    in_order: rows with the same time stay in sheet order (else sorted by label too)."""
     out = {}
     for name, path, rels in sheets(z)[1:]:
         grid = cells(z, path, rels, strings)
@@ -148,7 +149,38 @@ def chapters(z, strings, refs=None):
                 out.setdefault(m[1], []).append([int(t[1]), f"{subject}: {topic}" if subject and topic else subject or topic])
                 if refs is not None:
                     refs.setdefault(m[1], {}).setdefault(int(t[1]), (name, r))
-    return {k: sorted(v) for k, v in out.items()}
+    return {k: sorted(v, key=(lambda c: c[0]) if in_order else None) for k, v in out.items()}
+
+
+_gids = {}  # sheet id -> {tab: gid}, for live_rows (a new week's tab: read again once)
+
+
+def live_rows(video, month):
+    """[[seconds, label, "sheet/gid/row"]] the sheet has for `video` right now: one fresh download of
+    `month`'s spreadsheet ('YYYY-MM', else the newest month known). For a stream still going on:
+    the editors write the rows as he streams, linking his YouTube live stream with ?t=, and change
+    them until the week is done, so this is a draft each time it's read. Seconds are on the YouTube
+    stream's clock."""
+    months = load_json(MONTHS, {})
+    sid = months.get(month) or (months[max(months)] if months else START)
+    z = workbook(sid, cache=False)
+    refs = {}
+    found = chapters(z, shared(z), refs, in_order=True).get(video, [])
+    # Rows not filled in yet sit at ?t=0 (the week's template, or one being typed): only the
+    # first row at 0 is the stream's start.
+    found = tidy([c for i, c in enumerate(found) if c[0] or not i])
+    tabs = {tab for tab, _ in refs.get(video, {}).values()}
+    if tabs - set(_gids.get(sid, {})):
+        try:
+            _gids[sid] = tab_gids(sid, cache=False)
+        except OSError:
+            pass
+    gids, where = _gids.get(sid, {}), refs.get(video, {})
+    out = []
+    for t, label in found:
+        tab, row = where.get(t, (None, None))
+        out.append([t, label, f"{sid}/{gids[tab]}/{row}"] if tab in gids else [t, label])
+    return out
 
 
 def main(refresh_all=False):

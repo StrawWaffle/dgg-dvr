@@ -16,6 +16,10 @@ export interface TopEmbed {
 export interface LiveNow {
   live: boolean; start?: number | null; kick_start?: number | null; title?: string; kick_src?: string | null; ended?: number;
   youtube?: string | null; youtube_start?: number | null; embeds?: LiveRec[]; top?: TopEmbed[];
+  /** /now.json only: the LWOD sheet's rows for his YouTube stream so far, seconds on YouTube's clock
+   * (the watcher reads the sheet every few minutes while he's live and for a few hours after). A
+   * draft: the editors add, fix and retime rows until the week is done. */
+  chapters?: [t: number, label: string, row?: string][]; chapters_checked?: number;
 }
 
 /** The live data, or null when neither answers. The first time on the overview, what its page asked

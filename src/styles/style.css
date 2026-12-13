@@ -385,6 +385,7 @@ body.resizing iframe { pointer-events: none; }
 #chap-list .k { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
 #chap-list .x { display: block; line-height: 1.35; overflow-wrap: anywhere; }
 #chap-list li { position: relative; }
+#chap-list li.draft { padding: 8px 10px; color: var(--muted); font-size: 11px; line-height: 1.4; }
 #chap-list a.row {
   position: absolute; top: 5px; right: 10px; padding: 0 4px; font-size: 11px; letter-spacing: .04em;
   color: var(--muted); text-decoration: none; border: 1px solid transparent;

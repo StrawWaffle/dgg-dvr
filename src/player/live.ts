@@ -6,6 +6,8 @@ import { state } from "./state";
 import { toast } from "./chapters";
 import type { Vod } from "../lib/types";
 import { fetchNow } from "../lib/now";
+import { chaptersChanged } from "./chapters";
+import type { Chapter } from "../lib/types";
 
 const EDGE = 30; // seconds from the end that count as caught up (Kick's recording reloads every ~15 s)
 const AGAIN = 120;
@@ -30,7 +32,33 @@ function stillLive(v: Vod): void {
   });
 }
 
+// Destiny's stream while it's on (and Kick's copy for a few hours after): the LWOD sheet's rows so
+// far, from /now.json, asked every minute while it plays. The rows link his YouTube stream, so on
+// Kick's recording they move by the difference between the two go-live times. A tape with chapters
+// of its own (from the index) never asks; any other tape asks once and stops.
+const SHEET_EVERY = 60000;
+let sheetFor: Vod | null = null, sheetNext = 0, sheetOff = false;
+function sheetTick(): void {
+  const v = state.vod;
+  if (!v || !v.custom || v.clock || !(v.kick || v.live) || (v.chapters.length && !v.draftChapters)) return;
+  if (sheetFor !== v) { sheetFor = v; sheetNext = 0; sheetOff = false; }
+  if (sheetOff || Date.now() < sheetNext) return;
+  sheetNext = Date.now() + SHEET_EVERY;
+  void fetchNow().then((d) => {
+    if (!d || state.vod !== v) return;
+    const onKick = !!v.kick && !!d.kick_src && v.kick === d.kick_src, onYt = !v.kick && !!d.youtube && v.id === d.youtube;
+    if (!onKick && !onYt) { sheetOff = true; return; }
+    if (!d.chapters?.length) return;
+    const shift = onKick ? (d.youtube_start || d.start || 0) - (d.kick_start || d.start || 0) : 0;
+    const list: Chapter[] = d.chapters.map(([t, label, row]) => (row ? [Math.max(0, t + shift), label, row] : [Math.max(0, t + shift), label]));
+    if (JSON.stringify(list) === JSON.stringify(v.chapters)) return;
+    v.chapters = list; v.draftChapters = true;
+    chaptersChanged();
+  });
+}
+
 export function liveTick(t: number): void {
+  sheetTick();
   if (state.vod?.live) stillLive(state.vod);
   const v = state.vod, p = state.player;
   if (!v || !v.live || !p || !state.ready) return;

@@ -44,7 +44,7 @@ export function showSide(which: Side): void {
   if (which === "search") { $("chat-search").focus(); runSearch(); }
 }
 
-function fillChapterList() {
+function fillChapterList(quiet = false) {
   const list = $("chap-list");
   list.textContent = "";
   (state.vod ? state.vod.chapters : []).forEach(([t, label, row], i) => {
@@ -67,8 +67,18 @@ function fillChapterList() {
     }
     list.append(li);
   });
+  if (state.vod?.draftChapters && state.vod.chapters.length) { // last, so the list's children still match the chapters
+    const li = document.createElement("li");
+    li.className = "draft";
+    li.textContent = "From the Last Week on Destiny sheet as its editors write it: chapters show up a few minutes late and may still change.";
+    list.append(li);
+  }
   saveRules();
-  showSide(side);
+  if (!quiet) { showSide(side); return; }
+  // Only the CHAPTERS tab: the panel showing stays as it is (a search isn't run again).
+  const has = !!(state.vod && state.vod.chapters.length);
+  $("ptab-chapters").hidden = !has;
+  if (!has && !list.hidden) showSide("chat");
 }
 let listNow = -2;
 function syncChapterList(i: number) {
@@ -117,7 +127,8 @@ function saveRules() {
     p.setAttribute("aria-pressed", String(KINDS.every(([k]) => (want[k] || "play") === (rules[k] || "play"))));
   });
   menu.querySelectorAll<HTMLElement>("button[data-rate]").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.rate! === fastRate)));
-  [...$("chap-list").children].forEach((li, i) => { li.classList.toggle("skip", isSkipped(i)); li.classList.toggle("fast", isFast(i)); });
+  const n = state.vod ? state.vod.chapters.length : 0; // the draft note after a live stream's chapters isn't one
+  [...$("chap-list").children].forEach((li, i) => { if (i < n) { li.classList.toggle("skip", isSkipped(i)); li.classList.toggle("fast", isFast(i)); } });
   if (fastI >= 0) { fastI = -1; checkFast(); }
 }
 function fillRates() {
@@ -270,6 +281,14 @@ function showEndCard() {
   more.className = "more"; more.href = "./"; more.textContent = "ALL STREAMS →";
   card.append(head, grid, more);
   card.hidden = false;
+}
+
+/** The tape's chapters changed as it plays (a live stream's, from the sheet: live.ts). The panel
+ * that's showing stays; the CHAPTERS tab and the chapter keys appear with the first ones. */
+export function chaptersChanged(): void {
+  $("ch-prev").hidden = $("ch-next").hidden = !vod().chapters.length;
+  lastI = null; lastT = null; listNow = -2; // a chapter that moved isn't playback running into it
+  fillChapterList(true);
 }
 
 /** Called from open() for each new tape. */
