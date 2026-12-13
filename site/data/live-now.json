@@ -22,11 +22,17 @@
    "title": "DGG Radio"
   },
   {
+   "channel": "gemzar",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/13/16/43/HSMJBPXVjXJ4/media/hls/master.m3u8",
+   "start": 1797180193,
+   "title": "not sure what i'm doing today but it's probably not gonna be any good"
+  },
+  {
    "channel": "itspagi",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/13/14/34/NzZhFCidUG8q/media/hls/master.m3u8",
    "start": 1797172450,
    "title": "RAID TIME : winterspring"
   }
  ],
- "checked": 1797176276
+ "checked": 1797183627
 }
