@@ -10,12 +10,6 @@
  "ended": 1797119754,
  "embeds": [
   {
-   "channel": "bingsama",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/1TG0yQmI5yO5/2026/12/13/7/6/sNAYnua5L6tx/media/hls/master.m3u8",
-   "start": 1797145621,
-   "title": "ALARMA I am live ALARMA"
-  },
-  {
    "channel": "dariusirl",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/12/23/53/dauwA3KVLTQD/media/hls/master.m3u8",
    "start": 1797119590,
@@ -28,5 +22,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1797154156
+ "checked": 1797154953
 }
