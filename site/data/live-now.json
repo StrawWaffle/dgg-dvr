@@ -8,13 +8,6 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/12/18/35/AjaWIYLa7jSf/media/hls/master.m3u8",
  "kick_id": "01a26b89-fcd8-7b81-9cc0-80a8026c126f",
  "ended": 1797119754,
- "embeds": [
-  {
-   "channel": "drt0",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/13/9/26/mV2YTVKXgaSL/media/hls/master.m3u8",
-   "start": 1797153979,
-   "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
-  }
- ],
- "checked": 1797167541
+ "embeds": [],
+ "checked": 1797167662
 }
