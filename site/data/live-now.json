@@ -10,12 +10,6 @@
  "ended": 1797119754,
  "embeds": [
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/13/7/33/3xXy3scqvCPe/media/hls/master.m3u8",
-   "start": 1797147196,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "gemzar",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/13/16/43/HSMJBPXVjXJ4/media/hls/master.m3u8",
    "start": 1797180193,
@@ -28,5 +22,5 @@
    "title": "RAID TIME : winterspring"
   }
  ],
- "checked": 1797183813
+ "checked": 1797185399
 }
