@@ -18,6 +18,10 @@
   always, imreallyimportant only for The Blue Wave); when it goes offline, update.py --kick <channel> runs
   every TRY_EVERY until its recording is on the site, for up to TRY_FOR. The 6-hourly
   full update still looks for anything missed.
+- Live chapters: while Destiny is live, the LWOD sheet's rows for his YouTube stream (the editors
+  write them as he streams) every LWOD_EVERY, and for LWOD_AFTER once he's ended, every
+  LWOD_AFTER_EVERY, while they finish them. Kept in data/cache/live-chapters.json (not published:
+  /now.json adds them, scripts/live_addon.py), so a stream doesn't commit and rebuild the site.
 
 Everything here is cheap: about one request a minute to destiny.gg and the archive, one to
 Kick per followed channel every few minutes, the feed every few minutes after a stream.
@@ -45,6 +49,10 @@ TRY_EVERY = float(os.environ.get("KICK_TRY_EVERY_MIN", "2")) * 60
 TRY_FOR = float(os.environ.get("KICK_TRY_FOR_MIN", "60")) * 60
 FEED_EVERY = float(os.environ.get("FEED_EVERY_MIN", "3")) * 60
 FEED_FOR = float(os.environ.get("WATCH_HOURS", "12")) * 3600
+LWOD_EVERY = float(os.environ.get("LWOD_EVERY_MIN", "5")) * 60
+LWOD_AFTER = float(os.environ.get("LWOD_AFTER_HOURS", "6")) * 3600
+LWOD_AFTER_EVERY = float(os.environ.get("LWOD_AFTER_EVERY_MIN", "15")) * 60
+LIVE_CHAPTERS = ROOT / "data" / "cache" / "live-chapters.json"
 FORGET = 12 * 3600  # a followed channel nobody embedded for this long is dropped
 EMBED_GONE = 30 * 60  # a live embed leaves the live page once it's been out of the top three this long
 # Followed whether or not chat has it up: the community shows' channels, which get their own LIVE buttons.
@@ -148,6 +156,7 @@ class Watcher:
         self.looking = {}   # channel -> {after, until, tried}
         self.feed_until = 0
         self.feed_checked = 0
+        self.lwod_checked = 0
         self.status = {}
 
     def offline(self, why):
@@ -160,7 +169,7 @@ class Watcher:
     def tick(self):
         now = time.time()
         for name, fn in (("destiny", self.check_destiny), ("embeds", self.check_embeds), ("kick", self.check_followed),
-                         ("recordings", self.check_recordings), ("upload", self.check_upload)):
+                         ("recordings", self.check_recordings), ("upload", self.check_upload), ("lwod", self.check_lwod)):
             try:
                 fn(now)
             except Exception as e:
@@ -287,6 +296,35 @@ class Watcher:
             if ch in self.looking and has_recording(ch, self.looking[ch]["after"]):
                 log(ch, "recording is on the site")
                 del self.looking[ch]
+
+    def check_lwod(self, now):
+        """The sheet's rows for Destiny's YouTube stream, while he's live and for a while after."""
+        d = self.destiny
+        if not d.get("youtube"):
+            return
+        if d.get("live"):
+            every = LWOD_EVERY
+        elif d.get("ended") and now - d["ended"] < LWOD_AFTER:
+            every = LWOD_AFTER_EVERY
+        else:
+            return
+        if now - self.lwod_checked < every:
+            return
+        self.lwod_checked = now
+        import lwod_sheet
+        month = time.strftime("%Y-%m", time.gmtime(d.get("youtube_start") or d.get("start") or now))
+        rows = lwod_sheet.live_rows(d["youtube"], month)
+        try:
+            old = load_json(LIVE_CHAPTERS, {})
+        except ValueError:
+            old = {}
+        if old.get("youtube") != d["youtube"] or old.get("chapters") != rows:
+            log("LWOD sheet:", len(rows), "chapters for", d["youtube"])
+        LIVE_CHAPTERS.parent.mkdir(parents=True, exist_ok=True)
+        tmp = LIVE_CHAPTERS.with_suffix(".tmp")  # /now.json reads it from another thread
+        tmp.write_text(json.dumps({"youtube": d["youtube"], "chapters": rows, "checked": int(now)},
+                                  ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+        os.replace(tmp, LIVE_CHAPTERS)
 
     def check_upload(self, now):
         if not self.feed_until:

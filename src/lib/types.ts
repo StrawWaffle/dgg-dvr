@@ -46,6 +46,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   /** A live stream: Kick's recording still being written (the player keeps reloading it), or a
    *  YouTube live stream. */
   live?: boolean;
+  /** Chapters from the LWOD sheet as it's being written (player/live.ts): may still change. */
+  draftChapters?: boolean;
   /** Whose live stream (a Kick channel; "destiny" for his), for the caught-up toast's bigscreen link. */
   channel?: string;
   /** Where a custom tape's start came from: "kick", "kick-path", "youtube", "hand". */

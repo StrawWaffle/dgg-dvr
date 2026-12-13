@@ -28,6 +28,7 @@ import urllib.request
 
 import archive
 import kick_live
+from common import ROOT, load_json
 
 LIST_S = float(os.environ.get("LIVE_LIST_S", "30"))      # chat's embeds, asked of the archive at most this often
 LOOKUP_S = float(os.environ.get("LIVE_LOOKUP_S", "120"))  # a stream's address, kept this long
@@ -222,6 +223,14 @@ def now(base):
     and anythingelse), plus "top", chat's embeds on every platform, most watched first, each with where
     it plays. Answered from what's kept here; no request goes out that embeds() wouldn't make anyway."""
     live = kick_live.live_now()
+    # The LWOD sheet's rows for his YouTube stream as the watcher last read them (watch.py check_lwod):
+    # seconds on YouTube's clock, a draft the editors are still writing.
+    try:
+        ch = load_json(ROOT / "data" / "cache" / "live-chapters.json", {})
+    except (OSError, ValueError):
+        ch = {}
+    if live.get("youtube") and ch.get("youtube") == live["youtube"] and ch.get("chapters"):
+        live = {**live, "chapters": ch["chapters"], "chapters_checked": ch.get("checked")}
     recs = {str(e.get("channel", "")).lower(): e for e in live.get("embeds") or []}
     top = []
     for rank, e in enumerate(embeds()):

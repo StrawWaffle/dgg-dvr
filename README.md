@@ -254,6 +254,15 @@ A container on the home server, as its own stack beside dgg-archive (on the
   start), both straight into the player (`watch.html?kick=…&live=1` keeps reloading Kick's
   growing playlist; YouTube's live stream until Kick's recording is found). Reaching the live
   edge shows a toast with a link to destiny.gg's bigscreen with that stream up.
+- **Live chapters**: while he's live (every 5 minutes) and for 6 hours after (every 15), one
+  fresh download of the month's LWOD sheet gives the rows its editors have written so far for
+  his YouTube stream (`lwod_sheet.live_rows`; rows still at `?t=0` past the first are left out as
+  unfinished). They go to `data/cache/live-chapters.json`, not the repo, and `/now.json` adds
+  them as `chapters` (seconds on YouTube's clock), so a stream doesn't commit or rebuild the
+  site. The player asks every minute while it plays his live tape or Kick's copy of it, moves
+  them by the gap between the YouTube and Kick go-live times, and swaps the list in whenever it
+  changes, with a note that they're a draft. `LWOD_EVERY_MIN`, `LWOD_AFTER_HOURS`,
+  `LWOD_AFTER_EVERY_MIN` change the timing.
 - **When his stream ends** (destiny.gg, or dgg-archive's `stream.offline` webhook to
   `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
   until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's

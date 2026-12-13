@@ -16,7 +16,7 @@ import sys
 from datetime import datetime
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
-from common import ROOT, get, load_json
+from common import ROOT, get, load_json, tidy
 import sync_check
 
 # OmniBased also archives other channels; their titles carry their handle after the date.
@@ -33,24 +33,6 @@ ARCHIVE = load_json(ROOT / "data" / "lwod-archive.json", {})  # scripts/lwod_arc
 PREVIOUS = {v["id"]: v["chapters"] for v in load_json(ROOT / "site" / "data" / "vods.json", [])}
 LIVE = load_json(ROOT / "data" / "live.json", {})  # scripts/live_starts.py: go-live from chat's !live replies
 DATES = {}
-
-
-def tidy(ch):
-    """The sheet's empty template rows (a subject, no topic, no time) come through as a pile of
-    chapters at 0:00: there, keep only those with a topic (or the first, if none has one).
-    Also drop an END that isn't last, and exact repeats."""
-    if not ch:
-        return ch
-    at0 = [c for c in ch if c[0] == 0]
-    keep0 = [c for c in at0 if ": " in c[1] and not c[1].endswith(": END")] or at0[:1]
-    out, seen = [], set()
-    last = max(t for t, _ in ch)
-    for c in keep0 + [c for c in ch if c[0] != 0]:
-        if (c[0], c[1]) in seen or (c[1].split(": ")[-1].strip() == "END" and c[0] != last):
-            continue
-        seen.add((c[0], c[1]))
-        out.append(c)
-    return out
 
 
 def chapters(video):
