@@ -10,11 +10,17 @@
  "ended": 1797119754,
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/13/13/22/siySuhCYPfga/media/hls/master.m3u8",
+   "start": 1797168158,
+   "title": "No Drama Here Bingchillin - Politics & News - Something Else?"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/13/7/33/3xXy3scqvCPe/media/hls/master.m3u8",
    "start": 1797147196,
    "title": "DGG Radio"
   }
  ],
- "checked": 1797167854
+ "checked": 1797168282
 }
