@@ -10,17 +10,11 @@
  "ended": 1797119754,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/12/23/53/dauwA3KVLTQD/media/hls/master.m3u8",
-   "start": 1797119590,
-   "title": "Plotting my revenge"
-  },
-  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/13/9/26/mV2YTVKXgaSL/media/hls/master.m3u8",
    "start": 1797153979,
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1797154953
+ "checked": 1797155870
 }
