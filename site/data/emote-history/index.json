@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14T15:20:09Z",
+ "generated": "2026-12-14T16:20:14Z",
  "files": {
   "emotes/emotes.css": [
    {
@@ -1551,10 +1551,17 @@
    },
    {
     "from": "2026-12-09T17:52:11Z",
-    "until": null,
+    "until": "2026-12-14T15:19:02Z",
     "after": null,
     "source": "cdn",
     "file": "files/5d0dce626ad45624e4dd.css"
+   },
+   {
+    "from": "2026-12-14T15:19:02Z",
+    "until": null,
+    "after": null,
+    "source": "cdn",
+    "file": "files/cb04fe544de3fced2859.css"
    }
   ],
   "emotes/emotes.json": [
