@@ -43,6 +43,10 @@ button { font: inherit; color: inherit; }
 @media (min-width: 1760px) { :root { --z: 1.2; zoom: 1.2; } }
 @media (min-width: 2300px) { :root { --z: 1.5; zoom: 1.5; } }
 @media (min-width: 3000px) { :root { --z: 2; zoom: 2; } }
+/* Chrome draws a <video>'s own controls wrongly under zoom: the timeline's fill runs ahead of the
+   time by the zoom (at 1.5, 2:12 of 7:20 filled to 45%). Its controls are drawn unzoomed; its
+   size, set in percentages, stays the same. */
+video { zoom: calc(1 / var(--z)); }
 
 /* Top bar: the wordmark and the tape slot. */
 .bar {
