@@ -24733,5 +24733,70 @@
     116.4
    ]
   ]
+ },
+ "hfURtf1QUvI": {
+  "video": "hfURtf1QUvI",
+  "title": "2026-12-10 destiny The Arsenal of Liberalism: Livestream at FoFCon 2026",
+  "duration": 2480,
+  "words": 6009,
+  "messages": 200797,
+  "lo": 1796817600,
+  "hi": 1796990400,
+  "window": 1796917469,
+  "onset": 1796917471,
+  "peak": 1796917471,
+  "z": 41.3,
+  "hours": [
+   [
+    0,
+    0,
+    41.0
+   ]
+  ]
+ },
+ "smfrws0j5Jw": {
+  "video": "smfrws0j5Jw",
+  "title": "2026-12-10 destiny The Arsenal of Liberalism: Livestream at FoFCon 2026",
+  "duration": 19298,
+  "words": 62250,
+  "messages": 22219,
+  "lo": 1796916439,
+  "hi": 1796923639,
+  "window": 1796920055,
+  "onset": 1796920055,
+  "peak": 1796920058,
+  "z": 96.8,
+  "hours": [
+   [
+    0,
+    2,
+    44.4
+   ],
+   [
+    1,
+    22,
+    13.1
+   ],
+   [
+    2,
+    -2,
+    56.9
+   ],
+   [
+    3,
+    -2,
+    41.9
+   ],
+   [
+    4,
+    6,
+    26.8
+   ],
+   [
+    5,
+    1,
+    54.1
+   ]
+  ]
  }
 }
