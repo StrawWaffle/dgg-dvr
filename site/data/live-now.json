@@ -20,7 +20,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/14/5/55/o8zqS9512wZJ/media/hls/master.m3u8",
    "start": 1797227755,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "gemzar",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/14/16/35/QZI2fKcPjcYG/media/hls/master.m3u8",
+   "start": 1797266153,
+   "title": "uh just going live to draw a little like i usually do nothing suspicious"
   }
  ],
- "checked": 1797251395
+ "checked": 1797271772
 }
