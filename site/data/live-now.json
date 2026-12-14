@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797190096,
- "kick_start": 1797190096,
- "youtube": "0ehur7kqh1A",
- "youtube_start": 1797190096,
- "title": "streamin' and memein' and dreamin' | maybe short stream we'll see",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/13/19/28/BziK8UUIyt2c/media/hls/master.m3u8",
- "kick_id": "01a270e0-9480-747d-a100-a3cc76af6d8c",
- "ended": 1797217766,
+ "live": true,
+ "start": 1797271909,
+ "kick_start": 1797271909,
+ "youtube": "53w3oBRoqbI",
+ "youtube_start": 1797271916,
+ "title": "streamin' and memein' and dreamin'",
  "embeds": [
   {
    "channel": "anythingelse",
@@ -28,5 +25,5 @@
    "title": "uh just going live to draw a little like i usually do nothing suspicious"
   }
  ],
- "checked": 1797271772
+ "checked": 1797271961
 }
