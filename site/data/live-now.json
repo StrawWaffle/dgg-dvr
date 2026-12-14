@@ -9,12 +9,6 @@
  "kick_id": "01a275c0-f288-724d-a7ab-f66e86f4d1f5",
  "embeds": [
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/14/5/55/o8zqS9512wZJ/media/hls/master.m3u8",
-   "start": 1797227755,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "h3podcast",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/x1q0axC7AVVw/2026/12/14/22/51/ACcKGp7zJv5T/media/hls/master.m3u8",
    "start": 1797288712,
@@ -27,5 +21,5 @@
    "title": "THE BLUE WAVE PODCAST @ 6 PM EST W/ REP. DAN GOLDMAN (NY-10)"
   }
  ],
- "checked": 1797289165
+ "checked": 1797290459
 }
