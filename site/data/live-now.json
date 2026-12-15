@@ -7,6 +7,13 @@
  "title": "streamin' and memein' and dreamin'",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/14/18/11/5phqOYX8vafP/media/hls/master.m3u8",
  "kick_id": "01a275c0-f288-724d-a7ab-f66e86f4d1f5",
- "embeds": [],
- "checked": 1797303395
+ "embeds": [
+  {
+   "channel": "adrianahlee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/14/23/1/mUDWIReKdgIJ/media/hls/master.m3u8",
+   "start": 1797289282,
+   "title": "Baking Cookies | Kickmas Day 2"
+  }
+ ],
+ "checked": 1797307653
 }
