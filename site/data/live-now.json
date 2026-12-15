@@ -5,6 +5,8 @@
  "youtube": null,
  "youtube_start": null,
  "title": "debating Ryan Mullally at 6:30 PM ET",
+ "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/15/20/36/aMunKFjYqzMG/media/hls/master.m3u8",
+ "kick_id": "01a27b6b-66f0-7ab5-abe8-9b3ec06c2934",
  "embeds": [
   {
    "channel": "drt0",
@@ -13,5 +15,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1797367057
+ "checked": 1797367118
 }
