@@ -10,12 +10,6 @@
  "ended": 1797307787,
  "embeds": [
   {
-   "channel": "adrianahlee",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/14/23/1/mUDWIReKdgIJ/media/hls/master.m3u8",
-   "start": 1797289282,
-   "title": "Not ending until I beat the game | Kickmass Day 2"
-  },
-  {
    "channel": "anythingelse",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/15/12/29/igoZVim5AtDf/media/hls/master.m3u8",
    "start": 1797337756,
@@ -28,5 +22,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1797337767
+ "checked": 1797339960
 }
