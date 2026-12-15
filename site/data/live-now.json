@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1797271909,
  "kick_start": 1797271909,
  "youtube": "53w3oBRoqbI",
@@ -7,6 +7,7 @@
  "title": "streamin' and memein' and dreamin'",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/14/18/11/5phqOYX8vafP/media/hls/master.m3u8",
  "kick_id": "01a275c0-f288-724d-a7ab-f66e86f4d1f5",
+ "ended": 1797307787,
  "embeds": [
   {
    "channel": "adrianahlee",
@@ -21,5 +22,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1797307718
+ "checked": 1797307787
 }
