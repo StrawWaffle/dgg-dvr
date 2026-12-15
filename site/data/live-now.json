@@ -16,11 +16,17 @@
    "title": "Not ending until I beat the game | Kickmass Day 2"
   },
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/15/12/29/igoZVim5AtDf/media/hls/master.m3u8",
+   "start": 1797337756,
+   "title": "No Drama Here Bingchillin - Politics & News - Something Else?"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/15/5/57/JYBvdIpd0QdD/media/hls/master.m3u8",
    "start": 1797314262,
    "title": "DGG Radio"
   }
  ],
- "checked": 1797328127
+ "checked": 1797337767
 }
