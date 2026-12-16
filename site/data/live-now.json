@@ -10,12 +10,6 @@
  "ended": 1797400158,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/16/15/7/Swacz16ocVfR/media/hls/master.m3u8",
-   "start": 1797433670,
-   "title": "No Drama Here Bingchillin - Politics & News - Something Else?"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/16/6/0/1Jzsre4EAMp1/media/hls/master.m3u8",
    "start": 1797400853,
@@ -34,5 +28,5 @@
    "title": "Reading the Tamara doc"
   }
  ],
- "checked": 1797444878
+ "checked": 1797444943
 }
