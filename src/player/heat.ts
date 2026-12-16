@@ -1,5 +1,6 @@
 // The activity strip: chat messages per minute as dots, chapter starts along the top (amber where
-// the transcript search found its words), the playhead in red. Click to jump (near a chapter mark: to its start).
+// the transcript search found its words), the playhead in red, a dotted column where the upload
+// joins two of Kick's recordings of a stream it saved in pieces. Click to jump (near a chapter mark: to its start).
 import type { ChatMessage } from "../lib/types";
 import { fmt } from "../lib/time";
 import { $, pageZoom } from "../ui/dom";
@@ -40,9 +41,14 @@ export function drawHeat(t: number): void {
   const said = new Set<number>(); // where the transcript search found the words: amber
   if (state.said.id === v.id) for (const m of state.said.minutes) said.add(Math.floor((m * 60) / per));
   const head = Math.floor(t / per);
+  // Where Kick saved the stream in pieces and the upload joins them: a dotted column, top to bottom,
+  // with the chat dots on each side left out.
+  const joins = new Set((v.joins ?? []).map(([a]) => Math.floor(a / per)));
   const skipped = v.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? "" : isSkipped(i) ? "skip" : isFast(i) ? "fast" : ""; }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
+    if (joins.has(x)) return y % 2 ? VFD.dim : VFD.mark;
+    if (y > 0 && (joins.has(x - 1) || joins.has(x + 1))) return VFD.dim; // a dark column each side: a break
     if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white
     const on = Math.ceil(Math.sqrt(level[x]! / max) * (HEAT_ROWS - 1));
     return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
@@ -59,7 +65,11 @@ export function initHeat(): void {
     const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
     const n = state.minutes[Math.floor(s / 60)] || 0;
     const i = chapterAt(s);
-    tip.replaceChildren(preview(s), `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}`);
+    // Near a join (within two columns of the strip): say so, and which recording comes next.
+    const near = HEAT_PITCH * 2 / heat.clientWidth * vod().duration;
+    const j = (state.vod.joins ?? []).findIndex(([a]) => Math.abs(a - s) <= near);
+    const join = j < 0 ? "" : ` · KICK'S RECORDING ${j + 2} STARTS HERE, ${state.vod.joins![j]![1]} S OF THE STREAM MISSING`;
+    tip.replaceChildren(preview(s), `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}${join}`);
     tip.style.left = Math.min(Math.max((e.clientX - heat.getBoundingClientRect().left) / pageZoom(), 140), heat.clientWidth - 140) + "px";
     tip.hidden = false;
   });
