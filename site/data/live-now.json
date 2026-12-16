@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1797366966,
  "kick_start": 1797366966,
  "youtube": "L0D9WbiY0jc",
@@ -7,6 +7,7 @@
  "title": "debating Ryan Mullally at 6:30 PM ET",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/15/20/36/aMunKFjYqzMG/media/hls/master.m3u8",
  "kick_id": "01a27b6b-66f0-7ab5-abe8-9b3ec06c2934",
+ "ended": 1797400158,
  "embeds": [
   {
    "channel": "adrianahlee",
@@ -27,5 +28,5 @@
    "title": "\ud83d\udc03LIVE\ud83d\udc03ALERT\ud83d\udc03DRAMA\ud83d\udc03NEWS\ud83d\udc03VIDEOS\ud83d\udc03REACTS\ud83d\udc03THINGS\ud83d\udc03LOCK IN\ud83d\udc03SLOP CODDING A LITTLE\ud83d\udc03BIG PROGRESS\ud83d\udc03ON GAME\ud83d\udc03MAYBE RELEASE TODAY?\ud83d\udc03BOOP\ud83d\udc03"
   }
  ],
- "checked": 1797400093
+ "checked": 1797400158
 }
