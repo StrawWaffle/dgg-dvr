@@ -250,6 +250,9 @@ async function make() {
   try {
     setStatus("READING THE PLAYLIST…");
     const all = await pieces(lv.url);
+    // Where Kick saved the stream in pieces, a clip comes from the one playing (its playlist was read).
+    if (player.partAt(a) !== player.playingPart || player.partAt(b) !== player.playingPart)
+      throw new Error(player.partAt(a) !== player.partAt(b) ? "Kick saved this stream in two recordings, and a clip can't cross from one to the other" : "play that part first, then clip it");
     const ka = player.inner(a), kb = player.inner(b); // in the recording's own time
     const part = all.filter((p) => p.start + p.dur > ka && p.start < kb);
     if (!part.length) throw new Error("that part isn't in the recording");

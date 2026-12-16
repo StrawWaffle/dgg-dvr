@@ -104,7 +104,8 @@ export function status(): void {
     el.append(" ", b);
   } else {
     // Kick's own copy is timed by Kick whatever the upload's timing: chat follows its go-live exactly.
-    el.textContent = v.viaKick ? `${v.date} · PLAYING KICK'S COPY, TIMED BY KICK · ${kickExpiry(v.viaKick.expires)}`
+    const parts = v.viaKick && v.viaKick.parts.length > 1 ? ` (${v.viaKick.parts.length} RECORDINGS, ONE AFTER THE OTHER)` : "";
+    el.textContent = v.viaKick ? `${v.date} · PLAYING KICK'S COPY${parts}, TIMED BY KICK · ${kickExpiry(v.viaKick.expires)}`
       : `${v.date} · ${({ kick: "TIMED BY KICK", screen: "TIMED FROM ON-SCREEN CHAT", live: "ROUGH TIMING FROM !LIVE · SYNC WITH FIND OR − +" } as Record<string, string>)[v.source] || "TIMED FROM CHAT"}`;
   }
 }

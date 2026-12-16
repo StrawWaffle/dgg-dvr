@@ -19,7 +19,7 @@ export const rowRef = ([, sheet, gid, row]) => `${sheet}/${gid}/${row}`;
  * data/lwod-archive-rows.json) gives a chapter its sheet row when the seconds match. */
 export function tapeFiles(vods, rows = {}) {
   const files = new Map();
-  files.set("data/tapes.json", JSON.stringify(vods.map((v) => [v.id, v.title, v.date, v.start, v.duration, v.source, v.fixes])));
+  files.set("data/tapes.json", JSON.stringify(vods.map((v) => [v.id, v.title, v.date, v.start, v.duration, v.source, v.fixes, ...(v.joins ? [v.joins] : [])])));
   const buckets = Array.from({ length: BUCKETS }, () => ({}));
   for (const v of vods) {
     const at = new Map((rows[v.id] || []).map((r) => [r[0], r]));

@@ -16,6 +16,7 @@ import { $, store, stored } from "../ui/dom";
 import { saidSearch } from "../lib/access";
 import type { KickRecord, VodRecord } from "../lib/types";
 import { saidPanel, type Sort } from "./said-panel";
+import { joinedTime, streamEnd } from "../lib/sync";
 
 export interface Seg { a: number; e: number; kind: number; text: string; low?: string }
 export interface SearchCtx {
@@ -184,7 +185,7 @@ function drawSaid(typing: boolean) {
       name: KINDS[kind]![0].toUpperCase(),
       has: (id, start, t) => {
         let v = vods.get(id), at = t;
-        if (!v) { const w = start + t; v = ctx.vods().find((x) => x.start <= w && w < x.start + x.duration); at = w - (v?.start ?? 0); }
+        if (!v) { const w = start + t; v = ctx.vods().find((x) => x.start <= w && w < streamEnd(x)); at = v ? joinedTime(v.joins, w - v.start) : 0; }
         return !!v && ctx.segments(v).some((s) => s.kind === kind && at >= s.a && at < s.e);
       },
     },

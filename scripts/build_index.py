@@ -32,6 +32,12 @@ ARCHIVE = load_json(ROOT / "data" / "lwod-archive.json", {})  # scripts/lwod_arc
 # (the updater container has no copy of the older captions) stay as they were.
 PREVIOUS = {v["id"]: v["chapters"] for v in load_json(ROOT / "site" / "data" / "vods.json", [])}
 LIVE = load_json(ROOT / "data" / "live.json", {})  # scripts/live_starts.py: go-live from chat's !live replies
+# Destiny's own Kick recordings while Kick keeps them (scripts/kick_vods.py), and what they told us
+# about the streams Kick saved in pieces, kept for after Kick deletes them.
+KICK_RECS = sorted((r[1], r[2]) for r in load_json(ROOT / "site" / "data" / "kick-vods.json", []) if r[0] == "destiny")
+PARTS_PATH = ROOT / "data" / "kick-parts.json"
+PARTS = load_json(PARTS_PATH, {})  # {video: {"start": unix go-live, "joins": [[video time, seconds missing], ...]}}
+PART_GAP = 1800  # Kick's recordings of one stream: each starts within this long of the last one's end
 DATES = {}
 
 
@@ -72,6 +78,39 @@ def _chapters(video):
     return out or PREVIOUS.get(video, [])
 
 
+def gaps(joins, t):
+    """The seconds of the stream missing from the video before video time t (as src/lib/sync.ts)."""
+    return sum(g for a, g in joins or [] if t >= a)
+
+
+def kick_parts(duration, around):
+    """A stream Kick saved in pieces (it stopped recording and started again) that the upload joins
+    end to end: two or more of Destiny's recordings in a row, the first starting within 6 h of
+    `around`, whose lengths add up to the upload's. {"start", "joins"}, or None unless exactly one
+    run fits. The joins are where each later part begins in the upload, with the seconds missing."""
+    found = []
+    for i in range(len(KICK_RECS)):
+        if around is not None and abs(KICK_RECS[i][0] - around) > 6 * 3600:
+            continue
+        total = KICK_RECS[i][1] - KICK_RECS[i][0]
+        for j in range(i + 1, len(KICK_RECS)):
+            if KICK_RECS[j][0] - KICK_RECS[j - 1][1] > PART_GAP or KICK_RECS[j][0] < KICK_RECS[j - 1][1]:
+                break
+            total += KICK_RECS[j][1] - KICK_RECS[j][0]
+            if abs(total - duration) <= 2 + j - i:  # each length is rounded to the second
+                found.append((i, j))
+            if total > duration + 60:
+                break
+    if len(found) != 1:
+        return None
+    i, j = found[0]
+    joins, t = [], 0
+    for a in range(i, j):
+        t += KICK_RECS[a][1] - KICK_RECS[a][0]
+        joins.append([t, KICK_RECS[a + 1][0] - KICK_RECS[a][1]])
+    return {"start": KICK_RECS[i][0], "joins": joins}
+
+
 def main():
     vods = load_json(ROOT / "data" / "vods.json")
     timing_path = ROOT / "data" / "timing.json"
@@ -106,7 +145,15 @@ def main():
                 continue
             timing_path.write_text(json.dumps(timing, indent=1), encoding="utf8")
         t = timing.get(vid)
-        if kick:
+        around = kick or v.get("broadcast") or LIVE.get(vid, {}).get("start") or (t and t["onset"])             or int(datetime.fromisoformat(v["date"] + "T18:00:00+00:00").timestamp())
+        parts = kick_parts(v["duration"], around) if not kick else None
+        if parts:
+            PARTS[vid] = parts
+        parts = parts or (None if kick else PARTS.get(vid))
+        joins = parts["joins"] if parts else []
+        if parts:
+            start, source = parts["start"], "kick"
+        elif kick:
             start, source = kick, "kick"
         elif t and t["z"] >= 50:
             start, source = t["onset"] - LAG, "chat"
@@ -122,18 +169,26 @@ def main():
             fixes = [[p["t"], int(p["start"] + OCR_LAG - start)] for p in screen[vid]["points"]]
         elif t:
             base = t["onset"] - LAG - start
-            fixes = [[h * 3600 + 1800, base + o] for h, o, z in t["hours"] if o is not None and z >= STRONG]
-        out.append({"id": vid, "title": v["title"], "date": v["date"], "duration": v["duration"],
-                    "start": start, "source": source, "fixes": fixes, "chapters": chapters(vid)})
+            # An hour after a join reads the seconds missing there as chat running late: those are
+            # the join's, not a fix. The hour with the join in it is half one, half the other: skipped.
+            fixes = [[h * 3600 + 1800, base + o - gaps(joins, h * 3600 + 1800)] for h, o, z in t["hours"]
+                     if o is not None and z >= STRONG and not any(h * 3600 <= a < h * 3600 + 3600 for a, _ in joins)]
+        x = {"id": vid, "title": v["title"], "date": v["date"], "duration": v["duration"],
+             "start": start, "source": source, "fixes": fixes, "chapters": chapters(vid)}
+        if joins:
+            x["joins"] = joins
+        out.append(x)
     # Re-uploads and parts of a stream: once timed, a video that lies inside a longer one (within
     # 10 min at each end) is the same stream again. Keep the longest; on a tie Kick, chat, screen, !live.
     rank = {"kick": 0, "chat": 1, "screen": 2, "live": 3}
+    end = lambda x: x["start"] + x["duration"] + gaps(x.get("joins"), x["duration"])
     kept = []
     for x in sorted(out, key=lambda x: (-x["duration"], rank[x["source"]])):
-        if not any(k["start"] - 600 <= x["start"] and x["start"] + x["duration"] <= k["start"] + k["duration"] + 600 for k in kept):
+        if not any(k["start"] - 600 <= x["start"] and end(x) <= end(k) + 600 for k in kept):
             kept.append(x)
     out = kept
     out.sort(key=lambda x: -x["start"])
+    PARTS_PATH.write_text(json.dumps(dict(sorted(PARTS.items())), indent=1), encoding="utf8")
     site = ROOT / "site" / "data"
     site.mkdir(parents=True, exist_ok=True)
     (site / "vods.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf8")

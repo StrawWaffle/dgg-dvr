@@ -16,6 +16,7 @@ import type { EmbedRecord, KickRecord, VodRecord } from "../lib/types";
 import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, type LiveRec, type TopEmbed } from "../lib/now";
 import { saidSearch } from "../lib/access";
 import { SHOWS, chapterIs, destinyShowAt, kickShow, showById, showTitle, youtubeShow, type Show } from "../lib/shows";
+import { joinedTime, streamEnd, streamTime } from "../lib/sync";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -151,12 +152,12 @@ function streamRows(): { rows: Row[]; span: number; ticks: [number, string][] } 
 function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
   const span = 86400, rows: Row[] = [];
   if (!state.vods.length) return { rows, span, ticks: [] };
-  const newest = Math.max(Date.now() / 1000, ...state.vods.map((v) => v.start + v.duration));
+  const newest = Math.max(Date.now() / 1000, ...state.vods.map(streamEnd));
   const oldest = Math.min(...state.vods.map((v) => v.start));
   // Days in the chosen zone, newest first; each runs from its local midnight to the next (23 or 25 h across DST).
   const top = zoneParts(newest, state.tz), bottom = zoneParts(oldest, state.tz);
   const firstDay = Date.UTC(bottom.y, bottom.m - 1, bottom.d);
-  const streams = state.vods.map((v) => [v.start, v.start + v.duration, v] as const); // newest start first
+  const streams = state.vods.map((v) => [v.start, streamEnd(v), v] as const); // newest start first
   const longest = Math.max(...state.vods.map((v) => v.duration));
   let from = 0; // first stream that started before this day ends (days go newest first too)
   const embeds = state.embedRank < 0 ? [] : state.embeds.filter((r) => (r[4] || 0) === state.embedRank).sort((a, b) => b[0] - a[0]);
@@ -179,11 +180,17 @@ function clockRows(): { rows: Row[]; span: number; ticks: [number, string][] } {
       if (s1 <= d0) continue;
       vods.push(v); cover.push([s0, s1]);
       for (const s of segments(v)) {
-        const a = Math.max(s0 + s.a, d0), e = Math.min(s0 + s.e, d1);
-        if (e > a) blocks.push({ ...s, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, v, at: a - s0, abs: a });
+        // Where Kick saved the stream in pieces, the time missing between them is left empty: a
+        // chapter across a join is drawn in two.
+        const cuts = [s.a, ...(v.joins ?? []).map(([t]) => t).filter((t) => t > s.a && t < s.e), s.e];
+        for (let c = 0; c + 1 < cuts.length; c++) {
+          const g = streamTime(v.joins, cuts[c]!) - cuts[c]!;
+          const a = Math.max(s0 + cuts[c]! + g, d0), e = Math.min(s0 + cuts[c + 1]! + g, d1);
+          if (e > a) blocks.push({ ...s, x: (a - d0) / (d1 - d0) * span, w: (e - a) / (d1 - d0) * span, v, at: joinedTime(v.joins, a - s0), abs: a });
+        }
       }
-      const p = state.positions[v.id];
-      if (p && s0 + p.t >= d0 && s0 + p.t < d1) marks.push((s0 + p.t - d0) / (d1 - d0) * span);
+      const p = state.positions[v.id], pw = p && s0 + streamTime(v.joins, p.t);
+      if (pw && pw >= d0 && pw < d1) marks.push((pw - d0) / (d1 - d0) * span);
     }
     for (const rec of pending) {
       const a = Math.max(rec.start, d0), e = Math.min(rec.end, d1);
@@ -305,7 +312,7 @@ function kickUrl(rec: Rec, name: string, at: number): string {
 function kickOnly(): Rec[] {
   const now = Date.now() / 1000;
   return state.kick.filter((r) => r[0] === "destiny" && r[3] > now
-    && !state.vods.some((v) => Math.min(v.start + v.duration, r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2))
+    && !state.vods.some((v) => Math.min(streamEnd(v), r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2))
     .map(([channel, start, end, expires, src, title, thumb]): Rec => ({ channel, start, end, expires, src, title, thumb }));
 }
 
@@ -341,7 +348,7 @@ function liveSpan(): LiveSpan | null {
   if (d.live) { const href = liveUrl(a); return href ? { a, e: now, live: true, title, href } : { a, e: now, live: true, title }; }
   if (!d.ended || now - d.ended > JUST_ENDED || d.ended <= a) return null;
   const listed = (s: number, e: number) => Math.min(e, d.ended!) - Math.max(s, a) > (d.ended! - a) / 2;
-  if (state.vods.some((v) => listed(v.start, v.start + v.duration)) || kickOnly().some((r) => listed(r.start, r.end))) return null;
+  if (state.vods.some((v) => listed(v.start, streamEnd(v))) || kickOnly().some((r) => listed(r.start, r.end))) return null;
   const href = liveUrl(a);
   return href ? { a, e: d.ended, live: false, title, href } : { a, e: d.ended, live: false, title };
 }
@@ -875,7 +882,7 @@ function renderChannel(id: string): number {
   const now = Date.now() / 1000, show = showById(id);
   const items: ChannelItem[] = state.kick
     .filter((r) => r[3] > now && (show ? kickShow(r[0], r[5]) === show || (r[0] === "destiny" && !!show.chapter && showTitle(show, r[5])
-      && !state.vods.some((v) => Math.min(v.start + v.duration, r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2)) : r[0] === id))
+      && !state.vods.some((v) => Math.min(streamEnd(v), r[2]) - Math.max(v.start, r[1]) > (r[2] - r[1]) / 2)) : r[0] === id))
     .map(([channel, start, end, expires, src, title, thumb]) => ({ rec: { channel, start, end, expires, src, title, thumb } }));
   if (show?.chapter) for (const v of state.vods) { const at = destinyShowAt(show, v); if (at !== null) items.push({ v, at }); }
   const startOf = (x: ChannelItem) => x.rec ? x.rec.start : x.v.start + x.at;

@@ -12,6 +12,9 @@ export interface VodRecord {
   source: string;
   /** [video time, seconds chat is off there], measured per hour of video. */
   fixes: [number, number][];
+  /** A stream Kick saved in pieces, joined end to end in the upload: [video time of the join,
+   * seconds of the stream missing there] (scripts/build_index.py). Glorp doesn't read it yet. */
+  joins?: [number, number][];
   /** [video time, "Kind: text"]. The player's copy (data/chapters) can add where the chapter's row
    * is in the LWOD sheet as a third element, "<sheet id>/<tab gid>/<row>"; vods.json never has it. */
   chapters: Chapter[];
@@ -33,6 +36,9 @@ export interface DestinyRecording {
   expires: number;
   src: string;
   title: string;
+  /** Every recording of the stream in order, this one first: more than one where Kick stopped
+   * recording and started again, and the upload joins them (VodRecord.joins). */
+  parts: { start: number; end: number; src: string }[];
 }
 
 /** A tape in the player: a stream from the list, a pasted YouTube video or a Kick recording. */

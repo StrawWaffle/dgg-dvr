@@ -6,7 +6,7 @@
 import type Hls from "hls.js";
 import type { Level } from "hls.js";
 import type { DestinyRecording, EmbedRecord, KickRecord, Vod } from "../lib/types";
-import type { KickMap } from "../lib/sync";
+import { gapsBefore, type KickMap } from "../lib/sync";
 import { kickWatchUrl } from "../lib/links";
 import { prefZone, stamp, zoneParts } from "../lib/zones";
 import { $, closeOnOutside, store, stored, unstore } from "../ui/dom";
@@ -54,14 +54,22 @@ export class KickPlayer implements Player {
   private map: KickMap | null;
 
   // map: for one of Destiny's streams played from Kick's copy, the page keeps the YouTube upload's
-  // times (chapters, chat, links): { inner(t) → Kick time, outer(k) → upload time, duration }.
+  // times (chapters, chat, links): { at(t) → part and its time, outer(k, part) → upload time, duration }.
+  // parts: that copy's recordings in order, where Kick saved the stream in pieces (the upload joins
+  // them): one ending goes on to the next, and a seek goes to the one with that moment.
   // poster: a picture of the stream to show until its first frame (Destiny's: the YouTube upload's).
   // live: a recording Kick is still writing. Its playlist says it's finished (#EXT-X-ENDLIST) even
   // while it grows, so that line is taken out and hls.js reloads it every few seconds.
-  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null, poster, live = false }:
-    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null; poster?: string | undefined; live?: boolean }) {
+  private parts: string[];
+  private part = 0;
+  private live: boolean;
+  private readied = false;
+  constructor(elementId: string, { src, start = 0, title = "", author = "", events = {}, map = null, parts, poster, live = false }:
+    { src: string; start?: number; title?: string; author?: string; events?: KickEvents; map?: KickMap | null; parts?: string[] | undefined; poster?: string | undefined; live?: boolean }) {
     this.map = map;
-    start = map ? Math.max(0, map.inner(start)) : start;
+    this.parts = parts?.length ? parts : [src];
+    this.live = live;
+    const first = map ? map.at(Math.max(0, start)) : { i: 0, k: start };
     this.meta = { title, author };
     this.events = events;
     const v = this.v = document.createElement("video");
@@ -71,13 +79,27 @@ export class KickPlayer implements Player {
     document.getElementById(elementId)!.replaceWith(v);
     const set = (s: number) => { this.state = s; this.events.onStateChange?.({ data: s, target: this }); };
     v.addEventListener("playing", () => set(1));
-    v.addEventListener("pause", () => set(2));
+    v.addEventListener("pause", () => { if (!this.switching) set(2); });
     v.addEventListener("waiting", () => set(3));
-    v.addEventListener("ended", () => { if (!live) set(0); }); // a live recording's end is only where it had got to
-    v.addEventListener("ratechange", () => this.events.onPlaybackRateChange?.({ data: v.playbackRate, target: this }));
+    v.addEventListener("ended", () => {
+      if (this.part < this.parts.length - 1) { this.load(this.part + 1, 0, true); return; } // on to Kick's next recording
+      if (!live) set(0); // a live recording's end is only where it had got to
+    });
+    v.addEventListener("ratechange", () => { if (!this.switching) this.events.onPlaybackRateChange?.({ data: v.playbackRate, target: this }); });
+    this.load(first.i, first.k, false);
+  }
+  /** Set while one recording is swapped for the next: the pause and speed reset that come with it aren't the viewer's. */
+  private switching = false;
+  /** Plays part i of the recording from its time k (in it), going on playing if `play`. */
+  private load(i: number, k: number, play: boolean) {
+    const v = this.v, src = this.parts[i]!, live = this.live, rate = v.playbackRate, again = this.readied;
+    this.part = i;
+    if (again) this.switching = true;
+    this.hls?.destroy(); this.hls = null;
     v.addEventListener("loadedmetadata", () => {
-      if (start > 0) v.currentTime = start;
-      this.events.onReady?.({ target: this });
+      if (k > 0) v.currentTime = k;
+      if (again) { v.playbackRate = rate; this.switching = false; if (play) v.play().catch(() => {}); }
+      if (!this.readied) { this.readied = true; this.events.onReady?.({ target: this }); }
     }, { once: true });
     const failed = (why: string) => this.events.onError?.({ data: why, target: this });
     // Safari's own HLS player, where there's no MediaSource (iPhones): it reads #EXT-X-ENDLIST as the
@@ -96,20 +118,21 @@ export class KickPlayer implements Player {
     // Apple's ManagedMediaSource), so it keeps growing; a finished one plays natively there (AirPlay).
     if (!live && v.canPlayType("application/vnd.apple.mpegurl") && !window.MediaSource) { native(); return; }
     loadHls().then((H) => {
+      if (this.part !== i) return; // another part was asked for meanwhile
       if (!H.isSupported()) { native(); return; }
       // Automatic quality goes no higher than the player is big (a phone, the miniplayer), and it
       // reads at most a minute ahead: by default hls.js fills up to 60 MB, paused or not.
       const hls = this.hls = new H({
         // A live recording opens where asked, from 0 (hls.js would otherwise start at its live edge).
-        startPosition: live ? Math.max(0, start) : start || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
+        startPosition: live ? Math.max(0, k) : k || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
         maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 20e6,
         ...(live ? { pLoader: growingPlaylists(H) } : {}),
       });
       hls.on(H.Events.ERROR, (_, d) => { if (d.fatal) failed(`Kick: ${d.details}`); });
       // The quality picked last time (its height), or the nearest one this recording has.
       hls.on(H.Events.MANIFEST_PARSED, () => {
-        const i = closestLevel(hls.levels, savedQuality());
-        if (i >= 0) hls.loadLevel = i;
+        const q = closestLevel(hls.levels, savedQuality());
+        if (q >= 0) hls.loadLevel = q;
         this.events.onLevels?.();
       });
       hls.on(H.Events.LEVEL_SWITCHED, () => this.events.onLevels?.());
@@ -117,10 +140,19 @@ export class KickPlayer implements Player {
       hls.attachMedia(v);
     }).catch(() => failed("hls.js didn't load"));
   }
-  /** A time in the page's terms as the recording's own. */
-  inner(t: number) { return this.map ? this.map.inner(t) : t; }
-  getCurrentTime() { const k = this.v.currentTime || 0; return this.map ? this.map.outer(k) : k; }
-  seekTo(s: number) { this.v.currentTime = Math.max(0, this.inner(s)); }
+  /** A time in the page's terms as the playing recording's own. */
+  inner(t: number) { return this.map ? this.map.at(t).k : t; }
+  /** Which of Kick's recordings (parts) a time in the page's terms is in; and the one playing. */
+  partAt(t: number) { return this.map ? this.map.at(t).i : 0; }
+  get playingPart() { return this.part; }
+  get partCount() { return this.parts.length; }
+  getCurrentTime() { const k = this.v.currentTime || 0; return this.map ? this.map.outer(k, this.part) : k; }
+  seekTo(s: number) {
+    if (!this.map) { this.v.currentTime = Math.max(0, s); return; }
+    const { i, k } = this.map.at(Math.max(0, s));
+    if (i !== this.part) this.load(i, k, !this.v.paused);
+    else this.v.currentTime = k;
+  }
   playVideo() { this.v.play().catch(() => {}); }
   pauseVideo() { this.v.pause(); }
   getPlayerState() { return this.state; }
@@ -233,14 +265,24 @@ const SOURCE_KEY = "dvr:source";
 export function sourcePref(): string { try { return localStorage.getItem(SOURCE_KEY) || "kick"; } catch { return "kick"; } }
 export function destinyRecording(v: Vod | undefined): DestinyRecording | null {
   if (!v || v.custom || v.kick || !v.start || !v.duration || !state.kickRecs.length) return null;
-  const t = Date.now() / 1000, a = v.start, e = v.start + v.duration;
+  const t = Date.now() / 1000, a = v.start, e = v.start + v.duration + gapsBefore(v.joins, v.duration);
+  const mine = state.kickRecs.filter((r) => r[0] === "destiny" && r[3] > t);
+  if (v.joins?.length) {
+    // Kick's recordings of a stream it saved in pieces: all those inside the stream, in order.
+    const parts = mine.filter((r) => r[1] >= a - 60 && r[2] <= e + 60).sort((x, y) => x[1] - y[1]);
+    if (parts.length === v.joins.length + 1) return recording(parts);
+  }
   let best: KickRecord | null = null, most = 0;
-  for (const r of state.kickRecs) {
-    if (r[0] !== "destiny" || !(r[3] > t)) continue;
+  for (const r of mine) {
     const o = Math.min(e, r[2]) - Math.max(a, r[1]);
     if (o > most) { most = o; best = r; }
   }
-  return best && most >= v.duration / 2 ? { start: best[1], end: best[2], expires: best[3], src: best[4], title: best[5] } : null;
+  return best && most >= v.duration / 2 ? recording([best]) : null;
+}
+function recording(rs: KickRecord[]): DestinyRecording {
+  const r = rs[0]!;
+  return { start: r[1], end: r[2], expires: Math.min(...rs.map((x) => x[3])), src: r[4], title: r[5],
+    parts: rs.map((x) => ({ start: x[1], end: x[2], src: x[4] })) };
 }
 // The SOURCE key: shown on streams Kick still has; a click switches and opens it again at the same moment.
 export function sourceKey(rec: DestinyRecording | null, onKick: boolean): void {

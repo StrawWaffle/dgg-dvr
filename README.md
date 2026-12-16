@@ -46,7 +46,11 @@ replays screen opens. `site/data/app.json` says which format they're in:
   On five Kick-timed streams it lands 3-8 s early (the overlay's delay), so the
   index adds 6 s (`OCR_LAG`). Frames where chat isn't on screen (games, AFK)
   give nothing. Results in `data/ocr_timing.json`.
-- `build_index.py [ids…]`: `site/data/vods.json`.
+- `build_index.py [ids…]`: `site/data/vods.json`. Where Kick saved a stream in pieces (it stopped
+  recording and started again) and the upload joins them end to end (their lengths add up to the
+  upload's), the stream starts at the first piece and gets `joins`: `[video time, seconds missing]`
+  at each join, so chat, chapters and the clock skip the gap and the player goes from one piece
+  to the next. Kept in `data/kick-parts.json` for after Kick deletes the pieces.
 - `transcripts.py [--force] [ids…]`: what was said, for transcript search:
   `data/transcripts/<id>.txt` (committed; one line per 10 s, `<second>	<words>`)
   for every stream with captions and no transcript yet. Captions are read from

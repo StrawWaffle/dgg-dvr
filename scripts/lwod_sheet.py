@@ -149,6 +149,9 @@ def chapters(z, strings, refs=None, in_order=False):
                 out.setdefault(m[1], []).append([int(t[1]), f"{subject}: {topic}" if subject and topic else subject or topic])
                 if refs is not None:
                     refs.setdefault(m[1], {}).setdefault(int(t[1]), (name, r))
+    # Rows not filled in yet sit at ?t=0 (the week's template below the rows written so far, some
+    # with a topic typed): only a video's first row at 0 is the stream's start.
+    out = {k: [c for i, c in enumerate(v) if c[0] or not i] for k, v in out.items()}
     return {k: sorted(v, key=(lambda c: c[0]) if in_order else None) for k, v in out.items()}
 
 
@@ -165,10 +168,7 @@ def live_rows(video, month):
     sid = months.get(month) or (months[max(months)] if months else START)
     z = workbook(sid, cache=False)
     refs = {}
-    found = chapters(z, shared(z), refs, in_order=True).get(video, [])
-    # Rows not filled in yet sit at ?t=0 (the week's template, or one being typed): only the
-    # first row at 0 is the stream's start.
-    found = tidy([c for i, c in enumerate(found) if c[0] or not i])
+    found = tidy(chapters(z, shared(z), refs, in_order=True).get(video, []))  # template rows left out there
     tabs = {tab for tab, _ in refs.get(video, {}).values()}
     if tabs - set(_gids.get(sid, {})):
         try:

@@ -100,8 +100,8 @@ function frameOf(s: number): Frame | null {
     const board = !rec || !v.start ? (v.custom ? null : boardOfTape(v.id)) : null;
     if (board) return boardFrame(board, s, v.duration);
     if (!rec || !v.start) return null;
-    src = rec.src;
-    k = kickMap({ start: v.start, duration: v.duration, fixes: v.fixes }, rec.start).inner(s);
+    const at = kickMap({ start: v.start, duration: v.duration, fixes: v.fixes, joins: v.joins }, rec.parts).at(s);
+    src = rec.parts[at.i]!.src; k = at.k;
   }
   if (!src || !/\/media\/hls\//.test(src) || !(k >= 0)) return null;
   const f = Math.floor(k / 60), n = f % PER_SHEET;

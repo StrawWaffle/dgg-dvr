@@ -2,7 +2,7 @@
 // in the background). "@name" or a name alone finds that chatter's messages; anything else, words.
 // SAID searches what was said instead, the stream's transcript (../lib/said.ts, loaded only then).
 import type { ChatMessage } from "../lib/types";
-import { fixAt } from "../lib/sync";
+import { shiftAt } from "../lib/sync";
 import { fmt } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
@@ -22,7 +22,7 @@ const SCREEN_LAG = 6;
 function syncTo(m: ChatMessage) {
   if (!state.ready) return;
   const t = now(), v = vod();
-  setDelay(Math.round(v.start! + t + fixAt(v.fixes, t) - m.ts - SCREEN_LAG));
+  setDelay(Math.round(v.start! + t + shiftAt(v, t) - m.ts - SCREEN_LAG));
   osd(`SYNCED TO ${m.nick.toUpperCase()}`);
   showSide("chat");
 }

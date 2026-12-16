@@ -9,6 +9,7 @@ import { flash, osd, press } from "./deck";
 import { chapterAt, rates, toast } from "./chapters";
 import { kickPlayer } from "./kick";
 import { themeSwitch } from "../ui/theme";
+import { streamTime } from "../lib/sync";
 
 // ---------- speed: one key, cycling 1x, 1.25x, 1.5x, 1.75x, 2x (what the player offers) ----------
 function cycleSpeed(dir = 1) {
@@ -96,7 +97,7 @@ function applyChatOpts() {
 // Click or S copies the frame as a picture; right click saves it as a PNG named for the channel and moment.
 /** The file name for a frame or clip at t: the channel and the moment, in the viewer's zone. */
 export function momentName(t: number, ext: string, untimed: string): string {
-  const v = vod(), at = v.start ? v.start + t : null;
+  const v = vod(), at = v.start ? v.start + streamTime(v.joins, t) : null;
   const who = v.viaKick ? "destiny" : ((v.title || "").split(": ")[0] || "kick").replace(/[^\w-]+/g, "_").slice(0, 40);
   if (!at) return `${who}-${untimed}${ext}`;
   const p = zoneParts(at, prefZone());
