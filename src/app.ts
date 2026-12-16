@@ -7,6 +7,18 @@ import { initChatAt } from "./ui/chatat";
 import { route, setRouter } from "./ui/nav";
 import { initTheme } from "./ui/theme";
 
+// A page open from before a deploy asking for a part that's gone (the site keeps one build back):
+// load the page again, once a minute at most, rather than leave it broken.
+window.addEventListener("vite:preloadError", (e) => {
+  try {
+    const last = Number(sessionStorage.getItem("dvr:stale-reload"));
+    if (last && Date.now() - last < 60000) return;
+    sessionStorage.setItem("dvr:stale-reload", String(Date.now()));
+  } catch { return; }
+  e.preventDefault();
+  location.reload();
+});
+
 type GuideModule = typeof import("./guide/guide");
 type PlayerModule = typeof import("./player/main");
 type Route = "guide" | "player";

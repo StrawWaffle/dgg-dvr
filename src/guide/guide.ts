@@ -1508,12 +1508,15 @@ export function initGuide(): void {
     // waits for the pictures on screen, so on a slow line it doesn't take their bandwidth.
     let fullAsked: () => void = () => {};
     const asked = state.view === "list" ? new Promise<void>((r) => { fullAsked = r; setTimeout(r, 4000); }) : Promise.resolve();
-    const full = asked.then(() => fetch("data/vods.json")).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json() as Promise<VodRecord[]>; });
+    // Checked with the server, not taken from the browser's copy: the version check that follows
+    // takes what it finds as the start, so lists up to 10 minutes old would stay until the next change.
+    const fresh = { cache: "no-cache" } as const;
+    const full = asked.then(() => fetch("data/vods.json", fresh)).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json() as Promise<VodRecord[]>; });
     const [rows, embeds, kick, hashes] = await Promise.all([
-      fetch("data/tapes.json").then((r) => r.json() as Promise<TapeRow[]>),
-      fetch("data/embeds.json").then((r) => (r.ok ? r.json() as Promise<EmbedRecord[]> : [])).catch((): EmbedRecord[] => []),
-      fetch("data/kick-vods.json").then((r) => (r.ok ? r.json() as Promise<KickRecord[]> : [])).catch((): KickRecord[] => []),
-      fetch("data/thumbs.json").then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
+      fetch("data/tapes.json", fresh).then((r) => r.json() as Promise<TapeRow[]>),
+      fetch("data/embeds.json", fresh).then((r) => (r.ok ? r.json() as Promise<EmbedRecord[]> : [])).catch((): EmbedRecord[] => []),
+      fetch("data/kick-vods.json", fresh).then((r) => (r.ok ? r.json() as Promise<KickRecord[]> : [])).catch((): KickRecord[] => []),
+      fetch("data/thumbs.json", fresh).then((r) => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
       fetchLive(),
     ]);
     whileVisible(() => void liveTick(), 60000);
