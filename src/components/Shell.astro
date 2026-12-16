@@ -170,7 +170,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
         <button type="button" id="back" title="Back 10 s (j) · right click: 60 s"><Fragment set:html={icon("back") + "10"} /></button>
         <button type="button" id="play" title="Play or pause (space, k)"><Fragment set:html={icon("play")} /></button>
         <button type="button" id="fwd" title="Forward 10 s (l) · right click: 60 s"><Fragment set:html={"10" + icon("fwd")} /></button>
-        <button type="button" id="speed" title="Speed: click to go faster, right-click slower (Shift+. and Shift+,)">1×</button>
+        <span class="skip-wrap speed-wrap"><button type="button" id="speed-down" title="Slower (Shift+,)" aria-label="Slower"><Fragment set:html={icon("minus")} /></button><button type="button" id="speed" aria-haspopup="true" aria-expanded="false" title="Speed: every speed, or type your own · right click: back to 1×">1×</button><button type="button" id="speed-up" title="Faster (Shift+.)" aria-label="Faster"><Fragment set:html={icon("plus")} /></button><form id="speed-menu" hidden><p class="h">SPEED</p><div class="presets"></div><label class="custom">CUSTOM <input id="speed-custom" type="number" min="0.25" max="4" step="0.05" required>×</label><button type="submit" class="custom">SET</button><p class="note" id="speed-note"></p></form></span>
         <span class="sep"></span>
         <button type="button" id="ch-prev" title="Start of this chapter, or the one before (Shift+←) · right click: previous stream" hidden><Fragment set:html={icon("prev")} /></button>
         <button type="button" id="ch-next" title="Next chapter (Shift+→) · right click: next stream" hidden><Fragment set:html={icon("next")} /></button>
@@ -277,7 +277,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
     <dl>
       <dt class="h">RIGHT CLICK</dt><dd></dd>
       <dt>10 s keys</dt><dd>60 s instead</dd>
-      <dt>Speed</dt><dd>Slower</dd>
+      <dt>Speed</dt><dd>Back to 1×</dd>
       <dt>|◀ · ▶|</dt><dd>Previous or next stream</dd>
       <dt>Chat − · +</dt><dd>5 s instead of 1</dd>
       <dt>Copy</dt><dd>Link to the stream, no time</dd>

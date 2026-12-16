@@ -1,4 +1,4 @@
-// Small conveniences on the deck: a speed key that cycles, a sleep timer, the keys list, chat
+// Small conveniences on the deck: speed keys, a sleep timer, the keys list, chat
 // options, and screenshots.
 import { linkTime, pad2 } from "../lib/time";
 import { prefZone, zoneParts } from "../lib/zones";
@@ -6,21 +6,32 @@ import { $, store, stored } from "../ui/dom";
 import { route } from "../ui/nav";
 import { now, playing, state, vod } from "./state";
 import { flash, osd, press } from "./deck";
-import { chapterAt, rates, toast } from "./chapters";
+import { chapterAt, rates, stepRate, toast } from "./chapters";
 import { kickPlayer } from "./kick";
 import { themeSwitch } from "../ui/theme";
 import { streamTime } from "../lib/sync";
 
-// ---------- speed: one key, cycling 1x, 1.25x, 1.5x, 1.75x, 2x (what the player offers) ----------
-function cycleSpeed(dir = 1) {
-  if (!state.ready) return;
-  press("speed");
-  const list = rates().filter((r) => r >= 1);
-  const r = state.player!.getPlaybackRate();
-  let i = list.indexOf(r);
-  if (i < 0) i = list.findIndex((x) => x > r) - 1;
-  state.player!.setPlaybackRate(list[(i + dir + list.length) % list.length]!);
+// ---------- speed: − and + step through what the player offers; the speed itself opens them all ----------
+// The menu lists every speed the player offers, and on Kick and the clock has a box for any speed
+// from 0.25x to 4x (browsers mute the sound past 4x). YouTube's embed rounds to its own list.
+const CUSTOM_MIN = 0.25, CUSTOM_MAX = 4;
+const anySpeed = (): boolean => !!(state.player?.isKick || state.player?.isClock);
+function openSpeedMenu(menu: HTMLFormElement, input: HTMLInputElement) {
+  const r = state.player!.getPlaybackRate(), box = menu.querySelector(".presets")!;
+  box.replaceChildren(...rates().map((x) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = `${x}×`; b.setAttribute("aria-pressed", String(x === r));
+    b.onclick = () => { state.player!.setPlaybackRate(x); closeSpeedMenu(); };
+    return b;
+  }));
+  const any = anySpeed();
+  menu.querySelectorAll<HTMLElement>(".custom").forEach((el) => (el.hidden = !any));
+  input.required = any;
+  $("speed-note").textContent = any ? `Type any speed from ${CUSTOM_MIN}× to ${CUSTOM_MAX}×.` : "YouTube's player offers only these speeds.";
+  menu.hidden = false; $("speed").setAttribute("aria-expanded", "true");
+  if (any) { input.value = String(r); input.select(); }
 }
+function closeSpeedMenu() { $("speed-menu").hidden = true; $("speed").setAttribute("aria-expanded", "false"); }
 /** Called by chapters.ts whenever the speed changes. */
 export function showSpeedKey(r: number, fast: boolean): void {
   $("speed").textContent = `${r}×`;
@@ -135,8 +146,22 @@ export async function shot(toFile: boolean): Promise<void> {
 
 export function initQol(): void {
   const speed = $("speed");
-  speed.onclick = () => cycleSpeed(1);
-  speed.oncontextmenu = (e) => { e.preventDefault(); cycleSpeed(-1); }; // right click goes back
+  const speedMenu = $<HTMLFormElement>("speed-menu"), speedIn = $<HTMLInputElement>("speed-custom");
+  speed.onclick = (e) => {
+    e.stopPropagation(); // the page's click-outside would close it straight away
+    if (!state.ready) return;
+    if (speedMenu.hidden) openSpeedMenu(speedMenu, speedIn); else closeSpeedMenu();
+  };
+  speed.oncontextmenu = (e) => { e.preventDefault(); if (state.ready) { press("speed"); state.player!.setPlaybackRate(1); } };
+  for (const [id, dir] of [["speed-down", -1], ["speed-up", 1]] as const) $(id).onclick = () => { press(id); stepRate(dir); };
+  speedMenu.onsubmit = (e) => {
+    e.preventDefault();
+    const v = Math.round(+speedIn.value * 100) / 100;
+    closeSpeedMenu();
+    if (v > 0 && state.ready) state.player!.setPlaybackRate(Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, v)));
+  };
+  document.addEventListener("click", (e) => { if (!speedMenu.hidden && !(e.target as Element).closest("#speed-menu")) closeSpeedMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !speedMenu.hidden) { closeSpeedMenu(); speed.focus(); } });
 
   setInterval(sleepTick, 1000);
   const sleepKey = $("sleep"), sleepMenu = $<HTMLFormElement>("sleep-menu"), sleepMin = $<HTMLInputElement>("sleep-min");

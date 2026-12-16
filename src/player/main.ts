@@ -316,7 +316,7 @@ function wire() {
       " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
       j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
       ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-5)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(5)),
-      ">": () => stepRate(1), "<": () => stepRate(-1),
+      ">": () => { press("speed-up"); stepRate(1); }, "<": () => { press("speed-down"); stepRate(-1); },
       "[": earlier, "]": later, "\\": inSync,
       c: () => $("copy").click(),
       s: () => { if (!$("shot").hidden) { press("shot"); void shot(false); } },
@@ -501,7 +501,7 @@ export function initPlayer(): void {
   setDeck(stored("dvr:deck-open", false));
   deckMore.addEventListener("click", () => { const open = !deck.classList.contains("open"); setDeck(open); store("dvr:deck-open", open); });
   // A menu in the folded keys row opened by its key (x, s…): show the controls so it can be seen.
-  new MutationObserver(() => { if (!deck.classList.contains("open") && $("keys-row").querySelector("#skip-menu:not([hidden]),#quality-menu:not([hidden]),#clip-panel:not([hidden]),#sleep-menu:not([hidden])")) setDeck(true); })
+  new MutationObserver(() => { if (!deck.classList.contains("open") && $("keys-row").querySelector("#skip-menu:not([hidden]),#quality-menu:not([hidden]),#clip-panel:not([hidden]),#sleep-menu:not([hidden]),#speed-menu:not([hidden])")) setDeck(true); })
     .observe($("keys-row"), { subtree: true, attributeFilter: ["hidden"] });
   barMore.addEventListener("click",() => barMore.setAttribute("aria-expanded", String(bar.classList.toggle("open"))));
   unstore("dvr:delay"); // one offset for every stream, before Dec 2026
