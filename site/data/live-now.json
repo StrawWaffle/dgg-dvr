@@ -22,11 +22,17 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   },
   {
+   "channel": "imreallyimportant",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/WFzTWyJsYpTH/2026/12/16/23/3/kdZRdShC1N5V/media/hls/master.m3u8",
+   "start": 1797462197,
+   "title": "SUBNAUTICA MARATHON"
+  },
+  {
    "channel": "viebax",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/S6VjfCEqfJVS/2026/12/16/21/14/eUK31celeRqK/media/hls/master.m3u8",
    "start": 1797455689,
    "title": "Gym \u2705 Wageslave Shift \u2705 Now Running My Own Planet for the First Time \ud83e\ude90 | TFT + Petit Planet #284"
   }
  ],
- "checked": 1797459289
+ "checked": 1797463134
 }
