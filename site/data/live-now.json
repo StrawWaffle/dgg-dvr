@@ -9,12 +9,6 @@
  "kick_id": "01a28536-fc58-77f2-b556-b093f833863a",
  "embeds": [
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/17/5/51/PQZawVzMr4eJ/media/hls/master.m3u8",
-   "start": 1797486718,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "imreallyimportant",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/WFzTWyJsYpTH/2026/12/17/22/51/yklod30CLFT1/media/hls/master.m3u8",
    "start": 1797547917,
@@ -27,5 +21,5 @@
    "title": "\ud83e\uddbaLIVE\ud83e\uddbaDRAMA\ud83e\uddbaNEWS\ud83e\uddbaVIDEOS\ud83e\uddbaREACTS\ud83e\uddbaVIBE DEV\ud83e\uddbaHANK FINALE\ud83e\uddbaTRYING TO GET THIS GAME FINISHED\ud83e\uddbaAND OTHER PROJECTS\ud83e\uddba"
   }
  ],
- "checked": 1797548079
+ "checked": 1797549708
 }
