@@ -9,6 +9,12 @@
  "kick_id": "01a28536-fc58-77f2-b556-b093f833863a",
  "embeds": [
   {
+   "channel": "arthurielaurillion",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/Xi4GS0d4b4IQ/2026/12/17/21/26/ZOfwXouib4rD/media/hls/master.m3u8",
+   "start": 1797542776,
+   "title": "Chill DRG Steam (no mic): Yuletide Event Missions"
+  },
+  {
    "channel": "cautiousluck",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/nef9yo5a02mL/2026/12/17/13/20/o8LpxjOlLYnr/media/hls/master.m3u8",
    "start": 1797513648,
@@ -21,5 +27,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1797540401
+ "checked": 1797543305
 }
