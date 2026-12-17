@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797366966,
- "kick_start": 1797366966,
- "youtube": "L0D9WbiY0jc",
- "youtube_start": 1797366976,
- "title": "debating Ryan Mullally at 6:30 PM ET",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/15/20/36/aMunKFjYqzMG/media/hls/master.m3u8",
- "kick_id": "01a27b6b-66f0-7ab5-abe8-9b3ec06c2934",
- "ended": 1797400158,
+ "live": true,
+ "start": 1797531303,
+ "kick_start": 1797531303,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "Catchin' up on the memes",
  "embeds": [
   {
    "channel": "cautiousluck",
@@ -22,5 +19,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1797530596
+ "checked": 1797531355
 }
