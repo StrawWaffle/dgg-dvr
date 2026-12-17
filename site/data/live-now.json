@@ -7,6 +7,13 @@
  "title": "Catchin' up on the memes",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/17/18/14/Ax9dnvInZavu/media/hls/master.m3u8",
  "kick_id": "01a28536-fc58-77f2-b556-b093f833863a",
- "embeds": [],
- "checked": 1797532347
+ "embeds": [
+  {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/17/5/51/PQZawVzMr4eJ/media/hls/master.m3u8",
+   "start": 1797486718,
+   "title": "DGG Radio"
+  }
+ ],
+ "checked": 1797535737
 }
