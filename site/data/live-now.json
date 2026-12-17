@@ -10,6 +10,12 @@
  "ended": 1797400158,
  "embeds": [
   {
+   "channel": "arthurielaurillion",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/Xi4GS0d4b4IQ/2026/12/17/10/30/Qwl6fD1paZeC/media/hls/master.m3u8",
+   "start": 1797503421,
+   "title": "Chill Drawing Stream (music | no mic): Agathea Aquatis"
+  },
+  {
    "channel": "cautiousluck",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/nef9yo5a02mL/2026/12/17/9/26/W9CbFAhnFtiY/media/hls/master.m3u8",
    "start": 1797499625,
@@ -22,5 +28,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1797502635
+ "checked": 1797506782
 }
