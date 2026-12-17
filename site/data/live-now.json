@@ -10,6 +10,12 @@
  "ended": 1797400158,
  "embeds": [
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/17/5/51/PQZawVzMr4eJ/media/hls/master.m3u8",
+   "start": 1797486718,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "prsek",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/17/6/14/TANS4Qaf3Fgl/media/hls/master.m3u8",
    "start": 1797488083,
@@ -22,5 +28,5 @@
    "title": "\ud83c\udf09LIVE\ud83c\udf09DRAMA\ud83c\udf09NEWS\ud83c\udf09ALERT\ud83c\udf09VIBECODE SESSION\ud83c\udf09LATE NIGHT GAME DEV\ud83c\udf09TLB PRODUCTIONS\ud83c\udf09SWARMLABS\ud83c\udf09WHATEVER YOU CALL IT\ud83c\udf09LIVE SESSION\ud83c\udf09"
   }
  ],
- "checked": 1797488149
+ "checked": 1797490370
 }
