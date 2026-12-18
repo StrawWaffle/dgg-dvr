@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797531303,
- "kick_start": 1797531303,
- "youtube": "rrAtXk-trSo",
- "youtube_start": 1797531316,
- "title": "Catchin' up on the memes",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/17/18/14/Ax9dnvInZavu/media/hls/master.m3u8",
- "kick_id": "01a28536-fc58-77f2-b556-b093f833863a",
- "ended": 1797556693,
+ "live": true,
+ "start": 1797622484,
+ "kick_start": 1797622484,
+ "youtube": "XV96ZSJB0SE",
+ "youtube_start": 1797622488,
+ "title": "Ethan Memes | Ohter stuff wow",
  "embeds": [
   {
    "channel": "lonerbox",
@@ -16,5 +13,5 @@
    "title": "\ud83d\udea8\ud83d\ude92\ud83d\ude91ETHAN RESPONDS \ud83d\udea8\ud83d\ude92\ud83d\ude91"
   }
  ],
- "checked": 1797611665
+ "checked": 1797622596
 }
