@@ -10,6 +10,12 @@
  "ended": 1797556693,
  "embeds": [
   {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/18/6/16/wUxn6hckP8vy/media/hls/master.m3u8",
+   "start": 1797574575,
+   "title": "Finding a video game for snarkmas"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/17/5/51/PQZawVzMr4eJ/media/hls/master.m3u8",
    "start": 1797486718,
@@ -28,5 +34,5 @@
    "title": "\ud83e\uddbaLIVE\ud83e\uddbaDRAMA\ud83e\uddbaNEWS\ud83e\uddbaVIDEOS\ud83e\uddbaREACTS\ud83e\uddbaVIBE DEV\ud83e\uddbaHANK FINALE\ud83e\uddbaTRYING TO GET THIS GAME FINISHED\ud83e\uddbaAND OTHER PROJECTS\ud83e\uddba"
   }
  ],
- "checked": 1797572404
+ "checked": 1797574647
 }
