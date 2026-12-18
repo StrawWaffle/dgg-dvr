@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T02:57:05Z",
+ "generated": "2026-12-18T04:27:27Z",
  "files": {
   "emotes/emotes.css": [
    {
@@ -2451,10 +2451,17 @@
    },
    {
     "from": "2026-10-17T04:33:36Z",
-    "until": null,
+    "until": "2026-12-18T04:08:39Z",
     "after": null,
     "source": "wayback",
     "file": "files/a5c0c1a917fad4bef6f4.css"
+   },
+   {
+    "from": "2026-12-18T04:08:39Z",
+    "until": null,
+    "after": null,
+    "source": "cdn",
+    "file": "files/44f28d5fcf6af8faaefe.css"
    }
   ],
   "flairs/flairs.json": [
@@ -2614,10 +2621,31 @@
    },
    {
     "from": "2026-10-17T04:33:36Z",
-    "until": null,
+    "until": "2026-12-18T03:13:44Z",
     "after": null,
     "source": "wayback",
     "file": "files/8fd1184e6966ec4acce9.json"
+   },
+   {
+    "from": "2026-12-18T03:13:44Z",
+    "until": "2026-12-18T03:56:53Z",
+    "after": null,
+    "source": "cdn",
+    "file": "files/33cc93f506e5b38d610e.json"
+   },
+   {
+    "from": "2026-12-18T03:56:53Z",
+    "until": "2026-12-18T04:08:39Z",
+    "after": null,
+    "source": "cdn",
+    "file": "files/d389b48dabde6df347cc.json"
+   },
+   {
+    "from": "2026-12-18T04:08:39Z",
+    "until": null,
+    "after": null,
+    "source": "cdn",
+    "file": "files/1711ea5801ab5bc902c8.json"
    }
   ]
  },
