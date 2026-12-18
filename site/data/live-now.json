@@ -16,12 +16,6 @@
    "title": "Finding a video game for snarkmas"
   },
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/17/5/51/PQZawVzMr4eJ/media/hls/master.m3u8",
-   "start": 1797486718,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/18/10/0/ZyorXgUf03UC/media/hls/master.m3u8",
    "start": 1797588011,
@@ -34,5 +28,5 @@
    "title": "\u2661 boring minecraft zzzz"
   }
  ],
- "checked": 1797588251
+ "checked": 1797590025
 }
