@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797622484,
- "kick_start": 1797622484,
- "youtube": "XV96ZSJB0SE",
- "youtube_start": 1797622488,
- "title": "Ethan Memes | Ohter stuff wow",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/18/19/34/AkZZSXlDpjIK/media/hls/master.m3u8",
- "kick_id": "01a28aa6-4c20-7282-a68d-587c60bacbbf",
- "ended": 1797646378,
+ "live": true,
+ "start": 1797702704,
+ "kick_start": 1797702704,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "IT'S SATURDAY, SATURDAY, GOTTA GET DOWN ON SATURDAY",
  "embeds": [],
- "checked": 1797686130
+ "checked": 1797702727
 }
