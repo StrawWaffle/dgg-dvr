@@ -1,15 +1,24 @@
 // destiny.gg sign-in (as dgg-against-malaria's server/src/auth/dgg.ts), sessions, and who's let in.
 // destiny.gg's code challenge is not PKCE: base64(sha256hex(verifier + sha256hex(secret))), where
 // the outer Base64 encodes the hex characters themselves.
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db } from "./db.ts";
-import type { Env } from "./env.ts";
+import { isAdmin, type Env } from "./env.ts";
 
 const LOGIN_TTL_MS = 5 * 60_000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;
 export const SESSION_COOKIE = "dvr_session";
+/** Holds the sign-in's state in the browser that started it, so a callback only completes there
+ * (someone else's link to /callback can't sign this browser in as them). */
+export const STATE_COOKIE = "dvr_oauth_state";
+export const STATE_TTL_S = LOGIN_TTL_MS / 1000;
 
 export class SignInError extends Error {}
+
+const sameString = (a: string, b: string) => {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
 
 export const sha256hex = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const token = (bytes = 32) => randomBytes(bytes).toString("base64url");
@@ -25,8 +34,8 @@ export function safeNext(next: string | undefined | null): string {
   return next;
 }
 
-/** The address to send the browser to. */
-export function startSignIn(db: Db, env: Env, next: string, now = Date.now()): string {
+/** The address to send the browser to, and the state to keep in its cookie (STATE_COOKIE). */
+export function startSignIn(db: Db, env: Env, next: string, now = Date.now()): { url: string; state: string } {
   const state = token();
   const verifier = token(48);
   db.prepare("DELETE FROM oauth_states WHERE expires_at < ?").run(now);
@@ -39,11 +48,13 @@ export function startSignIn(db: Db, env: Env, next: string, now = Date.now()): s
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", codeChallenge(verifier, env.clientSecret));
   url.searchParams.set("code_challenge_method", "S256");
-  return url.toString();
+  return { url: url.toString(), state };
 }
 
 /** Checks the state, trades the code for a token, asks destiny.gg who it is, starts a session. */
-export async function finishSignIn(db: Db, env: Env, code: string, state: string, http: typeof fetch = fetch, now = Date.now()) {
+export async function finishSignIn(db: Db, env: Env, code: string, state: string, browserState: string | undefined,
+                                   http: typeof fetch = fetch, now = Date.now()) {
+  if (!browserState || !sameString(browserState, state)) throw new SignInError("This sign-in was started in another browser. Try again.");
   const pending = db.prepare("DELETE FROM oauth_states WHERE state_hash = ? AND expires_at > ? RETURNING verifier, next")
     .get(sha256hex(state), now) as { verifier: string; next: string } | undefined;
   if (!pending) throw new SignInError("This sign-in expired or was already used. Try again.");
@@ -74,6 +85,9 @@ export async function finishSignIn(db: Db, env: Env, code: string, state: string
   db.prepare("INSERT INTO sessions (token_hash, dgg_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .run(sha256hex(sessionToken), dggId, now, now + SESSION_TTL_MS);
   bind(db, dggId, username);
+  if (!env.adminIds.size && isAdmin(env, dggId, username)) {
+    console.warn(`admin by username: ${username} is destiny.gg user id ${dggId}; put it in ADMIN_DGG_USER_IDS`);
+  }
   return { sessionToken, next: pending.next, username };
 }
 
@@ -94,7 +108,7 @@ export function viewerFor(db: Db, env: Env, sessionToken: string | undefined, no
                           WHERE s.token_hash = ? AND s.expires_at > ?`).get(sha256hex(sessionToken), now) as
     { dggId: string; username: string } | undefined;
   if (!row) return null;
-  const admin = env.admins.has(row.username.toLowerCase());
+  const admin = isAdmin(env, row.dggId, row.username);
   // Added to the list after signing in: bind now rather than at the next sign-in.
   bind(db, row.dggId, row.username);
   const listed = !!db.prepare("SELECT 1 FROM whitelist WHERE dgg_id = ?").get(row.dggId);

@@ -6,14 +6,14 @@
 //   GET  /check       Caddy's forward_auth for /dgg-dvr/data/said/*: Destiny's search index (index.json,
 //                     i/) for those with search access, every stream's (all/) for admins only; a
 //                     stream's lines (t/<id>/…) for anyone, 20 streams an hour per IP
-//   GET  /admin       the search-access page ("whitelist" in the code), for ADMIN_USERNAMES;
+//   GET  /admin       the search-access page ("whitelist" in the code), for admins (ADMIN_DGG_USER_IDS);
 //                     /api/admin, /api/whitelist[/remove]
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { SESSION_COOKIE, SESSION_TTL_MS, SignInError, endSession, finishSignIn, startSignIn, viewerFor, type Viewer } from "./auth.ts";
+import { SESSION_COOKIE, SESSION_TTL_MS, STATE_COOKIE, STATE_TTL_S, SignInError, endSession, finishSignIn, startSignIn, viewerFor, type Viewer } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { signInOn, type Env } from "./env.ts";
+import { isAdmin, signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
 import { liveRoutes } from "./live.ts";
 import { adminPage, signInPage, signedInPage } from "./pages.ts";
@@ -53,15 +53,23 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     return c.html(signInPage(env.base, viewer(c), c.req.query("error") ?? ""));
   });
 
-  app.get("/login", (c) => signInOn(env)
-    ? c.redirect(startSignIn(db, env, c.req.query("next") ?? "", now()), 302)
-    : c.redirect(`${env.base}/?error=${encodeURIComponent("Signing in isn't set up yet.")}`, 302));
+  // The state cookie: only sent back to the callback, and Lax so destiny.gg's redirect (a top-level GET) carries it.
+  const stateCookie = { path: `${env.base}/callback`, httpOnly: true, secure: env.secureCookie, sameSite: "Lax" } as const;
+
+  app.get("/login", (c) => {
+    if (!signInOn(env)) return c.redirect(`${env.base}/?error=${encodeURIComponent("Signing in isn't set up yet.")}`, 302);
+    const { url, state } = startSignIn(db, env, c.req.query("next") ?? "", now());
+    setCookie(c, STATE_COOKIE, state, { ...stateCookie, maxAge: STATE_TTL_S });
+    return c.redirect(url, 302);
+  });
 
   app.get("/callback", async (c) => {
     const code = c.req.query("code"), state = c.req.query("state");
+    const browserState = getCookie(c, STATE_COOKIE);
+    deleteCookie(c, STATE_COOKIE, stateCookie);
     if (!code || !state) return c.redirect(`${env.base}/?error=${encodeURIComponent("destiny.gg didn't finish the sign-in.")}`, 302);
     try {
-      const r = await finishSignIn(db, env, code, state, http, now());
+      const r = await finishSignIn(db, env, code, state, browserState, http, now());
       setCookie(c, SESSION_COOKIE, r.sessionToken, {
         path: "/dgg-dvr", httpOnly: true, secure: env.secureCookie, sameSite: "Lax", maxAge: SESSION_TTL_MS / 1000,
       });
@@ -114,12 +122,13 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     const list = db.prepare(`SELECT w.id, w.username, w.dgg_id AS dggId, u.username AS current, u.last_seen AS lastSeen,
                                     w.note, w.added_by AS addedBy, w.added_at AS addedAt
                              FROM whitelist w LEFT JOIN users u ON u.dgg_id = w.dgg_id ORDER BY w.username_lower`).all();
-    const users = db.prepare(`SELECT u.dgg_id AS dggId, u.username, u.first_seen AS firstSeen, u.last_seen AS lastSeen,
+    const users = (db.prepare(`SELECT u.dgg_id AS dggId, u.username, u.first_seen AS firstSeen, u.last_seen AS lastSeen,
                                      EXISTS(SELECT 1 FROM whitelist w WHERE w.dgg_id = u.dgg_id) AS listed
-                              FROM users u ORDER BY u.last_seen DESC LIMIT 100`).all();
+                              FROM users u ORDER BY u.last_seen DESC LIMIT 100`).all() as { dggId: string; username: string }[])
+      .map((u) => ({ ...u, admin: isAdmin(env, u.dggId, u.username) }));
     let refusedIps = 0, refused = 0;
     for (const r of limit.refused.values()) if (t - r.last < 86400_000) { refusedIps++; refused += r.count; }
-    return c.json({ list, users, admins: [...env.admins], limit: { perHour: env.streamsPerHour, refusedIps, refused } });
+    return c.json({ list, users, byIds: env.adminIds.size > 0, limit: { perHour: env.streamsPerHour, refusedIps, refused } });
   });
 
   app.post("/api/whitelist", async (c) => {

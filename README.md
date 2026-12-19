@@ -171,7 +171,7 @@ font) with the counter and the current chapter, the activity strip as dot column
 
 ## Who may search the transcripts (`auth/`)
 
-Since 9 Dec 2026 the transcript search is for people the owner gives search access (the admin page's list, `whitelist` in the code): Destiny's own streams since 19 Dec. That doesn't make them admins; admins (`ADMIN_USERNAMES` on the server) search every stream and see the live transcripts.
+Since 9 Dec 2026 the transcript search is for people the owner gives search access (the admin page's list, `whitelist` in the code): Destiny's own streams since 19 Dec. That doesn't make them admins; admins (`ADMIN_DGG_USER_IDS` on the server: destiny.gg user ids, which a rename doesn't change) search every stream and see the live transcripts.
 `auth/` is a small Hono service (Node 24 runs its TypeScript as it is; SQLite through
 `node:sqlite`) on oracle-vps, stack `dvr-auth`, behind the same Caddy as the site:
 
@@ -180,7 +180,13 @@ Since 9 Dec 2026 the transcript search is for people the owner gives search acce
   stack's `.env` sign-in is off and everything else still works. Signing in as someone on the list
   marks the browser (`localStorage dvr:said`); the overview then shows the search
   (`src/lib/access.ts`) and checks `/dgg-dvr/auth/me`.
-- `/dgg-dvr/auth/admin`: the list, for `ADMIN_USERNAMES`. People are added by destiny.gg username;
+- Admins: `ADMIN_DGG_USER_IDS`, comma-separated destiny.gg user ids (`userId` from `/api/userinfo`; the
+  admin page shows each account's). The old `ADMIN_USERNAMES` still counts while no ids are set, with a
+  warning in the log at start and at each such admin's sign-in (naming their id); once ids are set it's
+  ignored. API tokens belong to their maker's account id. The sign-in's state is also kept in a cookie
+  (`dvr_oauth_state`, HttpOnly, Secure, SameSite=Lax, path `/dgg-dvr/auth/callback`, 5 minutes), so a
+  sign-in completes only in the browser that started it.
+- `/dgg-dvr/auth/admin`: the list, for admins. People are added by destiny.gg username;
   their first sign-in ties the entry to their account id, which counts from then on (renaming
   keeps them in, someone later taking the name doesn't get in). Removing someone counts at once.
 - The files: the build's `data/said/` is split off the site (`.forgejo/workflows/site.yml`) and

@@ -69,11 +69,18 @@ export function openDb(path: string): Db {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       token_hash TEXT NOT NULL UNIQUE,
-      owner TEXT NOT NULL,             -- the admin's username, lower case; the token works while they're an admin
+      owner TEXT NOT NULL,             -- the admin's username, lower case, as made (for showing)
+      owner_id TEXT,                   -- their destiny.gg user id; the token works while that account is an admin
       created_at INTEGER NOT NULL,
       last_used INTEGER
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
+  // Tokens made before owner_id: tied to the account that signed in under that name.
+  const cols = db.prepare("PRAGMA table_info(api_tokens)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "owner_id")) {
+    db.exec(`ALTER TABLE api_tokens ADD COLUMN owner_id TEXT;
+             UPDATE api_tokens SET owner_id = (SELECT u.dgg_id FROM users u WHERE lower(u.username) = api_tokens.owner);`);
+  }
   return db;
 }

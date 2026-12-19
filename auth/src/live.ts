@@ -12,7 +12,7 @@ import type { Context, Hono } from "hono";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sha256hex, type Viewer } from "./auth.ts";
 import type { Db } from "./db.ts";
-import type { Env } from "./env.ts";
+import { isAdmin, type Env } from "./env.ts";
 import { livePage } from "./pages.ts";
 
 export interface LiveDeps {
@@ -79,11 +79,13 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
   const owner = (c: Context): string | null => {
     const token = bearer(c);
     if (token) {
-      const row = db.prepare("SELECT id, owner FROM api_tokens WHERE token_hash = ?").get(sha256hex(token)) as
-        { id: number; owner: string } | undefined;
-      if (!row || !env.admins.has(row.owner)) return null;
+      const row = db.prepare(`SELECT t.id, t.owner, t.owner_id AS ownerId, u.username FROM api_tokens t
+                              LEFT JOIN users u ON u.dgg_id = t.owner_id WHERE t.token_hash = ?`).get(sha256hex(token)) as
+        { id: number; owner: string; ownerId: string | null; username: string | null } | undefined;
+      // Its maker's account, as it is now; a token with no account behind it doesn't work.
+      if (!row?.ownerId || !row.username || !isAdmin(env, row.ownerId, row.username)) return null;
       db.prepare("UPDATE api_tokens SET last_used = ? WHERE id = ?").run(now(), row.id);
-      return row.owner;
+      return row.username;
     }
     const v = viewer(c);
     return v?.admin ? v.username : null;
@@ -198,8 +200,8 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
     const name = typeof body?.name === "string" ? body.name.trim().slice(0, 60) : "";
     if (!name) return c.json({ error: "Give the token a name." }, 400);
     const token = newToken();
-    db.prepare("INSERT INTO api_tokens (name, token_hash, owner, created_at) VALUES (?, ?, ?, ?)")
-      .run(name, sha256hex(token), v.username.toLowerCase(), now());
+    db.prepare("INSERT INTO api_tokens (name, token_hash, owner, owner_id, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(name, sha256hex(token), v.username.toLowerCase(), v.dggId, now());
     return c.json({ ok: true, token });
   });
 

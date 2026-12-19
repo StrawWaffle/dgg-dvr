@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { createApp } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
@@ -8,11 +12,10 @@ import { parseIngest, WORKER_GONE_MS } from "../src/live.ts";
 const ORIGIN = "https://strawwaffle.dev";
 const INGEST = "i".repeat(40);
 
-function setup() {
+function setup(admins: Record<string, string> = { ADMIN_DGG_USER_IDS: "1" }, db = openDb(":memory:")) {
   const env = readEnv({
-    DGG_CLIENT_ID: "id", DGG_CLIENT_SECRET: "secret", ADMIN_USERNAMES: "Boss", DB_PATH: ":memory:", LIVE_INGEST_TOKEN: INGEST,
-  });
-  const db = openDb(env.dbPath);
+    DGG_CLIENT_ID: "id", DGG_CLIENT_SECRET: "secret", DB_PATH: ":memory:", LIVE_INGEST_TOKEN: INGEST, ...admins,
+  }, () => {});
   let t = 1_000_000_000;
   const tokens = new Map<string, string>();
   const http = (async (input: string | URL | Request) => {
@@ -31,7 +34,8 @@ function setup() {
   const signIn = async (account: string) => {
     const r = await req("/login");
     const state = new URL(r.headers.get("location")!).searchParams.get("state")!;
-    const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`);
+    const cookie = /dvr_oauth_state=[^;]+/.exec(r.headers.get("set-cookie") ?? "")![0];
+    const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`, { cookie });
     return `dvr_session=${/dvr_session=([^;]+)/.exec(cb.headers.get("set-cookie") ?? "")![1]}`;
   };
   const ingest = (body: unknown, token = INGEST) => req("/api/live/ingest", {
@@ -40,7 +44,7 @@ function setup() {
   const post = (path: string, body: unknown, cookie: string) => req(path, {
     method: "POST", cookie, headers: { "content-type": "application/json", "x-dvr": "1", origin: ORIGIN }, body: JSON.stringify(body),
   });
-  return { req, signIn, ingest, post, advance: (ms: number) => { t += ms; } };
+  return { req, signIn, ingest, post, db, advance: (ms: number) => { t += ms; } };
 }
 
 const stream = (over: Record<string, unknown> = {}) =>
@@ -55,7 +59,7 @@ test("the worker sends with its token only", async () => {
 });
 
 test("off without LIVE_INGEST_TOKEN", async () => {
-  const env = readEnv({ DB_PATH: ":memory:" });
+  const env = readEnv({ DB_PATH: ":memory:" }, () => {});
   const app = createApp({ db: openDb(env.dbPath), env });
   const r = await app.request(`${ORIGIN}/dgg-dvr/auth/api/live/ingest`, { method: "POST", headers: { authorization: "Bearer x" }, body: "{}" });
   assert.equal(r.status, 404);
@@ -117,6 +121,38 @@ test("tokens: made on the admin page, read the API, can't make more, removed at 
   // Not from another site.
   const r = await req("/api/tokens", { method: "POST", cookie: boss, headers: { "content-type": "application/json", "x-dvr": "1", origin: "https://evil.example" }, body: "{}" });
   assert.equal(r.status, 403);
+});
+
+test("a token follows its maker's account: kept through a rename, not given to the name's next owner", async () => {
+  const { req, signIn, post } = setup({ ADMIN_DGG_USER_IDS: "1" });
+  const made = await (await post("/api/tokens", { name: "agent" }, await signIn("1:boss"))).json() as { token: string };
+  const auth = { authorization: `Bearer ${made.token}` };
+  await signIn("1:renamed");
+  assert.equal((await req("/api/live/streams", { headers: auth })).status, 200);
+  await signIn("7:boss"); // someone else now called boss
+  assert.equal((await req("/api/live/streams", { headers: auth })).status, 200);
+  // Its maker no longer an admin: it stops working.
+  const { req: req2, signIn: signIn2, post: post2, db } = setup({ ADMIN_USERNAMES: "boss" });
+  const t2 = await (await post2("/api/tokens", { name: "x" }, await signIn2("1:boss"))).json() as { token: string };
+  await signIn2("1:renamed");
+  assert.equal((await req2("/api/live/streams", { headers: { authorization: `Bearer ${t2.token}` } })).status, 403);
+  assert.equal((db.prepare("SELECT owner_id AS o FROM api_tokens").get() as { o: string }).o, "1");
+});
+
+test("tokens made before owner_id are tied to the account by name when the database opens", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "dvr-auth-")), "auth.db");
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE users (dgg_id TEXT PRIMARY KEY, username TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+            CREATE TABLE api_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+              owner TEXT NOT NULL, created_at INTEGER NOT NULL, last_used INTEGER);
+            INSERT INTO users VALUES ('1', 'Boss', 0, 0);
+            INSERT INTO api_tokens (name, token_hash, owner, created_at) VALUES ('a', 'h1', 'boss', 0), ('b', 'h2', 'gone', 0);`);
+  old.close();
+  const db = openDb(path);
+  assert.deepEqual(db.prepare("SELECT owner, owner_id AS id FROM api_tokens ORDER BY api_tokens.id").all().map((r) => ({ ...r })),
+    [{ owner: "boss", id: "1" }, { owner: "gone", id: null }]);
+  db.close();
+  openDb(path).close(); // opens again without redoing it
 });
 
 test("streams show as ended when the worker says so or goes quiet", async () => {

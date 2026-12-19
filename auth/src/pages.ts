@@ -78,12 +78,12 @@ ${PRIVACY}`, remember(false));
 
 export function adminPage(base: string, v: Viewer): string {
   return shell("DGG DVR · Admin", `<h1>DGG DVR · SEARCH ACCESS</h1>
-<p class="muted">Signed in as ${esc(v.username)} (admin). People with search access can search what was said on Destiny's own streams, on YouTube and Kick. That's all: it doesn't make them admins. Admins are set on the server (<code>ADMIN_USERNAMES</code>), and only they also search the embedded channels' streams and see the live transcripts.</p>
+<p class="muted">Signed in as ${esc(v.username)} (admin), destiny.gg user id <code>${esc(v.dggId)}</code>. People with search access can search what was said on Destiny's own streams, on YouTube and Kick. That's all: it doesn't make them admins. Admins are set on the server by destiny.gg user id (<code>ADMIN_DGG_USER_IDS</code>), and only they also search the embedded channels' streams and see the live transcripts.</p>
 <p class="muted">Give access by destiny.gg username; their first sign-in ties it to their account, so renaming keeps it and someone taking the old name later doesn't get it. Taking it away counts at once.</p>
 <form id="add" class="row"><input id="name" placeholder="destiny.gg username" aria-label="destiny.gg username" required autocomplete="off">
 <input id="note" placeholder="note (optional)" aria-label="Note" autocomplete="off"><button type="submit">GIVE SEARCH ACCESS</button><span id="msg" class="err" role="status"></span></form>
 <h2>WITH SEARCH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
-<h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+<h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>User id</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
 <h2>API TOKENS</h2>
 <p class="muted">For scripts and agents reading the live transcripts: send <code>Authorization: Bearer &lt;token&gt;</code>. A token is shown once, works while its maker is an admin, and can't make or remove tokens.</p>
@@ -253,7 +253,6 @@ async function call(path, body) {
 }
 async function load() {
   const d = await call("/api/admin");
-  const admins = new Set(d.admins);
   $("list").replaceChildren(...d.list.map((w) => {
     const tr = document.createElement("tr");
     const account = !w.dggId ? "not signed in yet" : w.current && w.current.toLowerCase() !== w.username.toLowerCase() ? "now " + w.current : "signed in " + when(w.lastSeen);
@@ -267,9 +266,9 @@ async function load() {
   if (!d.list.length) $("list").innerHTML = '<tr><td colspan="5" class="muted">Nobody yet. Admins always have it.</td></tr>';
   $("users").replaceChildren(...d.users.map((u) => {
     const tr = document.createElement("tr");
-    tr.append(cell(u.username), cell(when(u.firstSeen)), cell(when(u.lastSeen)));
+    tr.append(cell(u.username), cell(u.dggId), cell(when(u.firstSeen)), cell(when(u.lastSeen)));
     const td = document.createElement("td");
-    if (admins.has(u.username.toLowerCase())) td.textContent = "admin";
+    if (u.admin) td.textContent = "admin";
     else if (u.listed) td.textContent = "search access";
     else { const b = document.createElement("button"); b.textContent = "GIVE SEARCH ACCESS"; b.onclick = () => add(u.username, ""); td.append(b); }
     tr.append(td);

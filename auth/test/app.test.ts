@@ -9,11 +9,16 @@ import { StreamLimit } from "../src/limit.ts";
 const ORIGIN = "https://strawwaffle.dev";
 
 /** An app with destiny.gg faked: each code signs in as the account it names ("<id>:<username>"). */
-function setup(perHour = 3) {
+const quiet = () => {};
+
+/** The state cookie /login sets, as the browser sends it back. */
+const stateCookieOf = (r: Response) => /dvr_oauth_state=[^;]+/.exec(r.headers.get("set-cookie") ?? "")![0];
+
+function setup(perHour = 3, admins: Record<string, string> = { ADMIN_DGG_USER_IDS: "1" }) {
   const env = readEnv({
     DGG_CLIENT_ID: "id", DGG_CLIENT_SECRET: "secret", DGG_REDIRECT_URI: `${ORIGIN}/dgg-dvr/auth/callback`,
-    ADMIN_USERNAMES: "Boss", DB_PATH: ":memory:", STREAMS_PER_HOUR: String(perHour),
-  });
+    DB_PATH: ":memory:", STREAMS_PER_HOUR: String(perHour), ...admins,
+  }, quiet);
   const db = openDb(env.dbPath);
   let t = 1_000_000;
   const tokens = new Map<string, string>();
@@ -39,7 +44,7 @@ function setup(perHour = 3) {
   const signIn = async (account: string) => {
     const r = await req("/login?next=/dgg-dvr/");
     const state = new URL(r.headers.get("location")!).searchParams.get("state")!;
-    const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`);
+    const cb = await req(`/callback?code=${encodeURIComponent(account)}&state=${state}`, { cookie: stateCookieOf(r) });
     assert.equal(cb.status, 200);
     const html = await cb.text();
     assert.match(html, /location\.replace\("\/dgg-dvr\/"\)/);
@@ -71,10 +76,76 @@ test("the login sends destiny.gg's own code challenge", async () => {
 
 test("a state works once", async () => {
   const { req } = setup();
-  const state = new URL((await req("/login")).headers.get("location")!).searchParams.get("state")!;
-  assert.match((await req(`/callback?code=1:a&state=${state}`)).headers.get("set-cookie") ?? "", /dvr_session=/);
-  const again = await req(`/callback?code=1:a&state=${state}`);
+  const login = await req("/login");
+  const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+  const cookie = stateCookieOf(login);
+  assert.match((await req(`/callback?code=1:a&state=${state}`, { cookie })).headers.get("set-cookie") ?? "", /dvr_session=/);
+  const again = await req(`/callback?code=1:a&state=${state}`, { cookie });
   assert.match(again.headers.get("location")!, /error=/);
+});
+
+test("a sign-in completes only in the browser that started it", async () => {
+  const { req } = setup();
+  const login = await req("/login");
+  const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+  // The state cookie: HttpOnly, Secure, Lax, only for the callback, short-lived.
+  const set = login.headers.get("set-cookie")!;
+  assert.match(set, /^dvr_oauth_state=/);
+  for (const flag of [/HttpOnly/i, /Secure/i, /SameSite=Lax/i, /Path=\/dgg-dvr\/auth\/callback/i, /Max-Age=300/i]) assert.match(set, flag);
+  // Someone else's callback link, opened in a browser without the cookie or with another sign-in's: refused.
+  const other = stateCookieOf(await req("/login"));
+  for (const cookie of [undefined, other]) {
+    const r = await req(`/callback?code=1:a&state=${state}`, { cookie });
+    assert.match(r.headers.get("location")!, /error=/);
+    assert.doesNotMatch(r.headers.get("set-cookie") ?? "", /dvr_session=/);
+  }
+  // Refused without using it up: the browser that started it still finishes.
+  const ok = await req(`/callback?code=1:a&state=${state}`, { cookie: stateCookieOf(login) });
+  assert.equal(ok.status, 200);
+  const cookies = ok.headers.getSetCookie();
+  const session = cookies.find((c) => c.startsWith("dvr_session="))!;
+  for (const flag of [/HttpOnly/i, /Secure/i, /SameSite=Lax/i, /Path=\/dgg-dvr(;|$)/i]) assert.match(session, flag);
+  assert.ok(cookies.some((c) => /^dvr_oauth_state=;/.test(c) && /Max-Age=0/i.test(c)), "the state cookie is cleared");
+});
+
+test("admins by destiny.gg user id: a rename keeps them, someone taking the name doesn't get in", async () => {
+  const { signIn, me } = setup(3, { ADMIN_DGG_USER_IDS: " 1, 42 ", ADMIN_USERNAMES: "boss" });
+  assert.equal((await me(await signIn("1:boss"))).admin, true);
+  assert.equal((await me(await signIn("1:renamed"))).admin, true);
+  assert.equal((await me(await signIn("42:someone"))).admin, true);
+  // ADMIN_USERNAMES is ignored once ids are set.
+  assert.equal((await me(await signIn("7:boss"))).admin, false);
+});
+
+test("without ids, ADMIN_USERNAMES still works, with a warning", async () => {
+  const warned: string[] = [];
+  const env = readEnv({ DB_PATH: ":memory:", ADMIN_USERNAMES: "Boss" }, (m) => warned.push(m));
+  assert.equal(env.adminIds.size, 0);
+  assert.ok(warned.some((m) => /ADMIN_DGG_USER_IDS/.test(m)), "says to set the ids");
+  const { signIn, me } = setup(3, { ADMIN_USERNAMES: "Boss" });
+  assert.equal((await me(await signIn("1:boss"))).admin, true);
+  assert.equal((await me(await signIn("2:other"))).admin, false);
+});
+
+test("a malformed id is ignored with a warning, and doesn't turn off the username fallback", () => {
+  const warned: string[] = [];
+  const env = readEnv({ DB_PATH: ":memory:", ADMIN_DGG_USER_IDS: "boss", ADMIN_USERNAMES: "Boss" }, (m) => warned.push(m));
+  assert.equal(env.adminIds.size, 0);
+  assert.ok(warned.some((m) => /isn't a destiny.gg user id/.test(m)));
+  assert.ok(warned.some((m) => /picked by username/.test(m)));
+  const both: string[] = [];
+  readEnv({ DB_PATH: ":memory:", ADMIN_DGG_USER_IDS: "1", ADMIN_USERNAMES: "Boss" }, (m) => both.push(m));
+  assert.ok(both.some((m) => /ADMIN_USERNAMES is ignored/.test(m)));
+});
+
+test("the admin page shows user ids and who's an admin", async () => {
+  const { signIn, req } = setup();
+  const boss = await signIn("1:boss");
+  await signIn("2:other");
+  const d = await (await req("/api/admin", { cookie: boss })).json() as { users: { dggId: string; admin: boolean }[]; byIds: boolean };
+  assert.equal(d.byIds, true);
+  assert.deepEqual(d.users.map((u) => [u.dggId, u.admin]).sort(), [["1", true], ["2", false]]);
+  assert.match(await (await req("/admin", { cookie: boss })).text(), /user id <code>1<\/code>/);
 });
 
 test("signed in but not listed: no search", async () => {
@@ -178,7 +249,7 @@ test("next can't leave the DVR", () => {
 });
 
 test("without an OAuth app: no sign-in, and the files are still guarded", async () => {
-  const env = readEnv({ DB_PATH: ":memory:", STREAMS_PER_HOUR: "1" });
+  const env = readEnv({ DB_PATH: ":memory:", STREAMS_PER_HOUR: "1" }, quiet);
   const app = createApp({ db: openDb(env.dbPath), env });
   const r = await app.request("https://strawwaffle.dev/dgg-dvr/auth/login");
   assert.match(r.headers.get("location")!, /error=/);
