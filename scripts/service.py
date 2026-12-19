@@ -17,6 +17,10 @@
   it; what it writes is published by update.py --transcripts (under the lock) at most every
   WHISPER_PUBLISH_MIN minutes (30).
 
+- With LIVE_INGEST_TOKEN set: scripts/live_captions.py reads Kick's live captions of what the
+  watcher follows (Destiny, chat's top Kick embeds) and sends them to the auth service on
+  oracle-vps for the owner's live page, in threads of its own.
+
 - With KICK_LIVE_PORT set: scripts/kick_live.py answers GET /kick/<channel>.m3u8 on that port
   (a redirect to Kick's live playlist with a fresh token, for the Stremio addon), apart from
   everything above so a public tunnel can point at it alone.
@@ -35,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
 import kick_live
+import live_captions
 import watch
 import whisper_kick
 
@@ -119,7 +124,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/health":
             return self.reply(200, {**state, "vods": vod_count(), "watch": watcher.status,
                                     "whisper": {**whisper_kick.status, "url": whisper_kick.URL or None},
-                                    "kick_live": kick_live.status if KICK_LIVE_PORT else None})
+                                    "kick_live": kick_live.status if KICK_LIVE_PORT else None,
+                                    "live_captions": live_captions.status if live_captions.TOKEN else None})
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -162,6 +168,8 @@ def main():
         whisper_kick.transcripts.WRITE_LOCK = lock  # its writes wait for an update to finish
         threading.Thread(target=whisper_kick.worker, args=(pending.set,), daemon=True).start()
         threading.Thread(target=publisher, daemon=True).start()
+    if live_captions.TOKEN:
+        threading.Thread(target=live_captions.worker, daemon=True).start()
     if KICK_LIVE_PORT:
         threading.Thread(target=kick_live.serve, args=(KICK_LIVE_PORT,), daemon=True).start()
         log(f"kick live playlists on :{KICK_LIVE_PORT}")

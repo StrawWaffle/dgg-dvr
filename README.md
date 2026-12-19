@@ -202,6 +202,32 @@ Since 9 Dec 2026 the search across every stream's transcript is for people the o
 
 `cd auth && npm ci && npm test`.
 
+## Live transcripts, for the owner (`scripts/live_captions.py`, `auth/src/live.ts`)
+
+Since 19 Dec 2026: what's said on the streams the watcher follows (Destiny's Kick stream, chat's top
+Kick embeds and the community shows' channels), read from Kick's own live captions about 20 s behind
+live, kept on the auth service for admins only. Not in the search; nobody else sees them.
+
+- The worker runs in the updater's service on the home server when `LIVE_INGEST_TOKEN` is set. It
+  takes what to follow from `site/data/live-now.json` (the watcher's, so it asks Kick nothing but
+  caption pieces), reads each recording's English caption track piece by piece (live edges first,
+  Destiny first, then the stream's earlier pieces from its start), and sends one line per piece to
+  `POST /dgg-dvr/auth/api/live/ingest`. Its state is under `live_captions` in `/health`.
+  `python -I scripts/live_captions.py --dry <channel> [seconds]` follows one live Kick channel and
+  prints its lines without sending. Channels without English captions are skipped.
+- The auth service keeps streams and lines in its SQLite (`live_streams`, `live_lines`) for good;
+  about 25 KB of text an hour a stream.
+- Reading: `/dgg-dvr/auth/live` (the page, admins signed in), and the API with a session or a
+  personal token made on the admin page (`Authorization: Bearer dvr_…`): `GET api/live/streams`,
+  `GET api/live/lines?since=<next>` (every stream's new lines; carry on with the reply's `next`),
+  `GET api/live/lines?stream=<id>&tail=200`, `GET api/live/text?stream=<id>`. A line is one caption
+  piece, `{id, stream, piece, t, at, text}`; a piece can come again corrected (when it was read
+  before the piece ahead of it), so replace by `(stream, piece)`.
+- The token is the same on both sides: `LIVE_INGEST_TOKEN` in the `dvr-auth` stack's `.env` on
+  oracle-vps and in the `dgg-dvr` stack's environment on the home server.
+- Other platforms later: `PLATFORMS` in the worker maps a name to a reader (live list, caption
+  track, pieces, lines); the server already keys streams as `<platform>-<recording>`.
+
 ## Stremio / Nuvio addon
 
 One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tunnel also answers as `kick-live.strawwaffle.dev`, the first address, which a tester has installed; both stay; links in answers use the address asked), answered by the home server

@@ -3,7 +3,8 @@
 # /etc/komodo/stacks/dvr-auth/ by hand; the image is built on the VPS by the deploy key's forced
 # command (`deploy dgg-dvr-auth`, infra/oracle-vps/strawwaffle-pages/strawwaffle-receive in the
 # workspace), from this folder, whenever auth/ changes on main (.forgejo/workflows/auth.yml).
-# .env beside it: DGG_CLIENT_ID, DGG_CLIENT_SECRET (its own destiny.gg app), ADMIN_USERNAMES.
+# .env beside it: DGG_CLIENT_ID, DGG_CLIENT_SECRET (its own destiny.gg app), ADMIN_USERNAMES, and
+# LIVE_INGEST_TOKEN (the home server's live-caption worker sends with it; the dgg-dvr stack has the same).
 services:
   auth:
     image: dgg-dvr-auth:latest

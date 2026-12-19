@@ -39,6 +39,41 @@ export function openDb(path: string): Db {
       next TEXT NOT NULL,
       expires_at INTEGER NOT NULL
     );
+    -- Live transcripts (live.ts): streams the home server's worker follows, and their lines,
+    -- one per caption piece. For admins only.
+    CREATE TABLE IF NOT EXISTS live_streams (
+      id TEXT PRIMARY KEY,             -- "<platform>-<recording>", e.g. kick-01a28aa6-...
+      platform TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      start INTEGER,                   -- unix seconds the recording starts at; lines' t count from it
+      source TEXT NOT NULL DEFAULT '', -- why it's followed: destiny, embed
+      rank INTEGER,                    -- its place among chat's embeds when last seen
+      live INTEGER NOT NULL DEFAULT 1,
+      first_seen INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      ended_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS live_lines (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, -- the "since" cursor; a piece sent again gets a new id
+      stream TEXT NOT NULL REFERENCES live_streams(id) ON DELETE CASCADE,
+      piece INTEGER NOT NULL,
+      t REAL NOT NULL,                 -- seconds into the recording
+      text TEXT NOT NULL,
+      received INTEGER NOT NULL,
+      UNIQUE (stream, piece)
+    );
+    CREATE INDEX IF NOT EXISTS live_lines_stream ON live_lines(stream, piece);
+    -- Personal tokens for the admin API (scripts, agents). Only the hash is kept.
+    CREATE TABLE IF NOT EXISTS api_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      owner TEXT NOT NULL,             -- the admin's username, lower case; the token works while they're an admin
+      created_at INTEGER NOT NULL,
+      last_used INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
   return db;
 }

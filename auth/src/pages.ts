@@ -39,9 +39,9 @@ The site's admins see who has signed in. Signing out ends the session; to have y
 one address. To count that, the server holds your IP address and which transcripts you opened, in memory only, for an hour.
 More on the <a href="/privacy/#dgg-dvr">privacy page</a>.</p>`;
 
-function shell(title: string, body: string, script = ""): string {
+function shell(title: string, body: string, script = "", style = ""): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${esc(title)}</title><style>${STYLE}</style></head>
+<meta name="robots" content="noindex, nofollow"><title>${esc(title)}</title><style>${STYLE}${style}</style></head>
 <body><main>${body}</main>${script ? `<script>${script}</script>` : ""}</body></html>`;
 }
 
@@ -84,8 +84,160 @@ export function adminPage(base: string, v: Viewer): string {
 <h2>ON THE LIST</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 <h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
-<div class="row"><a class="btn" href="${base}/">BACK</a></div>`, ADMIN_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)));
+<h2>API TOKENS</h2>
+<p class="muted">For scripts and agents reading the live transcripts: send <code>Authorization: Bearer &lt;token&gt;</code>. A token is shown once, works while its maker is an admin, and can't make or remove tokens.</p>
+<form id="mint" class="row"><input id="tname" placeholder="what it's for" aria-label="Token name" required autocomplete="off"><button type="submit">MAKE TOKEN</button></form>
+<p id="minted" class="err" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody id="tokens"></tbody></table></div>
+<div class="row"><a class="btn" href="${base}/live">LIVE TRANSCRIPTS</a><a class="btn" href="${base}/">BACK</a></div>`, ADMIN_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)));
 }
+
+/** The live transcripts as they come, one stream at a time; for admins (live.ts). */
+export function livePage(base: string, v: Viewer): string {
+  return shell("DGG DVR · Live", `<h1>DGG DVR · LIVE</h1>
+<div class="tabs" id="tabs" role="tablist"></div>
+<p id="status" class="muted" role="status">Loading…</p>
+<div id="lines" class="lines" tabindex="0" aria-live="off"></div>
+<div class="row"><button id="now" type="button" hidden>BACK TO NOW</button><a class="btn" id="txt" href="#" hidden>PLAIN TEXT</a></div>
+<h2>API</h2>
+<p class="muted">With a token from the <a href="${base}/admin">admin page</a>:</p>
+<pre class="api">GET ${base}/api/live/streams                  streams, live ones first
+GET ${base}/api/live/lines?since=&lt;next&gt;         new lines from every stream; carry on with the reply's next
+GET ${base}/api/live/lines?stream=&lt;id&gt;&amp;tail=200  a stream's last 200 lines
+GET ${base}/api/live/text?stream=&lt;id&gt;           one stream as plain text
+A line is one caption piece: {id, stream, piece, t, at, text}. t is seconds into the stream, at the unix time.
+A piece can come again, corrected: replace the earlier line with the same stream and piece.</pre>
+<div class="row"><a class="btn" href="${base}/admin">ADMIN</a><a class="btn" href="${base}/">BACK</a></div>
+<p class="muted">Signed in as ${esc(v.username)}.</p>`, LIVE_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)), LIVE_STYLE);
+}
+
+const LIVE_STYLE = `
+main { max-width: 1100px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 2px; color: var(--muted); font: 600 13px/1.2 ui-monospace, monospace; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--vfd); }
+.tabs button .off { color: var(--muted); font-weight: 400; }
+.lines { height: 60vh; overflow-y: auto; border: 1px solid var(--line); background: var(--raised); padding: 8px 0; }
+.line { display: grid; grid-template-columns: 9ch 7ch 1fr; gap: 12px; padding: 2px 12px; }
+.line time { color: var(--muted); font: 13px/1.5 ui-monospace, monospace; }
+.line.new { color: var(--vfd); }
+pre.api { font: 13px/1.5 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; margin: 0 0 12px; }
+@media (max-width: 600px) { .line { grid-template-columns: 7ch 1fr; } .line .wall { display: none; } }
+`;
+
+const LIVE_SCRIPT = `
+const base = __BASE__;
+const $ = (id) => document.getElementById(id);
+const streams = new Map();     // id -> stream
+const lines = new Map();       // stream -> Map(piece -> line)
+let cursor = 0, current = null, follow = true, streamsAt = 0;
+const clock = (t) => { t = Math.floor(t); return Math.floor(t / 3600) + ":" + String(Math.floor(t / 60) % 60).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+const wall = (at) => at ? new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+async function get(path) {
+  const r = await fetch(base + path, { cache: "no-store" });
+  if (r.status === 403) { location.href = base + "/"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+function keep(l) {
+  if (!lines.has(l.stream)) lines.set(l.stream, new Map());
+  lines.get(l.stream).set(l.piece, l);
+}
+function row(l) {
+  const d = document.createElement("div");
+  d.className = "line"; d.dataset.piece = l.piece;
+  const a = document.createElement("time"); a.textContent = clock(l.t);
+  const w = document.createElement("time"); w.className = "wall"; w.textContent = wall(l.at);
+  const s = document.createElement("span"); s.textContent = l.text;
+  d.append(a, w, s);
+  return d;
+}
+/** Puts a line in the open stream's list, in piece order, replacing a piece sent before. */
+function place(l, fresh) {
+  const box = $("lines");
+  const r = row(l);
+  if (fresh) { r.classList.add("new"); setTimeout(() => r.classList.remove("new"), 4000); }
+  const old = box.querySelector('[data-piece="' + l.piece + '"]');
+  if (old) return old.replaceWith(r);
+  let after = box.lastElementChild;
+  while (after && Number(after.dataset.piece) > l.piece) after = after.previousElementSibling;
+  after ? after.after(r) : box.prepend(r);
+}
+function tabs() {
+  const box = $("tabs");
+  box.replaceChildren(...[...streams.values()].map((s) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(s.id === current));
+    b.textContent = s.channel + " ";
+    if (!s.live) { const o = document.createElement("span"); o.className = "off"; o.textContent = "(ended)"; b.append(o); }
+    b.title = s.title || "";
+    b.onclick = () => open(s.id);
+    return b;
+  }));
+  if (!streams.size) box.textContent = "";
+}
+async function open(id) {
+  current = id; follow = true;
+  history.replaceState(null, "", "?stream=" + encodeURIComponent(id));
+  tabs();
+  $("lines").replaceChildren();
+  const d = await get("/api/live/lines?stream=" + encodeURIComponent(id) + "&tail=400");
+  for (const l of d.lines) { keep(l); place(l, false); }
+  $("txt").href = base + "/api/live/text?stream=" + encodeURIComponent(id); $("txt").hidden = false;
+  toBottom(); status();
+}
+function toBottom() { const b = $("lines"); b.scrollTop = b.scrollHeight; $("now").hidden = true; }
+function status(worker) {
+  const s = streams.get(current);
+  if (worker && !worker.up) { $("status").textContent = "The worker on the home server hasn't been heard from" + (worker.lastSeen ? " since " + new Date(worker.lastSeen).toLocaleString() : "") + "."; return; }
+  if (!s) { $("status").textContent = streams.size ? "" : "Nothing followed yet. Streams appear here when Destiny or one of chat's top Kick embeds is live."; return; }
+  const m = lines.get(s.id), last = m && m.size ? Math.max(...[...m.values()].map((l) => l.t)) : null;
+  const behind = s.live && s.start && last != null ? Math.round(Date.now() / 1000 - (s.start + last)) : null;
+  $("status").textContent = s.channel + ": " + (s.title || "") + (s.live ? behind != null ? " · " + behind + " s behind live" : " · live" : " · ended");
+}
+let lastWorker = null;
+async function loadStreams() {
+  const d = await get("/api/live/streams");
+  streams.clear();
+  for (const s of d.streams) streams.set(s.id, s);
+  lastWorker = d.worker; streamsAt = Date.now();
+  if (!current || !streams.has(current)) {
+    const asked = new URLSearchParams(location.search).get("stream");
+    const pick = streams.get(asked) || [...streams.values()].find((s) => s.live && s.source === "destiny") || [...streams.values()].find((s) => s.live) || streams.values().next().value;
+    if (pick) await open(pick.id);
+  }
+  tabs(); status(lastWorker);
+}
+async function poll() {
+  try {
+    if (Date.now() - streamsAt > 30000) await loadStreams();
+    let more = true;
+    while (more) {
+      const d = await get("/api/live/lines?since=" + cursor);
+      for (const l of d.lines) {
+        if (!streams.has(l.stream)) streamsAt = 0; // a stream this page hasn't seen: list again next time
+        keep(l);
+        if (l.stream === current) place(l, true);
+      }
+      cursor = d.next; more = d.more;
+    }
+    if (follow) toBottom();
+    status(lastWorker);
+  } catch (e) { $("status").textContent = "Couldn't reach the server (" + e.message + "). Trying again."; }
+  setTimeout(poll, 4000);
+}
+$("lines").addEventListener("scroll", () => {
+  const b = $("lines"), atEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 24;
+  follow = atEnd; $("now").hidden = atEnd;
+});
+$("now").onclick = () => { follow = true; toBottom(); };
+(async () => {
+  // Start the cursor at the newest line: what came before is loaded per stream (tail).
+  cursor = (await get("/api/live/lines?since=" + Number.MAX_SAFE_INTEGER)).next;
+  await loadStreams();
+  poll();
+})().catch((e) => { $("status").textContent = "Couldn't load: " + e.message; });
+`;
 
 const ADMIN_SCRIPT = `
 const base = __BASE__;
@@ -138,4 +290,27 @@ async function add(username, note) {
 }
 $("add").onsubmit = (e) => { e.preventDefault(); add($("name").value, $("note").value); };
 load().catch((e) => { $("msg").textContent = "Couldn't load: " + e.message; });
+async function tokens() {
+  const d = await call("/api/tokens");
+  $("tokens").replaceChildren(...d.tokens.map((t) => {
+    const tr = document.createElement("tr");
+    tr.append(cell(t.name), cell(when(t.createdAt)), cell(t.lastUsed ? when(t.lastUsed) : "never"));
+    const td = document.createElement("td"), b = document.createElement("button");
+    b.textContent = "REMOVE";
+    b.onclick = async () => { if (!confirmRemove(b)) return; await call("/api/tokens/remove", { id: t.id }); tokens(); };
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+  if (!d.tokens.length) $("tokens").innerHTML = '<tr><td colspan="4" class="muted">None yet.</td></tr>';
+}
+$("mint").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const r = await call("/api/tokens", { name: $("tname").value });
+    $("tname").value = "";
+    $("minted").textContent = "Copy it now, it won't be shown again: " + r.token;
+    tokens();
+  } catch (err) { $("minted").textContent = err.message; }
+};
+tokens().catch(() => {});
 `;

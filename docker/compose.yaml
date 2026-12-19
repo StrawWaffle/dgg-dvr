@@ -18,6 +18,11 @@ services:
       # Kick's live playlists for the Stremio addon (scripts/kick_live.py), on a port of their own
       # that only the tunnel below reaches.
       KICK_LIVE_PORT: ${KICK_LIVE_PORT:-8081}
+      # Live transcripts for the owner (scripts/live_captions.py): Kick's live captions of what the
+      # watcher follows, sent to the auth service on oracle-vps. The token is the dvr-auth stack's
+      # LIVE_INGEST_TOKEN; empty: off.
+      LIVE_INGEST_TOKEN: ${LIVE_INGEST_TOKEN:-}
+      LIVE_INGEST_URL: ${LIVE_INGEST_URL:-https://strawwaffle.dev/dgg-dvr/auth/api/live/ingest}
     volumes:
       - repo:/repo
     networks:

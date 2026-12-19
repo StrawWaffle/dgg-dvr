@@ -21,6 +21,9 @@ export interface Env {
   secureCookie: boolean;
   /** Visitors who aren't let in may read this many streams' transcripts an hour, per IP. */
   streamsPerHour: number;
+  /** The home server's live-caption worker sends lines with this as its Bearer token
+   * (LIVE_INGEST_TOKEN). Empty: nothing can be sent. */
+  ingestToken: string;
 }
 
 export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
@@ -37,7 +40,9 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env): Env {
     port: Number(e.PORT || 8080),
     secureCookie: e.INSECURE_COOKIE !== "1",
     streamsPerHour: Number(e.STREAMS_PER_HOUR || 20),
+    ingestToken: e.LIVE_INGEST_TOKEN?.trim() ?? "",
   };
+  if (env.ingestToken && env.ingestToken.length < 32) throw new Error("LIVE_INGEST_TOKEN must be at least 32 characters");
   // A stand-in provider is for local testing only: never with real cookies.
   if (env.secureCookie && new URL(env.dggOrigin).hostname !== "www.destiny.gg") {
     throw new Error("DGG_ORIGIN other than www.destiny.gg needs INSECURE_COOKIE=1 (local testing only)");

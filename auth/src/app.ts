@@ -6,12 +6,14 @@
 //   GET  /check       Caddy's forward_auth for /dgg-dvr/data/said/*: the index (index.json, i/) only
 //                     for those let in; a stream's lines (t/<id>/…) for anyone, 20 streams an hour per IP
 //   GET  /admin       the whitelist page, for ADMIN_USERNAMES;  /api/admin, /api/whitelist[/remove]
+//   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { SESSION_COOKIE, SESSION_TTL_MS, SignInError, endSession, finishSignIn, startSignIn, viewerFor, type Viewer } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
+import { liveRoutes } from "./live.ts";
 import { adminPage, signInPage, signedInPage } from "./pages.ts";
 
 export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
@@ -143,6 +145,8 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     db.prepare("DELETE FROM whitelist WHERE id = ?").run(body.id);
     return c.json({ ok: true });
   });
+
+  liveRoutes(app, { db, env, now, viewer, sameOrigin });
 
   return app;
 }
