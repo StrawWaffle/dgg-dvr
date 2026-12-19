@@ -124,8 +124,7 @@ The pages are Astro 7 and TypeScript, no UI framework:
   streams only (YouTube and Kick), for the people with search access; `data/said/all/` has every
   stream (the embedded channels too), for admins only. The sign-in marks an admin's browser
   `dvr:said=all` so `src/lib/said.ts` reads `all/`; the auth service checks the files either way.
-  The embedded channels' lines are under `data/said/all/t/` too (admins only), so their player SAID
-  tab shows for admins only; `streams.json` marks those streams with a fourth item, 1. Since 8 Dec 2026 the search across streams is off for visitors
+  Both read the same `t/`. Since 8 Dec 2026 the search across streams is off for visitors
   (`src/lib/access.ts`, `saidSearch()`; the parts of the page only it uses are marked `data-said` in
   `Shell.astro`): the box searches chapters and titles, and SAID ON STREAM stays hidden. A sign-in for the
   people the owner lets in comes next (TASKS.md). The player's SAID tab is unchanged. With it on, the overview's one search box ("Search what was said", with a help card

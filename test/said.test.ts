@@ -117,13 +117,9 @@ describe("transcript search", () => {
       .map((k) => ix.streams[Math.floor(k / BUILD_MINUTES)]![0]);
     expect(hits(mine, "data/said/")).toEqual(["kick-dd"]);
     expect(hits(all, "data/said/all/")).toEqual(["kick-xq", "kick-ae", "kick-dd"]);
-    // The embedded channels' lines are under all/ (admins only), Destiny's in t/ as before.
-    expect(files.has("data/said/all/t/kick-xq/0.txt")).toBe(true);
-    expect(files.has("data/said/all/t/kick-ae/0.txt")).toBe(true);
-    expect(files.has("data/said/t/kick-xq/0.txt")).toBe(false);
-    expect(files.has("data/said/t/kick-dd/0.txt")).toBe(true);
-    const listed = JSON.parse(files.get("data/said/streams.json")!).streams as unknown[][];
-    expect(listed.filter((s) => s[3] === 1).map((s) => s[0])).toEqual(["kick-xq", "kick-ae"]);
+    // One copy of each stream's lines, read by both.
+    expect(files.has("data/said/t/kick-xq/0.txt")).toBe(true);
+    expect([...files.keys()].some((k) => k.startsWith("data/said/all/t/"))).toBe(false);
   });
 });
 

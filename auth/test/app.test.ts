@@ -148,10 +148,6 @@ test("the search index is for those let in; a stream's lines for anyone, so many
   assert.equal(await check("/dgg-dvr/data/said/all/i/3.txt", dan), 403);
   assert.equal(await check("/dgg-dvr/data/said/all/index.json"), 403);
   assert.equal(await check("/dgg-dvr/data/said/all/index.json", boss), 200);
-  // So are the embedded channels' lines: not even one stream's for visitors or search access.
-  assert.equal(await check("/dgg-dvr/data/said/all/t/kick-xq/0.txt", undefined, "9.9.9.9"), 403);
-  assert.equal(await check("/dgg-dvr/data/said/all/t/kick-xq/0.txt", dan), 403);
-  assert.equal(await check("/dgg-dvr/data/said/all/t/kick-xq/0.txt", boss), 200);
   assert.equal(await check("/dgg-dvr/data/said/index.json", boss), 200);
 });
 
