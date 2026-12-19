@@ -3,9 +3,11 @@
 //   GET  /login       to destiny.gg;  GET /callback  back from it
 //   POST /logout
 //   GET  /me          { user, said, admin } for the overview, which shows the transcript search on said
-//   GET  /check       Caddy's forward_auth for /dgg-dvr/data/said/*: the index (index.json, i/) only
-//                     for those let in; a stream's lines (t/<id>/…) for anyone, 20 streams an hour per IP
-//   GET  /admin       the whitelist page, for ADMIN_USERNAMES;  /api/admin, /api/whitelist[/remove]
+//   GET  /check       Caddy's forward_auth for /dgg-dvr/data/said/*: Destiny's search index (index.json,
+//                     i/) for those with search access, every stream's (all/) for admins only; a
+//                     stream's lines (t/<id>/…) for anyone, 20 streams an hour per IP
+//   GET  /admin       the search-access page ("whitelist" in the code), for ADMIN_USERNAMES;
+//                     /api/admin, /api/whitelist[/remove]
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -18,8 +20,9 @@ import { adminPage, signInPage, signedInPage } from "./pages.ts";
 
 export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
 
-/** What a request under /dgg-dvr/data/said/ asks for: the search index, or one stream's lines. */
-export function saidFile(uri: string | undefined): { kind: "index" } | { kind: "stream"; id: string } | null {
+/** What a request under /dgg-dvr/data/said/ asks for: the Destiny-only search index, every stream's
+ * (all/, admins only), or one stream's lines. */
+export function saidFile(uri: string | undefined): { kind: "index" } | { kind: "all" } | { kind: "stream"; id: string } | null {
   if (!uri) return null;
   let path: string;
   try { path = decodeURIComponent(new URL(uri, "http://x").pathname); } catch { return null; }
@@ -27,6 +30,7 @@ export function saidFile(uri: string | undefined): { kind: "index" } | { kind: "
   if (!m || m[1]!.includes("..")) return null;
   const t = /^t\/([^/]+)\/\d+\.txt$/.exec(m[1]!);
   if (t) return { kind: "stream", id: t[1]! };
+  if (m[1]!.startsWith("all/")) return { kind: "all" };
   // streams.json (which streams have a transcript, no words) is public and never asks here;
   // everything else, index.json and the shards, is the search.
   return { kind: "index" };
@@ -63,7 +67,7 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
       });
       const v = viewerFor(db, env, r.sessionToken, now());
       noStore(c);
-      return c.html(signedInPage(r.next || `${env.base}/`, !!v?.allowed));
+      return c.html(signedInPage(r.next || `${env.base}/`, !!v?.allowed, !!v?.admin));
     } catch (e) {
       const msg = e instanceof SignInError ? e.message : "The sign-in failed. Try again.";
       if (!(e instanceof SignInError)) console.error("sign-in", e);
@@ -87,6 +91,7 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     const f = saidFile(c.req.header("x-forwarded-uri"));
     if (!f) return c.text("Not found", 404);
     const v = viewer(c);
+    if (f.kind === "all") return v?.admin ? c.body(null, 200) : c.text("Every stream's search is for admins only.", 403);
     if (v?.allowed) return c.body(null, 200);
     if (f.kind === "index") return c.text("The transcript search is for signed-in people only.", 403);
     if (limit.take(ipOf(c), f.id, now())) return c.body(null, 200);

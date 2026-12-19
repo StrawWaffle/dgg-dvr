@@ -14,6 +14,10 @@
 //   data/said/streams.json    { v, streams: [[id, hours, hash]] }: which streams have a transcript, no
 //                             words. Public, for the player's SAID tab; index.json and i/ are for the
 //                             people let in (auth/), and t/ is limited per IP for everyone else.
+//   data/said/all/index.json, data/said/all/i/<n>.txt
+//                             the same index over every stream, for admins only (auth/). The one at
+//                             data/said/ has Destiny's own streams only (DESTINY: dy, dk), for the people
+//                             on the search list (owner, 19 Dec 2026). Both read the same t/.
 // Words in too many minutes to be worth a lookup (STOP) are left out of the index; a search uses
 // the rest.
 import { createHash } from "node:crypto";
@@ -31,15 +35,17 @@ export function tokens(text) {
 
 const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
 
+/** The kinds of stream in the index for the people on the search list; admins get every kind (all/). */
+export const DESTINY = new Set(["dy", "dk"]);
+
 /** Map of published path -> text, from the transcripts of the streams in vods and the other tapes (newest first). */
 export function saidFiles(vods, transcripts, tapes = {}) {
   const files = new Map();
   const extra = Object.entries(tapes).filter(([id]) => transcripts.has(id)).map(([id, t]) => ({ id, start: t.start, cat: t.cat, t }));
   const streams = vods.filter((v) => transcripts.has(v.id)).map((v) => ({ id: v.id, start: v.start, cat: "dy" }))
     .concat(extra).sort((a, b) => b.start - a.start);
-  const post = new Map(); // word -> [keys], rising
   const meta = [];
-  streams.forEach((v, s) => {
+  for (const v of streams) {
     const text = transcripts.get(v.id);
     const hours = new Map();
     let last = 0;
@@ -53,6 +59,33 @@ export function saidFiles(vods, transcripts, tapes = {}) {
       const h = Math.floor(sec / 3600);
       if (!hours.has(h)) hours.set(h, []);
       hours.get(h).push(line);
+    }
+    const n = Math.floor(last / 3600) + 1;
+    const h = hash(text);
+    for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
+    meta.push([v.id, n, h, v.cat, v.start]);
+  }
+  const all = index(files, "data/said/all/", meta, transcripts);
+  const destiny = index(files, "data/said/", meta.filter((m) => DESTINY.has(m[3])), transcripts);
+  const v = hash([...files.values()].join("\u0000"));
+  const info = {};
+  for (const { id, t } of extra) info[id] = { ch: t.channel, title: t.title, start: t.start, end: t.end, ...(t.src ? { src: t.src } : {}), ...(t.exp ? { exp: t.exp } : {}) };
+  const tapesOf = (m) => Object.fromEntries(m.filter(([id]) => info[id]).map(([id]) => [id, info[id]]));
+  files.set("data/said/all/index.json", JSON.stringify({ v, ...all, tapes: tapesOf(all.streams) }));
+  files.set("data/said/index.json", JSON.stringify({ v, ...destiny, tapes: tapesOf(destiny.streams) }));
+  files.set("data/said/streams.json", JSON.stringify({ v, streams: meta.map((s) => s.slice(0, 3)) }));
+  return files;
+}
+
+/** The word index over these streams (meta rows, in this order), as shards under prefix + "i/". */
+function index(files, prefix, meta, transcripts) {
+  const post = new Map(); // word -> [keys], rising
+  meta.forEach(([id], s) => {
+    for (const line of transcripts.get(id).split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab < 1) continue;
+      const minute = Math.floor(+line.slice(0, tab) / 60);
+      if (minute >= MINUTES) continue;
       const key = s * MINUTES + minute;
       for (const w of tokens(line.slice(tab + 1))) {
         let list = post.get(w);
@@ -60,14 +93,10 @@ export function saidFiles(vods, transcripts, tapes = {}) {
         if (list[list.length - 1] !== key) list.push(key);
       }
     }
-    const n = Math.floor(last / 3600) + 1;
-    const h = hash(text);
-    for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
-    meta.push([v.id, n, h, v.cat, v.start]);
   });
   const stop = [], shards = [];
   let shard = [], size = 0;
-  const flush = () => { if (shard.length) { files.set(`data/said/i/${shards.length}.txt`, shard.join("\n")); shards.push(shard[0].slice(0, shard[0].indexOf("\t"))); shard = []; size = 0; } };
+  const flush = () => { if (shard.length) { files.set(`${prefix}i/${shards.length}.txt`, shard.join("\n")); shards.push(shard[0].slice(0, shard[0].indexOf("\t"))); shard = []; size = 0; } };
   for (const w of [...post.keys()].sort()) {
     const list = post.get(w);
     if (list.length > STOP) { stop.push(w); continue; }
@@ -78,12 +107,7 @@ export function saidFiles(vods, transcripts, tapes = {}) {
     shard.push(line); size += line.length + 1;
   }
   flush();
-  const v = hash([...files.values()].join("\u0000"));
-  const info = {};
-  for (const { id, t } of extra) info[id] = { ch: t.channel, title: t.title, start: t.start, end: t.end, ...(t.src ? { src: t.src } : {}), ...(t.exp ? { exp: t.exp } : {}) };
-  files.set("data/said/index.json", JSON.stringify({ v, streams: meta, shards, stop, tapes: info }));
-  files.set("data/said/streams.json", JSON.stringify({ v, streams: meta.map((s) => s.slice(0, 3)) }));
-  return files;
+  return { streams: meta, shards, stop };
 }
 
 /** The same, reading data/transcripts and site/data/vods.json. */

@@ -99,6 +99,28 @@ describe("transcript search", () => {
     expect(ix.tapes!["kick-nope"]).toBeUndefined(); // no transcript, not indexed
     expect(postings(files.get(`data/said/i/${shardOf(ix.shards, "ukraine")}.txt`)!, "ukraine")[0]).toBe(0); // the Kick copy is stream 0
   });
+
+  it("keeps the embedded channels out of the index for search access; admins' all/ has every stream", () => {
+    const tapes = {
+      "kick-dd": { cat: "dk", channel: "destiny", title: "Kick copy", start: 2500, end: 2600 },
+      "kick-ae": { cat: "ae", channel: "anythingelse", title: "Show", start: 2700, end: 2800 },
+      "kick-xq": { cat: "ek", channel: "xqc", title: "Embed", start: 2900, end: 3000 },
+    };
+    const text = new Map([...transcripts, ["kick-dd", "10\tdestiny says zebra"], ["kick-ae", "10\tshow says zebra"], ["kick-xq", "10\tembed says zebra"]]);
+    const files: Map<string, string> = saidFiles(vods, text, tapes);
+    const mine: SaidIndex = JSON.parse(files.get("data/said/index.json")!);
+    const all: SaidIndex = JSON.parse(files.get("data/said/all/index.json")!);
+    expect(mine.streams.map((x) => x[0])).toEqual(["kick-dd", "new", "old"]);
+    expect(all.streams.map((x) => x[0])).toEqual(["kick-xq", "kick-ae", "kick-dd", "new", "old"]);
+    expect(Object.keys(mine.tapes!)).toEqual(["kick-dd"]);
+    const hits = (ix: SaidIndex, dir: string) => postings(files.get(`${dir}i/${shardOf(ix.shards, "zebra")}.txt`)!, "zebra")
+      .map((k) => ix.streams[Math.floor(k / BUILD_MINUTES)]![0]);
+    expect(hits(mine, "data/said/")).toEqual(["kick-dd"]);
+    expect(hits(all, "data/said/all/")).toEqual(["kick-xq", "kick-ae", "kick-dd"]);
+    // One copy of each stream's lines, read by both.
+    expect(files.has("data/said/t/kick-xq/0.txt")).toBe(true);
+    expect([...files.keys()].some((k) => k.startsWith("data/said/all/t/"))).toBe(false);
+  });
 });
 
 describe("search syntax, as Filmot's", () => {

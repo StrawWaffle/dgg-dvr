@@ -47,20 +47,20 @@ function shell(title: string, body: string, script = "", style = ""): string {
 
 /** The overview shows the transcript search when this browser has dvr:said (../src/lib/access.ts),
  * and checks /me before trusting it. */
-const remember = (on: boolean) => `try { ${on ? `localStorage.setItem("dvr:said", "1")` : `localStorage.removeItem("dvr:said")`} } catch {}`;
+const remember = (on: boolean, admin = false) => `try { ${on ? `localStorage.setItem("dvr:said", "${admin ? "all" : "1"}")` : `localStorage.removeItem("dvr:said")`} } catch {}`;
 
 /** Back from destiny.gg: marks the browser (or clears the mark), then goes on, so the overview
  * shows the search straight after the first sign-in. */
-export function signedInPage(next: string, allowed: boolean): string {
+export function signedInPage(next: string, allowed: boolean, admin = false): string {
   return shell("DGG DVR · Signed in", `<p>Signed in. <a href="${esc(next)}">Continue</a></p>`,
-    `${remember(allowed)} location.replace(${JSON.stringify(next)});`);
+    `${remember(allowed, admin)} location.replace(${JSON.stringify(next)});`);
 }
 
 export function signInPage(base: string, v: Viewer | null, error: string): string {
   const err = error ? `<p class="err">${esc(error)}</p>` : "";
   if (!v) {
     return shell("DGG DVR · Sign in", `<h1>DGG DVR · SIGN IN</h1>${err}
-<p>The search of what was said across streams is open to the people the site's admin lets in. Sign in with your destiny.gg account to use it.</p>
+<p>The search of what was said on Destiny's streams is open to the people the site's admin gives search access. Sign in with your destiny.gg account to use it.</p>
 <div class="row"><a class="btn" href="${base}/login?next=${encodeURIComponent("/dgg-dvr/")}">SIGN IN WITH DESTINY.GG</a></div>
 ${PRIVACY}`, remember(false));
   }
@@ -69,19 +69,20 @@ ${PRIVACY}`, remember(false));
   if (v.allowed) {
     return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
 <p>Signed in as <b>${esc(v.username)}</b>. The overview's search box searches what was said on stream for you.</p>
-<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${adminLink}${out}</div>${PRIVACY}`, remember(true));
+<div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${adminLink}${out}</div>${PRIVACY}`, remember(true, v.admin));
   }
   return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
-<p>Signed in as <b>${esc(v.username)}</b>, but this account isn't on the list for the transcript search. Ask the site's admin to add <b>${esc(v.username)}</b>.</p>
+<p>Signed in as <b>${esc(v.username)}</b>, but this account doesn't have search access. Ask the site's admin to give <b>${esc(v.username)}</b> search access.</p>
 <div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${out}</div>${PRIVACY}`, remember(false));
 }
 
 export function adminPage(base: string, v: Viewer): string {
-  return shell("DGG DVR · Admin", `<h1>DGG DVR · WHO MAY SEARCH</h1>
-<p class="muted">Signed in as ${esc(v.username)}. Add people by destiny.gg username; their first sign-in ties the entry to their account, so renaming keeps them in and someone taking the old name later doesn't get in. A removal counts at once.</p>
+  return shell("DGG DVR · Admin", `<h1>DGG DVR · SEARCH ACCESS</h1>
+<p class="muted">Signed in as ${esc(v.username)} (admin). People with search access can search what was said on Destiny's own streams, on YouTube and Kick. That's all: it doesn't make them admins. Admins are set on the server (<code>ADMIN_USERNAMES</code>), and only they also search the embedded channels' streams and see the live transcripts.</p>
+<p class="muted">Give access by destiny.gg username; their first sign-in ties it to their account, so renaming keeps it and someone taking the old name later doesn't get it. Taking it away counts at once.</p>
 <form id="add" class="row"><input id="name" placeholder="destiny.gg username" aria-label="destiny.gg username" required autocomplete="off">
-<input id="note" placeholder="note (optional)" aria-label="Note" autocomplete="off"><button type="submit">ADD</button><span id="msg" class="err" role="status"></span></form>
-<h2>ON THE LIST</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+<input id="note" placeholder="note (optional)" aria-label="Note" autocomplete="off"><button type="submit">GIVE SEARCH ACCESS</button><span id="msg" class="err" role="status"></span></form>
+<h2>WITH SEARCH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 <h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
 <h2>API TOKENS</h2>
@@ -258,29 +259,29 @@ async function load() {
     const account = !w.dggId ? "not signed in yet" : w.current && w.current.toLowerCase() !== w.username.toLowerCase() ? "now " + w.current : "signed in " + when(w.lastSeen);
     tr.append(cell(w.username), cell(account), cell(w.note), cell(when(w.addedAt) + " by " + w.addedBy));
     const td = document.createElement("td"), b = document.createElement("button");
-    b.textContent = "REMOVE";
-    b.onclick = async () => { if (!confirmRemove(b)) return; await call("/api/whitelist/remove", { id: w.id }); load(); };
+    b.textContent = "TAKE AWAY";
+    b.onclick = async () => { if (!confirmRemove(b, "TAKE AWAY")) return; await call("/api/whitelist/remove", { id: w.id }); load(); };
     td.append(b); tr.append(td);
     return tr;
   }));
-  if (!d.list.length) $("list").innerHTML = '<tr><td colspan="5" class="muted">Nobody yet. Admins can always search.</td></tr>';
+  if (!d.list.length) $("list").innerHTML = '<tr><td colspan="5" class="muted">Nobody yet. Admins always have it.</td></tr>';
   $("users").replaceChildren(...d.users.map((u) => {
     const tr = document.createElement("tr");
     tr.append(cell(u.username), cell(when(u.firstSeen)), cell(when(u.lastSeen)));
     const td = document.createElement("td");
     if (admins.has(u.username.toLowerCase())) td.textContent = "admin";
-    else if (u.listed) td.textContent = "on the list";
-    else { const b = document.createElement("button"); b.textContent = "ADD"; b.onclick = () => add(u.username, ""); td.append(b); }
+    else if (u.listed) td.textContent = "search access";
+    else { const b = document.createElement("button"); b.textContent = "GIVE SEARCH ACCESS"; b.onclick = () => add(u.username, ""); td.append(b); }
     tr.append(td);
     return tr;
   }));
-  $("limit").textContent = "Visitors not on the list may read " + d.limit.perHour + " streams' transcripts an hour (per IP). In the past day " + d.limit.refusedIps + " IPs were turned away " + d.limit.refused + " times.";
+  $("limit").textContent = "Visitors without search access may read " + d.limit.perHour + " streams' transcripts an hour (per IP). In the past day " + d.limit.refusedIps + " IPs were turned away " + d.limit.refused + " times.";
 }
 // Two clicks to remove: the first arms the button.
-function confirmRemove(b) {
+function confirmRemove(b, label = "REMOVE") {
   if (b.dataset.armed) return true;
   b.dataset.armed = "1"; b.textContent = "SURE?";
-  setTimeout(() => { delete b.dataset.armed; b.textContent = "REMOVE"; }, 3000);
+  setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 3000);
   return false;
 }
 async function add(username, note) {

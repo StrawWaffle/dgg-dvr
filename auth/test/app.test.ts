@@ -143,6 +143,12 @@ test("the search index is for those let in; a stream's lines for anyone, so many
   assert.equal(await check("/dgg-dvr/data/said/index.json", dan), 200);
   for (const id of ["p", "q", "r", "s", "t"]) assert.equal(await check(`/dgg-dvr/data/said/t/${id}/0.txt`, dan), 200);
   assert.equal(await check("/dgg-dvr/other.json"), 404);
+  // Every stream's index (all/) is for admins; search access gets Destiny's only.
+  assert.equal(await check("/dgg-dvr/data/said/all/index.json", dan), 403);
+  assert.equal(await check("/dgg-dvr/data/said/all/i/3.txt", dan), 403);
+  assert.equal(await check("/dgg-dvr/data/said/all/index.json"), 403);
+  assert.equal(await check("/dgg-dvr/data/said/all/index.json", boss), 200);
+  assert.equal(await check("/dgg-dvr/data/said/index.json", boss), 200);
 });
 
 test("sign-out ends the session", async () => {
@@ -157,6 +163,7 @@ test("sign-out ends the session", async () => {
 test("saidFile", () => {
   assert.deepEqual(saidFile("/dgg-dvr/data/said/t/kick-AbC/3.txt?v=1"), { kind: "stream", id: "kick-AbC" });
   assert.deepEqual(saidFile("/dgg-dvr/data/said/index.json"), { kind: "index" });
+  assert.deepEqual(saidFile("/dgg-dvr/data/said/all/i/2.txt?v=1"), { kind: "all" });
   // Dot segments resolve before the check: this asks for the index.
   assert.deepEqual(saidFile("/dgg-dvr/data/said/t/../index.json"), { kind: "index" });
   // An encoded ../ is refused outright.
@@ -190,10 +197,13 @@ test("the sign-in page with or without the slash, never cached", async () => {
   }
 });
 
-test("coming back from destiny.gg marks the browser only for people let in", async () => {
-  const { signIn, mark } = setup();
-  await signIn("1:boss");
+test("coming back from destiny.gg marks the browser only for people let in, admins as \"all\"", async () => {
+  const { signIn, mark, req, post } = setup();
+  const boss = await signIn("1:boss");
   assert.equal(mark(), true);
+  assert.match(await (await req("/", { cookie: boss })).text(), /setItem\("dvr:said", "all"\)/);
+  await post("/api/whitelist", { username: "sam" }, boss);
+  assert.match(await (await req("/", { cookie: await signIn("4:sam") })).text(), /setItem\("dvr:said", "1"\)/);
   await signIn("2:nobody");
   assert.equal(mark(), false);
 });

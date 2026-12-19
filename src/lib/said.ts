@@ -32,6 +32,10 @@ export interface SaidResult {
 
 export const MINUTES = 2048; // as scripts/said.mjs
 const BASE = "data/said/";
+/** Where the word index is: every stream's (all/) for admins, Destiny's own for the people with search
+ * access (scripts/said.mjs). The sign-in marks the browser "all" for admins (auth/, src/lib/access.ts);
+ * the server checks the files either way. */
+const INDEX = (() => { try { return localStorage.getItem("dvr:said") === "all" ? BASE + "all/" : BASE; } catch { return BASE; } })();
 
 /** A shard's postings for one word: "<word>\t<gaps>" lines, gaps in base 36. */
 export function postings(shard: string, word: string): number[] {
@@ -112,7 +116,7 @@ function loadStreams() {
 }
 
 export function loadIndex(): Promise<SaidIndex> {
-  index ??= fetch(BASE + "index.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<SaidIndex>);
+  index ??= fetch(INDEX + "index.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<SaidIndex>);
   index.catch(() => { index = null; });
   return index;
 }
@@ -121,7 +125,7 @@ async function shard(n: number): Promise<string> {
   const ix = await loadIndex();
   let p = shards.get(n);
   if (!p) {
-    p = fetch(`${BASE}i/${n}.txt?v=${ix.v}`).then((r) => (r.ok ? r.text() : fail(r)));
+    p = fetch(`${INDEX}i/${n}.txt?v=${ix.v}`).then((r) => (r.ok ? r.text() : fail(r)));
     shards.set(n, p);
     p.catch(() => shards.delete(n));
   }

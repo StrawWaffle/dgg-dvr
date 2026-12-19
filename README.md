@@ -120,7 +120,11 @@ The pages are Astro 7 and TypeScript, no UI framework:
   (word -> the minutes of each stream it's said in, ~48 KB a shard) and
   `data/said/t/<id>/<hour>.txt` (the lines, fetched only for results shown). A
   search fetches the index file and one shard per word; words must fall within
-  a minute of each other. Since 8 Dec 2026 the search across streams is off for visitors
+  a minute of each other. Since 19 Dec 2026 there are two indexes: `data/said/` has Destiny's own
+  streams only (YouTube and Kick), for the people with search access; `data/said/all/` has every
+  stream (the embedded channels too), for admins only. The sign-in marks an admin's browser
+  `dvr:said=all` so `src/lib/said.ts` reads `all/`; the auth service checks the files either way.
+  Both read the same `t/`. Since 8 Dec 2026 the search across streams is off for visitors
   (`src/lib/access.ts`, `saidSearch()`; the parts of the page only it uses are marked `data-said` in
   `Shell.astro`): the box searches chapters and titles, and SAID ON STREAM stays hidden. A sign-in for the
   people the owner lets in comes next (TASKS.md). The player's SAID tab is unchanged. With it on, the overview's one search box ("Search what was said", with a help card
@@ -167,7 +171,7 @@ font) with the counter and the current chapter, the activity strip as dot column
 
 ## Who may search the transcripts (`auth/`)
 
-Since 9 Dec 2026 the search across every stream's transcript is for people the owner lets in.
+Since 9 Dec 2026 the transcript search is for people the owner gives search access (the admin page's list, `whitelist` in the code): Destiny's own streams since 19 Dec. That doesn't make them admins; admins (`ADMIN_USERNAMES` on the server) search every stream and see the live transcripts.
 `auth/` is a small Hono service (Node 24 runs its TypeScript as it is; SQLite through
 `node:sqlite`) on oracle-vps, stack `dvr-auth`, behind the same Caddy as the site:
 

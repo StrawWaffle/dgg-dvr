@@ -6,21 +6,25 @@
 // the answer is no (signed out, session over, taken off the list) the mark goes and the page reloads
 // without the search. The files themselves are guarded by the server, not by this. Visitors without
 // the mark make no request. The player's own SAID tab (one stream's transcript) isn't affected.
-import { storedText, unstore } from "../ui/dom";
+import { store, storedText, unstore } from "../ui/dom";
 
 const KEY = "dvr:said";
 const ME = "/dgg-dvr/auth/me";
-const said = storedText(KEY, "") === "1";
+// "1": search access (Destiny's streams); "all": an admin (every stream's index, src/lib/said.ts).
+const mark = storedText(KEY, "");
+const said = mark === "1" || mark === "all";
 
 /** Whether this visitor gets the transcript search across streams. */
 export const saidSearch = (): boolean => said;
 
 if (said) {
   void fetch(ME, { credentials: "same-origin", cache: "no-store" })
-    .then((r) => (r.ok ? (r.json() as Promise<{ said?: boolean }>) : r.status === 404 ? { said: false } : null))
+    .then((r) => (r.ok ? (r.json() as Promise<{ said?: boolean; admin?: boolean }>) : r.status === 404 ? { said: false } : null))
     .then((me) => {
-      if (!me || me.said) return; // a server error: keep the mark; the files answer for themselves
-      unstore(KEY);
+      if (!me) return; // a server error: keep the mark; the files answer for themselves
+      const want = !me.said ? "" : me.admin ? "all" : "1";
+      if (want === mark) return;
+      if (want) store(KEY, want); else unstore(KEY);
       location.reload();
     })
     .catch(() => {});
