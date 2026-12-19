@@ -7,6 +7,13 @@
  "title": "Ethan Memes | Ohter stuff wow",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/18/19/34/AkZZSXlDpjIK/media/hls/master.m3u8",
  "kick_id": "01a28aa6-4c20-7282-a68d-587c60bacbbf",
- "embeds": [],
- "checked": 1797638152
+ "embeds": [
+  {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/19/2/10/fY3wDlb4jbPB/media/hls/master.m3u8",
+   "start": 1797646250,
+   "title": "Finding a video game for snarkmas"
+  }
+ ],
+ "checked": 1797646311
 }
