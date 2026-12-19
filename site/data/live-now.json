@@ -8,6 +8,13 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/18/19/34/AkZZSXlDpjIK/media/hls/master.m3u8",
  "kick_id": "01a28aa6-4c20-7282-a68d-587c60bacbbf",
  "ended": 1797646378,
- "embeds": [],
- "checked": 1797670481
+ "embeds": [
+  {
+   "channel": "picklesnathan",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/pvzk1CaQ6nco/2026/12/19/11/40/BQR8WvE0NMEi/media/hls/master.m3u8",
+   "start": 1797680416,
+   "title": "kit-building"
+  }
+ ],
+ "checked": 1797685574
 }
