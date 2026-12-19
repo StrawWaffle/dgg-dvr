@@ -11,13 +11,16 @@
 //                             stream * 2048 + minute, the list rising, written as base-36 gaps joined by ",".
 //   data/said/t/<id>/<h>.txt  hour h of a stream's transcript, "<second>\t<words>" lines, fetched for
 //                             the lines a result shows.
-//   data/said/streams.json    { v, streams: [[id, hours, hash]] }: which streams have a transcript, no
+//   data/said/all/t/<id>/<h>.txt  the same for streams that aren't Destiny's own (the embedded
+//                             channels'), for admins only (owner, 19 Dec 2026).
+//   data/said/streams.json    { v, streams: [[id, hours, hash, 1?]] }: which streams have a transcript (a
+//                             fourth item 1: its lines are under all/t/, admins only), no
 //                             words. Public, for the player's SAID tab; index.json and i/ are for the
 //                             people let in (auth/), and t/ is limited per IP for everyone else.
 //   data/said/all/index.json, data/said/all/i/<n>.txt
 //                             the same index over every stream, for admins only (auth/). The one at
 //                             data/said/ has Destiny's own streams only (DESTINY: dy, dk), for the people
-//                             on the search list (owner, 19 Dec 2026). Both read the same t/.
+//                             on the search list (owner, 19 Dec 2026).
 // Words in too many minutes to be worth a lookup (STOP) are left out of the index; a search uses
 // the rest.
 import { createHash } from "node:crypto";
@@ -62,7 +65,8 @@ export function saidFiles(vods, transcripts, tapes = {}) {
     }
     const n = Math.floor(last / 3600) + 1;
     const h = hash(text);
-    for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
+    const dir = DESTINY.has(v.cat) ? "data/said/t/" : "data/said/all/t/";
+    for (let i = 0; i < n; i++) files.set(`${dir}${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
     meta.push([v.id, n, h, v.cat, v.start]);
   }
   const all = index(files, "data/said/all/", meta, transcripts);
@@ -73,7 +77,7 @@ export function saidFiles(vods, transcripts, tapes = {}) {
   const tapesOf = (m) => Object.fromEntries(m.filter(([id]) => info[id]).map(([id]) => [id, info[id]]));
   files.set("data/said/all/index.json", JSON.stringify({ v, ...all, tapes: tapesOf(all.streams) }));
   files.set("data/said/index.json", JSON.stringify({ v, ...destiny, tapes: tapesOf(destiny.streams) }));
-  files.set("data/said/streams.json", JSON.stringify({ v, streams: meta.map((s) => s.slice(0, 3)) }));
+  files.set("data/said/streams.json", JSON.stringify({ v, streams: meta.map((s) => DESTINY.has(s[3]) ? s.slice(0, 3) : [...s.slice(0, 3), 1]) }));
   return files;
 }
 

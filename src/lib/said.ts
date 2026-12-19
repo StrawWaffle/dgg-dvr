@@ -35,7 +35,8 @@ const BASE = "data/said/";
 /** Where the word index is: every stream's (all/) for admins, Destiny's own for the people with search
  * access (scripts/said.mjs). The sign-in marks the browser "all" for admins (auth/, src/lib/access.ts);
  * the server checks the files either way. */
-const INDEX = (() => { try { return localStorage.getItem("dvr:said") === "all" ? BASE + "all/" : BASE; } catch { return BASE; } })();
+const ADMIN = (() => { try { return localStorage.getItem("dvr:said") === "all"; } catch { return false; } })();
+const INDEX = ADMIN ? BASE + "all/" : BASE;
 
 /** A shard's postings for one word: "<word>\t<gaps>" lines, gaps in base 36. */
 export function postings(shard: string, word: string): number[] {
@@ -106,11 +107,13 @@ export class Refused extends Error {
 }
 const fail = (r: Response): never => { throw r.status === 429 || r.status === 403 ? new Refused(r.status) : new Error(`said ${r.status}`); };
 
-let streams: Promise<Map<string, { hours: number; hash: string }>> | null = null;
+let streams: Promise<Map<string, { hours: number; hash: string; all: boolean }>> | null = null;
 /** Which streams have a transcript (streams.json, public; the player's SAID tab needs only this). */
 function loadStreams() {
-  streams ??= fetch(BASE + "streams.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<{ streams: [string, number, string][] }>)
-    .then((j) => new Map(j.streams.map(([id, hours, hash]) => [id, { hours, hash }])));
+  // A stream whose lines are under all/t/ (not Destiny's own) counts only for admins: for anyone else
+  // it has no transcript, so the player shows no SAID tab for it.
+  streams ??= fetch(BASE + "streams.json").then((r) => (r.ok ? r.json() : fail(r)) as Promise<{ streams: [string, number, string, number?][] }>)
+    .then((j) => new Map(j.streams.filter((s) => ADMIN || !s[3]).map(([id, hours, hash, all]) => [id, { hours, hash, all: !!all }])));
   streams.catch(() => { streams = null; });
   return streams;
 }
@@ -250,7 +253,7 @@ export async function hour(id: string, h: number): Promise<Line[]> {
   let p = hours.get(key);
   if (!p) {
     const t = await transcriptOf(id);
-    p = !t || h >= t.hours ? Promise.resolve([]) : fetch(`${BASE}t/${encodeURIComponent(id)}/${h}.txt?v=${t.hash}`)
+    p = !t || h >= t.hours ? Promise.resolve([]) : fetch(`${BASE}${t.all ? "all/" : ""}t/${encodeURIComponent(id)}/${h}.txt?v=${t.hash}`)
       .then((r) => (r.ok ? r.text() : fail(r)))
       .then(parseLines);
     hours.set(key, p);
