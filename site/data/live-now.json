@@ -5,6 +5,8 @@
  "youtube": "7eOH6-2mVoE",
  "youtube_start": 1797797034,
  "title": "chill stream, maybe short stream we'll see",
+ "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/20/20/3/TryfwFz9Nu9t/media/hls/master.m3u8",
+ "kick_id": "01a2950d-98d0-703d-a171-d494b55b00bf",
  "embeds": [
   {
    "channel": "drt0",
@@ -13,5 +15,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1797797066
+ "checked": 1797797132
 }
