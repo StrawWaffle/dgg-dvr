@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797702704,
- "kick_start": 1797702704,
- "youtube": "zDdLXsa7Lnw",
- "youtube_start": 1797702704,
- "title": "IT'S SATURDAY, SATURDAY, GOTTA GET DOWN ON SATURDAY",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/19/17/51/VxEGGngi9vey/media/hls/master.m3u8",
- "kick_id": "01a28f6e-5b80-742e-8d5f-2faf63579ada",
- "ended": 1797738426,
+ "live": true,
+ "start": 1797797026,
+ "kick_start": 1797797026,
+ "youtube": "7eOH6-2mVoE",
+ "youtube_start": 1797797034,
+ "title": "chill stream, maybe short stream we'll see",
  "embeds": [
   {
    "channel": "drt0",
@@ -16,5 +13,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1797788835
+ "checked": 1797797066
 }
