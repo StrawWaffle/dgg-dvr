@@ -8,6 +8,19 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/19/17/51/VxEGGngi9vey/media/hls/master.m3u8",
  "kick_id": "01a28f6e-5b80-742e-8d5f-2faf63579ada",
  "ended": 1797738426,
- "embeds": [],
- "checked": 1797743071
+ "embeds": [
+  {
+   "channel": "adrianahlee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/20/0/22/VwYnoYrioSUh/media/hls/master.m3u8",
+   "start": 1797726125,
+   "title": "KICKmas Day 6/7"
+  },
+  {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/20/3/44/SFNojXIKLMtD/media/hls/master.m3u8",
+   "start": 1797738279,
+   "title": "First Day Of Snarkmas!"
+  }
+ ],
+ "checked": 1797747620
 }
