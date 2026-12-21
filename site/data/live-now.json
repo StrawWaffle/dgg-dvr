@@ -10,12 +10,6 @@
  "ended": 1797824141,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/21/12/21/cYYazuBaWr44/media/hls/master.m3u8",
-   "start": 1797855694,
-   "title": "No Drama Here Bingchillin - Politics & News - Something Else?"
-  },
-  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/21/8/52/bYbEzeOshsd8/media/hls/master.m3u8",
    "start": 1797843151,
@@ -34,5 +28,5 @@
    "title": "West Virginia Trip with @IcePoseidon @kangjoel @Cobbruvs"
   }
  ],
- "checked": 1797876744
+ "checked": 1797876809
 }
