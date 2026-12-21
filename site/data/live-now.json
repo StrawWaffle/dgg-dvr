@@ -7,13 +7,6 @@
  "title": "Streamin' and memein' | Leaving at 8:30 ET",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/21/19/4/KnOvQ7i9PkSN/media/hls/master.m3u8",
  "kick_id": "01a299fd-e8e0-7b3a-b5be-8cb714786a3d",
- "embeds": [
-  {
-   "channel": "itspagi",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/21/17/3/TAUY19RM6IED/media/hls/master.m3u8",
-   "start": 1797872615,
-   "title": "RAID TIME : hyjal clean up"
-  }
- ],
- "checked": 1797880618
+ "embeds": [],
+ "checked": 1797884015
 }
