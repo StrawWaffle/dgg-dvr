@@ -10,12 +10,6 @@
  "ended": 1797824141,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/21/3/32/SDsixhlQ0PBq/media/hls/master.m3u8",
-   "start": 1797823970,
-   "title": "Second Day Of Snarkmas!"
-  },
-  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/21/8/52/bYbEzeOshsd8/media/hls/master.m3u8",
    "start": 1797843151,
@@ -28,5 +22,5 @@
    "title": "emergency late night intravenous content drip"
   }
  ],
- "checked": 1797843279
+ "checked": 1797843344
 }
