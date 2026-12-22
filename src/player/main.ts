@@ -15,6 +15,7 @@ import { copy, drawDisplay, initDeck, osd, press, status } from "./deck";
 import { initMedia, mediaTick } from "./media";
 import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
 import { drawHeat, initHeat, resetHeat } from "./heat";
+import { drawTheatre, initTheatre, toggleTheatre } from "./theatre";
 import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
 import { initSaid, saidOpened, saidTick } from "./readalong";
 import { initQol, shot } from "./qol";
@@ -161,6 +162,7 @@ async function tick() {
   if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
   chatTick(t);
   drawHeat(t);
+  drawTheatre(t);
   drawDisplay(t);
   if (!state.ready) return; // chat shows the opening moment while the player starts
   chapterTick(t);
@@ -321,6 +323,7 @@ function wire() {
       c: () => $("copy").click(),
       s: () => { if (!$("shot").hidden) { press("shot"); void shot(false); } },
       f: () => { press("full"); fullScreen(); },
+      t: () => { press("theatre"); toggleTheatre(); },
       m: () => { const p: Player = state.player!; if (p.isMuted()) { p.unMute(); osd("SOUND ON"); } else { p.mute(); osd("MUTED"); } },
     };
     const fn = keys[e.key];
@@ -490,6 +493,7 @@ export function initPlayer(): void {
   initSearch();
   initChatters();
   initMini();
+  initTheatre();
   // Phones: the deck folds to its display under the video (▾ opens the keys), and ⋯ opens the bar's
   // paste box and chat sync (style.css). The deck stays as it was left.
   const deck = $("deck"), deckMore = $("deck-more"), bar = $("bar"), barMore = $("bar-more");

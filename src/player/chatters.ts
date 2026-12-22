@@ -1,8 +1,10 @@
-// Chatters: click a name in chat to highlight or hide them (the lists live in this browser and
-// show in the ⚙ menu); click a name mentioned in a message to follow the conversation between the
-// two (everyone else fades, until × or Esc); and the chat column's width, dragged at its inner edge.
-// Names can also be typed into the ⚙ menu to hide them, and HARSH also hides messages that mention
-// a hidden name (destiny.gg's "Harsh ignore").
+// Chatters, as destiny.gg chat does it: click a name to focus them (everyone else fades; click more
+// names to add them, anywhere else in chat or Esc to stop), click a name mentioned in a message to
+// follow the conversation between the two (the same fade). Right click (a long press on a phone) on
+// a name, or ⋯ on the focus bar, opens its menu: highlight or hide them for good (the lists live in
+// this browser and show in the ⚙ menu), or list their messages. Names can also be typed into the ⚙
+// menu to hide them, and HARSH also hides messages that mention a hidden name (destiny.gg's "Harsh
+// ignore"). And the chat column's width, dragged at its inner edge.
 import { $, pageZoom, store, stored, unstore } from "../ui/dom";
 import { typedNames } from "../lib/chattext";
 import { osd } from "./deck";
@@ -10,15 +12,28 @@ import { showSide } from "./chapters";
 
 let people: { hl: string[]; hide: string[]; harsh?: boolean } = { hl: [], hide: [] };
 let css: HTMLStyleElement;
-let convo: [string, string] | null = null, convoCss: HTMLStyleElement; // lower case, as data-username
+// Who stays bright: a conversation between two, or the names focused (lower case, as data-username,
+// each with its name as shown). Never both.
+type Dim = { kind: "convo" | "focus"; names: string[]; shown: string[] } | null;
+let dim: Dim = null, dimCss: HTMLStyleElement;
 
-function setConvo(pair: [string, string] | null, shown: [string, string] = ["", ""]) {
-  convo = pair && pair[0] !== pair[1] ? pair : null;
-  const sel = (n: string) => `[data-username="${CSS.escape(n)}"]`;
-  convoCss.textContent = convo ? `#lines li:not(${sel(convo[0])}):not(${sel(convo[1])}) { opacity: .28; }` : "";
+function setDim(d: Dim) {
+  dim = d && d.names.length && !(d.kind === "convo" && d.names[0] === d.names[1]) ? d : null;
+  const keep = dim ? dim.names.map((n) => `:not([data-username="${CSS.escape(n)}"])`).join("") : "";
+  dimCss.textContent = dim ? `#lines li${keep} { opacity: .28; }` : "";
   const bar = $("convo");
-  bar.hidden = !convo;
-  if (convo) bar.querySelector(".who")!.textContent = `${shown[0]} ↔ ${shown[1]}`;
+  bar.hidden = !dim;
+  if (!dim) return;
+  bar.querySelector(".what")!.textContent = dim.kind === "convo" ? "CONVERSATION" : "FOCUS";
+  bar.querySelector(".who")!.textContent = dim.shown.join(dim.kind === "convo" ? " ↔ " : ", ");
+  bar.querySelector<HTMLElement>(".menu")!.hidden = dim.kind !== "focus" || dim.names.length !== 1;
+}
+/** A click on a name: focus them, or add them to the names focused; again: take them out. */
+function focusName(n: string, shown: string) {
+  const d = dim?.kind === "focus" ? dim : { kind: "focus" as const, names: [], shown: [] };
+  const i = d.names.indexOf(n);
+  setDim(i >= 0 ? { ...d, names: d.names.filter((_, j) => j !== i), shown: d.shown.filter((_, j) => j !== i) }
+    : { ...d, names: [...d.names, n], shown: [...d.shown, shown] });
 }
 
 function applyPeople() {
@@ -41,7 +56,7 @@ function applyPeople() {
       row.append(s, x); box.append(row);
     }
   }
-  if (!box.children.length) { const p = document.createElement("p"); p.className = "k"; p.textContent = "CLICK A NAME IN CHAT TO HIGHLIGHT OR HIDE THEM"; box.append(p); }
+  if (!box.children.length) { const p = document.createElement("p"); p.className = "k"; p.textContent = "RIGHT CLICK A NAME IN CHAT TO HIGHLIGHT OR HIDE THEM"; box.append(p); }
 }
 function toggleIn(list: "hl" | "hide", n: string) {
   const other = list === "hl" ? "hide" : "hl";
@@ -65,23 +80,13 @@ export function initChatters(): void {
   css = document.createElement("style");
   document.head.append(css);
   const userMenu = $("user-menu");
-  convoCss = document.createElement("style");
-  document.head.append(convoCss);
-  $("convo").querySelector("button")!.onclick = () => setConvo(null);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && convo) setConvo(null); });
-  $("lines").addEventListener("click", (e) => {
-    const m = (e.target as Element).closest<HTMLElement>("a.mention");
-    if (m) {
-      e.stopPropagation();
-      const li = m.closest("li")!, author = li.dataset.username!, other = m.dataset.nick!;
-      const same = !!convo && convo.includes(author) && convo.includes(other);
-      setConvo(same ? null : [author, other], [li.querySelector("a.user")?.textContent ?? author, m.textContent!.replace(/^@|[^A-Za-z0-9_]+$/g, "")]);
-      return;
-    }
-    const a = (e.target as Element).closest("a.user");
-    if (!a) return;
-    e.stopPropagation();
-    const n = a.closest("li")!.dataset.username!, shown = a.textContent ?? n;
+  dimCss = document.createElement("style");
+  document.head.append(dimCss);
+  const bar = $("convo");
+  bar.querySelector<HTMLButtonElement>(".close")!.onclick = () => setDim(null);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dim) setDim(null); });
+
+  const openMenu = (n: string, shown: string, at: Element) => {
     userMenu.textContent = "";
     const head = document.createElement("p"); head.textContent = shown; userMenu.append(head);
     for (const [label, fn] of [
@@ -93,10 +98,62 @@ export function initChatters(): void {
       b.onclick = () => { userMenu.hidden = true; fn(); };
       userMenu.append(b);
     }
-    const box = $("chat").getBoundingClientRect(), r = a.getBoundingClientRect(), z = pageZoom();
+    const box = $("chat").getBoundingClientRect(), r = at.getBoundingClientRect(), z = pageZoom();
     userMenu.hidden = false;
-    userMenu.style.left = Math.min((r.left - box.left) / z, box.width / z - userMenu.offsetWidth - 8) + "px";
+    userMenu.style.left = Math.max(8, Math.min((r.left - box.left) / z, box.width / z - userMenu.offsetWidth - 8)) + "px";
     userMenu.style.top = Math.min((r.bottom - box.top) / z + 4, box.height / z - userMenu.offsetHeight - 8) + "px";
+  };
+  const nameOf = (a: Element) => { const n = a.closest("li")!.dataset.username!; return [n, a.textContent || n] as const; };
+  bar.querySelector<HTMLButtonElement>(".menu")!.onclick = (e) => {
+    e.stopPropagation();
+    if (dim?.kind === "focus" && dim.names.length === 1) openMenu(dim.names[0]!, dim.shown[0]!, e.currentTarget as Element);
+  };
+
+  const lines = $("lines");
+  // A long press on a phone, where there's no right click (Android sends contextmenu for it as well;
+  // iOS doesn't): the menu, and the click that follows is let go.
+  let pressTimer = 0, pressed = false;
+  lines.addEventListener("pointerdown", (e) => {
+    pressed = false;
+    const a = (e.target as Element).closest("a.user");
+    if (!a || e.pointerType === "mouse") return;
+    pressTimer = window.setTimeout(() => { pressed = true; const [n, shown] = nameOf(a); openMenu(n, shown, a); }, 500);
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointermove"] as const) lines.addEventListener(ev, (e) => {
+    if (ev === "pointermove" && Math.hypot(e.movementX, e.movementY) < 4) return;
+    clearTimeout(pressTimer);
+  });
+  lines.addEventListener("contextmenu", (e) => {
+    const a = (e.target as Element).closest("a.user");
+    if (!a) return;
+    e.preventDefault();
+    clearTimeout(pressTimer);
+    if (pressed) return;
+    const [n, shown] = nameOf(a);
+    openMenu(n, shown, a);
+  });
+  lines.addEventListener("click", (e) => {
+    if (pressed) { pressed = false; e.stopPropagation(); return; }
+    const t = e.target as Element;
+    const m = t.closest<HTMLElement>("a.mention");
+    if (m) {
+      e.stopPropagation();
+      const li = m.closest("li")!, author = li.dataset.username!, other = m.dataset.nick!;
+      const same = dim?.kind === "convo" && dim.names.includes(author) && dim.names.includes(other);
+      setDim(same ? null : { kind: "convo", names: [author, other], shown: [li.querySelector("a.user")?.textContent ?? author, m.textContent!.replace(/^@|[^A-Za-z0-9_]+$/g, "")] });
+      return;
+    }
+    const a = t.closest("a.user");
+    if (a) {
+      e.stopPropagation();
+      if (!userMenu.hidden) { userMenu.hidden = true; return; }
+      const [n, shown] = nameOf(a);
+      focusName(n, shown);
+      return;
+    }
+    // Anywhere else in chat ends the fade, as on destiny.gg, but not a link, a message's time
+    // (copies its link), a spoiler or text being selected.
+    if (dim && !t.closest("a, button, .time, .spoiler") && !getSelection()?.toString()) setDim(null);
   });
   document.addEventListener("click", (e) => { if (!userMenu.hidden && !(e.target as Element).closest("#user-menu")) userMenu.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") userMenu.hidden = true; });

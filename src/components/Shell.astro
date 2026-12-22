@@ -151,7 +151,8 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
 </header>
 <main id="pmain">
   <section id="video">
-    <div id="player-wrap"><div id="player"></div><div id="toast" role="status" hidden></div><div id="endcard" hidden></div><div id="mini-bar"><button type="button" id="mini-open" title="Back to the player (i)"><span id="mini-title"></span></button><button type="button" id="mini-play" title="Play or pause"></button><button type="button" id="mini-close" title="Close the player" aria-label="Close the player"></button></div></div>
+    <div id="player-wrap"><div id="player"></div><div id="toast" role="status" hidden></div><div id="tosd" aria-hidden="true" hidden></div><div id="endcard" hidden></div><div id="mini-bar"><button type="button" id="mini-open" title="Back to the player (i)"><span id="mini-title"></span></button><button type="button" id="mini-play" title="Play or pause"></button><button type="button" id="mini-close" title="Close the player" aria-label="Close the player"></button></div></div>
+    <div id="lwod" title="" hidden><div class="segs"></div><div class="shade"></div><div class="head"></div><div id="lwod-tip" hidden></div></div>
     <div id="deck">
       <div id="display">
         <div id="display-top">
@@ -213,6 +214,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
           <button type="button" id="shot" title="Screenshot: copy this frame (s) · right click: save it as a picture" aria-label="Screenshot" hidden><Fragment set:html={icon("camera")} /></button>
           <button type="button" id="copy" title="Copy a link to this moment (c) · right click: to the stream, no time" aria-label="Copy link"><Fragment set:html={icon("link")} /></button>
           <span class="skip-wrap"><button type="button" id="sleep" aria-label="Sleep timer" title="Sleep timer: 15, 30 or 60 min, or the end of this chapter, then pause · right click: any number of minutes"><Fragment set:html={icon("moon")} /><span class="lbl"></span></button><form id="sleep-menu" hidden><label>SLEEP AFTER <input id="sleep-min" type="number" min="1" max="720" step="1" required> MIN</label><button type="submit">SET</button></form></span>
+          <button type="button" id="theatre" aria-pressed="false" title="Theatre mode: only the video and chat (t)" aria-label="Theatre mode"><Fragment set:html={icon("theatre")} /></button>
           <button type="button" id="full" title="Full screen with chat (f)"><Fragment set:html={icon("full")} /></button>
           <button type="button" id="help-key" title="Keys and shortcuts (?)" aria-label="Keys and shortcuts">?</button>
         </span>
@@ -234,7 +236,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
       <p>Made by <a href="https://strawwaffle.dev/">StrawWaffle</a> · <a href="https://github.com/StrawWaffle/dgg-dvr" rel="noopener">source</a> · an unofficial fan project, not affiliated with destiny.gg or Destiny.</p>
     </footer>
   </section>
-  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="ptab-chat">CHAT</button><button type="button" role="tab" id="ptab-chapters">CHAPTERS</button><button type="button" role="tab" id="ptab-said" title="What was said, following the video" hidden>SAID</button><button type="button" role="tab" id="ptab-search">SEARCH</button></div><button type="button" id="chat-pop" title="Chat in a window of its own, following this tab; its sync is its own" aria-label="Pop out chat"><Fragment set:html={icon("pop")} /></button><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><div id="convo" hidden>CONVERSATION <span class="who"></span><button type="button" title="Show everyone again (Esc)" aria-label="Show everyone again">×</button></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="read-panel" hidden><ol id="read-list"></ol><button type="button" id="read-back" hidden>BACK TO NOW</button></div><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID ON STREAM</button><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+  <section id="chat"><div id="chat-resize" title="Drag to resize chat (double-click: default width)"></div><div id="side-tabs"><div class="tabs" role="tablist" aria-label="Beside the video"><button type="button" role="tab" id="ptab-chat">CHAT</button><button type="button" role="tab" id="ptab-chapters">CHAPTERS</button><button type="button" role="tab" id="ptab-said" title="What was said, following the video" hidden>SAID</button><button type="button" role="tab" id="ptab-search">SEARCH</button></div><button type="button" id="chat-pop" title="Chat in a window of its own, following this tab; its sync is its own" aria-label="Pop out chat"><Fragment set:html={icon("pop")} /></button><button type="button" id="chat-opts" title="Chat options" aria-haspopup="true" aria-expanded="false">⚙</button><div id="chat-menu" hidden></div></div><div id="convo" hidden><span class="what">FOCUS</span> <span class="who"></span><button type="button" class="menu" title="Highlight, hide or search them" aria-label="Highlight, hide or search them" hidden>⋯</button><button type="button" class="close" title="Show everyone again (Esc, or click in chat)" aria-label="Show everyone again">×</button></div><ol id="lines"></ol><ol id="chap-list" hidden></ol><div id="read-panel" hidden><ol id="read-list"></ol><button type="button" id="read-back" hidden>BACK TO NOW</button></div><div id="search-panel" hidden><div id="search-mode" role="group" aria-label="Search in" hidden><button type="button" data-mode="said" aria-pressed="false" title="Search what was said on stream (automatic captions)">SAID ON STREAM</button><button type="button" data-mode="chat" aria-pressed="true" title="Search this stream's chat">CHAT</button></div><form id="search-form"><input id="chat-search" type="search" placeholder="Words, or @name" aria-label="Search this stream's chat" autocomplete="off"></form><p id="search-note"></p><ol id="search-results"></ol></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
   <!-- A stream's picture over the player at once, from the address alone (?v=: the YouTube id), until
        the player is ready (main.ts takes it away). After the deck: on phones it stands above the video,
        and a picture painted before the deck was read would jump down when it came. -->
@@ -266,6 +268,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
       <dt>Shift + ← · →</dt><dd>Previous or next chapter</dd>
       <dt>Shift + , · .</dt><dd>Slower or faster</dd>
       <dt>F</dt><dd>Full screen with chat</dd>
+      <dt>T</dt><dd>Theatre mode: only the video and chat</dd>
       <dt>M</dt><dd>Mute</dd>
       <dt>C</dt><dd>Copy a link to this moment</dd>
       <dt>S</dt><dd>Copy this frame (Kick recordings)</dd>
@@ -285,7 +288,8 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
       <dt>Sleep</dt><dd>Any number of minutes</dd>
       <dt class="h">MOUSE</dt><dd></dd>
       <dt>Activity strip</dt><dd>Jump there (snaps to a chapter start)</dd>
-      <dt>A name in chat</dt><dd>Highlight, hide or search them</dd>
+      <dt>A name in chat</dt><dd>Focus them (more names: add them; anywhere else in chat: stop)</dd>
+      <dt>Right click a name</dt><dd>Highlight, hide or search them (phones: hold)</dd>
       <dt>Chat's left edge</dt><dd>Drag to resize</dd>
       <dt>Chat sync FIND</dt><dd>Search a message seen on screen, SYNC to it</dd>
     </dl>

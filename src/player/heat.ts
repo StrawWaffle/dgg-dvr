@@ -1,6 +1,6 @@
-// The activity strip: chat messages per minute as dots, chapter starts along the top (amber where
-// the transcript search found its words), the playhead in red, a dotted column where the upload
-// joins two of Kick's recordings of a stream it saved in pieces. Click to jump (near a chapter mark: to its start).
+// The activity strip: chat messages per minute as dots, chapters along the top in their LWOD kinds'
+// colours with their starts white (amber where the transcript search found its words), the playhead
+// in red, a dotted column where the upload joins two of Kick's recordings of a stream it saved in pieces. Click to jump (near a chapter mark: to its start).
 import type { ChatMessage } from "../lib/types";
 import { fmt } from "../lib/time";
 import { $, pageZoom } from "../ui/dom";
@@ -11,6 +11,7 @@ import { destinyRecording } from "./kick";
 import { kickMap } from "../lib/sync";
 import { bucketOf } from "../lib/tapes";
 import { boardFrame, type Board } from "../lib/boards";
+import { kindColor, kindOf } from "../lib/kinds";
 
 const HEAT_PITCH = 3, HEAT_ROWS = 8;
 let heat: HTMLCanvasElement;
@@ -44,12 +45,14 @@ export function drawHeat(t: number): void {
   // Where Kick saved the stream in pieces and the upload joins them: a dotted column, top to bottom,
   // with the chat dots on each side left out.
   const joins = new Set((v.joins ?? []).map(([a]) => Math.floor(a / per)));
+  // The top row in each chapter's LWOD colour, its start white.
+  const kinds = v.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? VFD.markDim : kindColor(kindOf(v.chapters[i]![1])); }) : [];
   const skipped = v.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? "" : isSkipped(i) ? "skip" : isFast(i) ? "fast" : ""; }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
     if (joins.has(x)) return y % 2 ? VFD.dim : VFD.mark;
     if (y > 0 && (joins.has(x - 1) || joins.has(x + 1))) return VFD.dim; // a dark column each side: a break
-    if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : VFD.markDim; // chapter starts: white
+    if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : kinds[x] ?? VFD.markDim; // chapter starts: white
     const on = Math.ceil(Math.sqrt(level[x]! / max) * (HEAT_ROWS - 1));
     return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });
@@ -118,7 +121,8 @@ function frameOf(s: number): Frame | null {
   return { url: src.replace(/\/media\/hls\/.*$/, `/media/thumbnails/thumbnail-sheet-${Math.floor(f / PER_SHEET)}.webp`), x: (n % COLS) * TILE_W, y: Math.floor(n / COLS) * TILE_H, w: TILE_W, h: TILE_H };
 }
 
-function preview(s: number): HTMLElement | string {
+/** A frame of the moment s, for a tooltip (also theatre mode's timeline), or "" when there is none. */
+export function preview(s: number): HTMLElement | string {
   const f = frameOf(s);
   if (!f || sheets.get(f.url) === "bad") return "";
   pic ??= Object.assign(document.createElement("div"), { className: "pic" });

@@ -9,10 +9,12 @@ import { now, state, vod } from "./state";
 import { kickExpiry } from "./kick";
 import { askStart } from "./pasted";
 import { chatAt } from "../ui/chatat";
+import { theatreOn } from "./theatre";
 
 let counter: Matrix, title: Matrix;
 let shownMode: string | null = null;
 let osdText = "", osdUntil = 0;
+let tosdTimer: ReturnType<typeof setTimeout> | undefined;
 let flashTimer: ReturnType<typeof setTimeout> | undefined, flashing = false;
 
 export function initDeck(): void {
@@ -62,6 +64,11 @@ function chapterInfo(chs: Chapter[], i: number, t: number) {
 export function osd(text: string): void {
   osdText = text; osdUntil = Date.now() + 1500;
   if (state.vod) drawDisplay(now());
+  // Theatre mode hides the display: the message shows over the video instead.
+  const over = $("tosd");
+  clearTimeout(tosdTimer);
+  over.hidden = !theatreOn();
+  if (theatreOn()) { over.textContent = text; tosdTimer = setTimeout(() => (over.hidden = true), 1500); }
 }
 
 /** A key lights up when it's pressed, by mouse or keyboard. */

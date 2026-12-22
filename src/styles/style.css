@@ -70,6 +70,52 @@ video { zoom: calc(1 / var(--z)); }
 #pmain:fullscreen #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
 #player-wrap iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; }
 
+/* Theatre mode (theatre.ts, t): the video and chat only. Under the video a thin timeline in the LWOD
+   chapters' colours; pointing at it brings the keys up over the bottom of the video. Wide windows only. */
+#lwod, #tosd { display: none; }
+@media (min-width: 901px) {
+  body.theatre #bar, body.theatre #video > .credits, body.theatre #display { display: none; }
+  body.theatre #video { position: relative; padding: 0; gap: 0; overflow: hidden; }
+  body.theatre #player-wrap { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; border: 0; }
+  body.theatre #deck {
+    position: absolute; left: 10px; right: 10px; bottom: 16px; z-index: 6; padding: 6px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: 0 2px 10px rgb(0 0 0 / .4);
+    opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .15s, transform .15s;
+  }
+  body.theatre #video.peek #deck, body.theatre #deck:has(:focus-visible),
+  body.theatre #deck:has(#skip-menu:not([hidden]), #quality-menu:not([hidden]), #clip-panel:not([hidden]), #sleep-menu:not([hidden]), #speed-menu:not([hidden])) {
+    opacity: 1; pointer-events: auto; transform: none;
+  }
+  body.theatre #keys-row .tools #sync { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; }
+  body.theatre #keys-row .tools #sync .group-label { display: none; }
+  body.theatre #lwod {
+    display: block; position: relative; flex: none; height: 16px; cursor: pointer;
+    background: #000; border-top: 5px solid #000; border-bottom: 5px solid #000; transition: border-width .1s;
+  }
+  body.theatre #lwod:hover { border-top-width: 3px; border-bottom-width: 3px; }
+  body.theatre #tosd {
+    display: block; position: absolute; top: 12px; left: 12px; z-index: 5; pointer-events: none;
+    padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 4px;
+    background: var(--glass); color: var(--amber); font: 22px/1 var(--display); letter-spacing: .04em;
+  }
+  body.theatre #tosd[hidden] { display: none; }
+}
+#lwod .segs, #lwod .segs div, #lwod .shade { position: absolute; top: 0; bottom: 0; }
+#lwod .segs { left: 0; right: 0; }
+#lwod .shade { right: 0; background: rgb(0 0 0 / .6); }
+#lwod .head { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #ff4d4d; }
+#lwod-tip {
+  position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 7;
+  background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 4px;
+  padding: 2px 8px; white-space: nowrap; font-size: 12px; pointer-events: none;
+}
+#lwod-tip[hidden] { display: none; }
+#lwod-tip .pic { width: 180px; height: 101px; margin: 4px auto 3px; background: #000 no-repeat; border-radius: 2px; }
+#lwod-tip i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
+/* Its key: wide windows only. */
+@media (max-width: 900px) { #theatre { display: none !important; } }
+#theatre[aria-pressed="true"] { border-color: var(--vfd); }
+
 /* The deck: a display window over a row of keys. */
 #deck { border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 #display { background: var(--glass); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 6px; }
@@ -207,7 +253,9 @@ video { zoom: calc(1 / var(--z)); }
 #convo { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); color: var(--vfd-dim); font: 12px var(--mono); letter-spacing: .04em; }
 #convo[hidden], #chat:has(#lines[hidden]) #convo { display: none; } /* chat only, not over chapters or search */
 #convo .who { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#convo button { margin-left: auto; background: none; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted); font: 14px/1 var(--mono); padding: 2px 7px; cursor: pointer; }
+#convo .menu { margin-left: auto; }
+#convo .menu[hidden] + .close { margin-left: auto; }
+#convo button { background: none; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted); font: 14px/1 var(--mono); padding: 2px 7px; cursor: pointer; }
 #convo button:hover { color: var(--text); }
 #lines a.mention { color: inherit; cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 2px; }
 #lines a.mention:hover { text-decoration-color: currentColor; }
@@ -744,7 +792,7 @@ html.mini #player-view {
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden;
   box-shadow: 0 8px 24px rgb(0 0 0 / .5);
 }
-html.mini #player-view > header, html.mini #deck, html.mini #chat, html.mini #player-view .credits,
+html.mini #player-view > header, html.mini #deck, html.mini #lwod, html.mini #tosd, html.mini #chat, html.mini #player-view .credits,
 html.mini #endcard, html.mini #toast { display: none !important; }
 html.mini #pmain { display: block; overflow: visible; }
 html.mini #video { display: block; padding: 0; overflow: visible; }
