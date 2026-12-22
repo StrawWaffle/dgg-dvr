@@ -7,6 +7,13 @@
  "title": "Streamin' and memein' | Leaving at 8:30 ET",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/21/19/4/KnOvQ7i9PkSN/media/hls/master.m3u8",
  "kick_id": "01a299fd-e8e0-7b3a-b5be-8cb714786a3d",
- "embeds": [],
- "checked": 1797884015
+ "embeds": [
+  {
+   "channel": "xqc",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/22/0/5/nXe5SxJAKKs3/media/hls/master.m3u8",
+   "start": 1797897917,
+   "title": "\ud83d\udc08LIVE\ud83d\udc08HERE\ud83d\udc08DRAMA\ud83d\udc08NEWS\ud83d\udc08VIDEOS\ud83d\udc08ALSO\ud83d\udc08MEGA VIBE CODE SESSION\ud83d\udc08BUILDING THE FUTURE\ud83d\udc08IN A FEW PROMPTS\ud83d\udc08GLASSES EMOJI\ud83d\udc08EZ\ud83d\udc08"
+  }
+ ],
+ "checked": 1797898408
 }
