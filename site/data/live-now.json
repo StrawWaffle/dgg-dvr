@@ -10,6 +10,12 @@
  "ended": 1797903161,
  "embeds": [
   {
+   "channel": "adrianahlee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/22/0/57/uIKqg3mCVjtj/media/hls/master.m3u8",
+   "start": 1797901081,
+   "title": "IRL Christmas Activities With SithMeow"
+  },
+  {
    "channel": "dariusirl",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/22/1/39/crmCPVFCk2yd/media/hls/master.m3u8",
    "start": 1797903555,
@@ -22,5 +28,5 @@
    "title": "\ud83d\udc08LIVE\ud83d\udc08HERE\ud83d\udc08DRAMA\ud83d\udc08NEWS\ud83d\udc08VIDEOS\ud83d\udc08ALSO\ud83d\udc08MEGA VIBE CODE SESSION\ud83d\udc08BUILDING THE FUTURE\ud83d\udc08IN A FEW PROMPTS\ud83d\udc08GLASSES EMOJI\ud83d\udc08EZ\ud83d\udc08"
   }
  ],
- "checked": 1797905144
+ "checked": 1797910641
 }
