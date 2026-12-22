@@ -20,7 +20,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/22/5/47/dXsefG7hjNB6/media/hls/master.m3u8",
    "start": 1797918478,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "prsek",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/22/8/23/nAHVYzgUgCyL/media/hls/master.m3u8",
+   "start": 1797927794,
+   "title": "day 2 of learning chess | games? | possibly vibecoding idk yet"
   }
  ],
- "checked": 1797922997
+ "checked": 1797927884
 }
