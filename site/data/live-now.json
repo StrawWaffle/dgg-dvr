@@ -10,12 +10,6 @@
  "ended": 1797903161,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/22/1/39/crmCPVFCk2yd/media/hls/master.m3u8",
-   "start": 1797903555,
-   "title": "Second Day Of Snarkmas!"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/22/5/47/dXsefG7hjNB6/media/hls/master.m3u8",
    "start": 1797918478,
@@ -34,5 +28,5 @@
    "title": "day 2 of learning chess | games? | possibly vibecoding idk yet"
   }
  ],
- "checked": 1797928254
+ "checked": 1797929604
 }
