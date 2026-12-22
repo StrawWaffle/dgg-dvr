@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797879884,
- "kick_start": 1797879884,
- "youtube": "cZR_hYPFhxc",
- "youtube_start": 1797879890,
- "title": "Streamin' and memein' | Leaving at 8:30 ET",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/21/19/4/KnOvQ7i9PkSN/media/hls/master.m3u8",
- "kick_id": "01a299fd-e8e0-7b3a-b5be-8cb714786a3d",
- "ended": 1797903161,
+ "live": true,
+ "start": 1797976868,
+ "kick_start": 1797976868,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "hbomberguy video review oh boy",
  "embeds": [
   {
    "channel": "drt0",
@@ -22,5 +19,5 @@
    "title": "\ud83c\udf2b\ufe0fLIVE\ud83c\udf2b\ufe0fCLICK\ud83c\udf2b\ufe0fAI DRAMA\ud83c\udf2b\ufe0fNEWS\ud83c\udf2b\ufe0fVIDEOS\ud83c\udf2b\ufe0fCLIPS\ud83c\udf2b\ufe0fREACTS\ud83c\udf2b\ufe0fGAMES\ud83c\udf2b\ufe0fMAKING GOTY\ud83c\udf2b\ufe0fLIVE ON AIR\ud83c\udf2b\ufe0fCOOL\ud83c\udf2b\ufe0fPULL UP QUICK\ud83c\udf2b\ufe0fBEFORE PC GOES OUT"
   }
  ],
- "checked": 1797973797
+ "checked": 1797976907
 }
