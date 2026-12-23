@@ -20,7 +20,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/22/6/45/wJbn82RiDALi/media/hls/master.m3u8",
    "start": 1797921939,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "gemzar",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/23/14/53/sWrYJm2X2Z9T/media/hls/master.m3u8",
+   "start": 1798037636,
+   "title": "yippie one year of white girl wednesdays"
   }
  ],
- "checked": 1798030255
+ "checked": 1798038228
 }
