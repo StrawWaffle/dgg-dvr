@@ -10,6 +10,12 @@
  "ended": 1797998009,
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/23/12/27/OIrhzW6m2FfV/media/hls/master.m3u8",
+   "start": 1798028863,
+   "title": "No Drama Here Bingchillin - Politics & News - Something Else?"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/22/6/45/wJbn82RiDALi/media/hls/master.m3u8",
    "start": 1797921939,
@@ -22,5 +28,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798020378
+ "checked": 1798028973
 }
