@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1797976868,
- "kick_start": 1797976868,
- "youtube": "xCF3egMrd_4",
- "youtube_start": 1797976871,
- "title": "hbomberguy video review oh boy",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/22/22/0/Rhc4d7YnqjuS/media/hls/master.m3u8",
- "kick_id": "01a29fc5-c4a0-71da-ae21-555775eab005",
- "ended": 1797998009,
+ "live": true,
+ "start": 1798055062,
+ "kick_start": 1798055062,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "Chillin' and streamin' :)",
  "embeds": [
   {
    "channel": "dggjams",
@@ -22,5 +19,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798052149
+ "checked": 1798055083
 }
