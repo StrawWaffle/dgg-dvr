@@ -10,12 +10,6 @@
  "ended": 1797998009,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/23/3/50/FbVlaYo0rpp1/media/hls/master.m3u8",
-   "start": 1797997839,
-   "title": "Second Day Of Snarkmas!"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/22/6/45/wJbn82RiDALi/media/hls/master.m3u8",
    "start": 1797921939,
@@ -28,5 +22,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798020190
+ "checked": 1798020378
 }
