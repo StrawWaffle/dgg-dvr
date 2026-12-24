@@ -274,14 +274,15 @@
 &[data-channel]:not([data-channel=""]) #legend > button { display: none; } /* kinds of segment: Destiny's breakdowns only */
 .tiles.continue[hidden] { display: none; }
 .cw { position: relative; min-width: 0; }
-/* Shelves above the months (continue watching, chat watched): the heading folds them away. */
+/* Shelves (continue watching, what chat has up now): the heading folds them away. */
 .month.shelf button { all: unset; cursor: pointer; }
 .month.shelf button:hover { color: var(--text); }
 .month.shelf button:focus-visible { outline: 1px solid var(--vfd); outline-offset: 2px; }
 .tile .kth { display: flex; align-items: center; justify-content: center; background-color: #0c1110; }
 .tile .kname { max-width: calc(100% - 16px); color: var(--vfd); font: 30px/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .kth:not(.pic) .kname { color: #6ef2c9; } /* on the empty tile, dark in the day theme too */
 .tile .kth .len { color: #53fc18; }
-.tile .kth .len.on { color: #ffd9d6; background: #5c1d1d; } /* Destiny live, in LIVE NOW */
+.tile .kth .len.on { color: #ffd9d6; background: #5c1d1d; } /* Destiny live, in LATEST */
 /* With Kick's thumbnail: the name moves to a caption in the corner. */
 .tile .kth.pic .kname { position: absolute; left: 4px; bottom: 8px; max-width: calc(100% - 80px); padding: 2px 5px 1px; background: var(--glass); font-size: 18px; }
 #legend .play { color: #53fc18; font-size: 12px; align-self: center; margin-left: 4px; cursor: help; }
@@ -374,7 +375,7 @@ span.blk.emb { cursor: pointer; }
   #lives[hidden] + .theme-switch { margin-left: 0; }
   .search-wrap { max-width: none; }
   #channels button { display: grid; place-items: center; padding: 0 7px; }
-  #channels span { display: none; }
+  #channels button:has(img) span { display: none; }
   #channels img { display: block; }
 }
 @media (max-width: 700px) {

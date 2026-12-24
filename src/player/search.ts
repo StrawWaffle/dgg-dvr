@@ -26,6 +26,21 @@ function syncTo(m: ChatMessage) {
   osd(`SYNCED TO ${m.nick.toUpperCase()}`);
   showSide("chat");
 }
+// The result opened last, marked in the list: the search stays open so the next ones can be gone
+// through, and the list is drawn again while chat is still loading.
+let opened = "";
+function openable(b: HTMLButtonElement, key: string, to: () => number) {
+  b.dataset.key = key;
+  if (key === opened) b.setAttribute("aria-current", "true");
+  b.onclick = () => {
+    if (!state.ready) return;
+    opened = key;
+    for (const x of $("search-results").querySelectorAll<HTMLElement>("button[data-key]")) {
+      if (x.dataset.key === key) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
+    }
+    state.player!.seekTo(Math.max(0, to()), true);
+  };
+}
 function result(m: ChatMessage, canSync: boolean) {
   const li = document.createElement("li");
   const b = document.createElement("button");
@@ -34,12 +49,10 @@ function result(m: ChatMessage, canSync: boolean) {
   const u = document.createElement("span"); u.className = "u"; u.textContent = m.nick;
   const x = document.createElement("span"); x.className = "x"; x.textContent = m.text;
   b.append(t, u, x);
-  b.onclick = () => {
-    if (!state.ready) return;
+  openable(b, `${m.ts}-${m.nick}`, () => {
     state.focus = `${m.ts}-${m.nick}`; // highlighted when chat draws it
-    state.player!.seekTo(Math.max(0, video(m.ts) - 3), true);
-    showSide("chat");
-  };
+    return video(m.ts) - 3;
+  });
   li.append(b);
   if (canSync) {
     const s = document.createElement("button");
@@ -122,7 +135,7 @@ async function runSaid(q: string) {
     b.type = "button";
     const ts = document.createElement("span"); ts.className = "t"; ts.textContent = fmt(l.t);
     b.append(ts, lib.marked(l.text + (next && next.t - l.t < 15 ? " " + lib.clip(next.text, 70, false) : ""), words, prefixes));
-    b.onclick = () => { if (state.ready) state.player!.seekTo(Math.max(0, l.t - LEAD), true); };
+    openable(b, `${v.id}@${l.t}`, () => l.t - LEAD);
     li.append(b);
     list.append(li);
   }

@@ -55,7 +55,8 @@ interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: stri
 // The address carries the view (?view=clock), the embed rank (&embeds=2, or off) and the search
 // (&q=), so a link opens the same page; ?at=<unix> (from the player) picks that moment's day.
 const VIEWS: View[] = ["list", "clock", "stream"];
-const CHANNELS = SHOWS.filter((s) => s.list).map((s) => s.id); // boring mode's channel menu (shows.json)
+const EMBEDS = "embeds"; // the channel menu's last: what chat had up between his streams
+const CHANNELS = [...SHOWS.filter((s) => s.list).map((s) => s.id), EMBEDS]; // boring mode's channel menu (shows.json)
 let guide: HTMLElement, tip: HTMLElement, params: URLSearchParams, state: State;
 let touch: MediaQueryList; // touch screens have no hover
 let dismissed: Record<string, number> = {};
@@ -72,7 +73,7 @@ function initState() {
   state = {
     vods: [], embeds: [], kick: [], positions: {},
     view: isView(view) ? view : isView(prefs.view) ? prefs.view : "list",
-    // Boring mode lists Destiny's streams, or one of CHANNELS' Kick recordings (while Kick keeps them).
+    // Boring mode lists Destiny's streams ("") and nothing else, or one of CHANNELS' Kick recordings (while Kick keeps them).
     channel: CHANNELS.includes(params.get("channel") ?? "") ? params.get("channel")! : "",
     // Which embed the 24 h view shows between streams: -1 none, 0 the most watched, 1 the 2nd, 2 the 3rd.
     embedRank: rankParam ?? ([-1, 0, 1, 2].includes(prefs.embedRank as number) ? prefs.embedRank! : prefs.embeds === false ? -1 : 0),
@@ -429,7 +430,7 @@ async function liveTick() {
   const newDay = state.view === "clock" && state.rows.length && state.rows[0]!.d1! <= now;
   if (liveKey() !== before || newDay) { redraw(); return; }
   liveBadge();
-  if (state.view === "list") liveRow();
+  if (state.view === "list") { liveRow(); liveTileTick(); }
   for (const { el, b, d0, d1, span } of liveEls) {
     if (!b.live) continue;
     if (b.top) b.top = liveNow.top?.find((e) => e.platform === b.top!.platform && e.id === b.top!.id) ?? b.top; // its count
@@ -558,33 +559,86 @@ function setZoom(z: number) {
   if (was > 1 && zoom > 1) requestAnimationFrame(() => { guide.scrollLeft = mid * guide.scrollWidth - guide.clientWidth / 2; });
 }
 
-// Boring mode: a grid of thumbnails by month. Search and the legend narrow it to the
-// streams with a matching segment, and each tile then opens at that segment.
+// Boring mode: a grid of thumbnails by month, the newest streams first under LATEST, then what the
+// viewer left halfway. Only Destiny's: chat's embeds have a channel of their own (renderEmbeds). The
+// legend narrows it to the streams with a matching segment, and each tile then opens at that segment.
+type ListItem = { v: VodRecord; hit: Seg | null; start: number } | { v?: undefined; url: string; start: number; el: () => HTMLAnchorElement };
 function renderList(): number {
+  if (state.channel === EMBEDS) return renderEmbeds();
   if (state.channel) return renderChannel(state.channel);
   const filtering = state.kind !== null;
-  const items: { v: VodRecord; hit: Seg | null }[] = [];
+  const items: ListItem[] = filtering ? [] : notUploaded();
   for (const v of state.vods) {
     const hit = filtering ? segments(v).find((s) => matches(s, v)) ?? null : null;
-    if (!filtering || hit) items.push({ v, hit });
+    if (!filtering || hit) items.push({ v, hit, start: v.start });
   }
-  state.rows = items.map(({ v }) => ({ vods: [v] }));
+  state.rows = items.map((x) => (x.v ? { vods: [x.v] } : { vods: [], url: x.url }));
+  const latest = filtering ? 0 : latestCount();
   let month: number | null = null, grid: HTMLDivElement | null = null;
   startDrawing(items.length, (i, out) => {
-    const { v, hit } = items[i]!;
-    const p = zoneParts(v.start, state.tz);
-    if (p.y * 12 + p.m !== month || !grid) {
-      month = p.y * 12 + p.m;
+    const x = items[i]!, p = zoneParts(x.start, state.tz);
+    const key = i < latest ? -1 : p.y * 12 + p.m;
+    if (key !== month || !grid) {
+      month = key;
       grid = document.createElement("div"); grid.className = "tiles";
-      out.append(monthHead(p.m, p.y), grid);
+      const h = monthHead(p.m, p.y);
+      if (i < latest) { h.textContent = "LATEST"; grid.id = "latest"; }
+      out.append(h, grid);
     }
-    grid.append(tile(v, hit, i));
-  }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i]!.v.start, state.tz).y, () => true,
-  (i) => watchUrl(items[i]!.v.id, items[i]!.hit ? items[i]!.hit!.a : 0));
-  eager = 0; // the shelves go on top, so their first pictures are on screen too
-  if (!filtering) { chatWatchedRow(); continueRow(); kickOnlyRow(); liveRow(); } // each goes on top: what's live first
+    if (x.v) { grid.append(tile(x.v, x.hit, i)); return; }
+    const t = x.el();
+    t.dataset.i = String(i);
+    if (i === state.sel) t.classList.add("sel");
+    grid.append(t);
+  }, items.length ? null : filtering ? "No streams match." : "No streams yet.", (i) => zoneParts(items[i]!.start, state.tz).y, () => true,
+  (i) => { const x = items[i]!; return x.v ? watchUrl(x.v.id, x.hit ? x.hit.a : 0) : x.url; });
+  if (!filtering) continueRow();
   tileWidth();
   return items.length;
+}
+
+// LATEST is one full row of the grid, two where a row holds only a few (phones).
+function latestCount(): number {
+  const probe = document.createElement("div");
+  probe.className = "tiles";
+  guide.append(probe);
+  const cols = getComputedStyle(probe).gridTemplateColumns.split(" ").length;
+  probe.remove();
+  return cols < 4 ? Math.max(4, cols * 2) : cols;
+}
+
+// Destiny's newest streams before OmniBased's upload is in, newest first: the one on now (or just
+// ended, until Kick lists its copy), then Kick's copies newer than the newest upload. Older ones
+// without an upload stay in the 24 h view at their time.
+function notUploaded(): ListItem[] {
+  const out: ListItem[] = [], l = liveSpan();
+  if (l && (l.live || l.href)) {
+    const pic = liveNow.kick_start ? `${NOW_BASE}/kick/destiny.jpg` : liveNow.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(liveNow.youtube)}/mqdefault_live.jpg` : undefined;
+    const url = l.href ?? "https://www.destiny.gg/bigscreen";
+    out.push({ url, start: l.a, el: () => {
+      const t = kickTile({ href: url, external: !l.href, name: "DESTINY", title: l.title, when: l.a, thumb: l.live ? pic : undefined,
+        badge: l.live ? "LIVE" : "KICK", live: l.live, note: liveNote(l) });
+      if (l.live) t.id = "live-tile";
+      return t;
+    } });
+  }
+  const newest = Math.max(0, ...state.vods.map((v) => v.start));
+  for (const rec of kickOnly().filter((r) => r.start > newest).sort((a, b) => b.start - a.start)) {
+    const pos = state.positions[kickId(rec.src)], url = kickUrl(rec, "Destiny", rec.start + (pos ? pos.t : 0));
+    out.push({ url, start: rec.start, el: () => {
+      const t = kickTile({ href: url, name: `DESTINY · ${hm(rec.end - rec.start)}`, title: rec.title,
+        when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
+      t.title = "Kick's copy, until the YouTube upload is in";
+      return t;
+    } });
+  }
+  return out;
+}
+const liveNote = (l: LiveSpan) => (l.live ? `Live since ${clock(l.a)} · ${hm(l.e - l.a)}` : `Just ended · ${hm(l.e - l.a)}`);
+/** Each minute: how long he's been live, on his tile. (Anything else that changes draws again.) */
+function liveTileTick() {
+  const m = document.querySelector("#live-tile .meta .m"), l = liveSpan();
+  if (m && l) m.textContent = liveNote(l);
 }
 
 // The shelves' tiles take the width of the month grid's (which stretches to fill its columns).
@@ -652,7 +706,7 @@ function tile(v: VodRecord, hit: Seg | null, i?: number): HTMLAnchorElement {
 
 // A Kick recording as a tile: Kick's thumbnail with the channel's name on it, or without one the
 // name in its place.
-// Live tiles (LIVE NOW) say what's on instead of a date (`note`), name their platform in the
+// Live tiles say what's on instead of a date (`note`), name their platform in the
 // corner (`badge`, red while `live` is Destiny's own) and open bigscreen in a new tab (`external`).
 interface KickTileInfo {
   href: string; name: string; title: string; when: number; exp?: number | null; prog?: number; watched?: number; thumb?: string | undefined;
@@ -683,9 +737,9 @@ function kickTile({ href, name, title, when, exp, prog, watched, thumb, badge, n
   return a;
 }
 
-// A row of tiles above the months that scrolls sideways (‹ › or a trackpad), with a heading that
-// folds it away (remembered). Its tiles are as wide as the month grid's.
-function shelf(key: string, title: string, tiles: HTMLElement[], extra: HTMLElement | null) {
+// A row of tiles that scrolls sideways (‹ › or a trackpad), with a heading that folds it away
+// (remembered), after the element given or on top. Its tiles are as wide as the month grid's.
+function shelf(key: string, title: string, tiles: HTMLElement[], extra: HTMLElement | null, after: Element | null = null) {
   const h = document.createElement("div"), b = document.createElement("button"), row = document.createElement("div");
   const nav = document.createElement("span");
   nav.className = "nav";
@@ -715,12 +769,12 @@ function shelf(key: string, title: string, tiles: HTMLElement[], extra: HTMLElem
   b.onclick = () => { state.collapsed[key] = !state.collapsed[key]; savePrefs(); show(); };
   row.append(...tiles); h.append(b, nav); show();
   if (extra) nav.before(extra);
-  guide.prepend(h, row);
+  if (after) after.after(h, row); else guide.prepend(h, row);
   return { h, row, show, ends };
 }
 
 // Continue watching: streams started in this browser (the positions the player saves) and not
-// near their end, most recently watched first, one row of them above the months. Kick
+// near their end, most recently watched first, one row of them under LATEST. Kick
 // recordings opened in the player (dvr:kick-recent) count too, while Kick keeps them.
 // × hides one until it's watched again; the place in it and its progress bar stay.
 function continueRow() {
@@ -770,22 +824,18 @@ function continueRow() {
     store("dvr:dismissed", dismissed);
     s.h.remove(); s.row.remove();
   };
-  const s = shelf("continue", "CONTINUE WATCHING", tiles, clear);
+  const s = shelf("continue", "CONTINUE WATCHING", tiles, clear, guide.querySelector("#latest"));
 }
 
-// LIVE NOW, above every other shelf: Destiny while he's live, then what chat has up now (/now.json),
-// then the community shows live on Kick that chat hasn't up. Each minute (liveTick) the tiles'
-// counts change in place; a different set of tiles is drawn again, the page kept where it was.
+// LIVE NOW, on top of the embeds: what chat has up now (/now.json), then the community shows live on
+// Kick that chat hasn't up. Destiny himself is under his own channel (notUploaded). Each minute
+// (liveTick) the tiles' counts change in place; a different set of tiles is drawn again, the page
+// kept where it was.
 let liveShelf: { h: HTMLElement; row: HTMLElement; key: string } | null = null;
 const NOW_BASE = new URL(NOW_URL).origin;
 interface LiveTile { key: string; info: KickTileInfo }
 function liveTiles(): LiveTile[] {
-  const out: LiveTile[] = [], now = Date.now() / 1000, l = liveSpan();
-  if (l?.live) {
-    const pic = liveNow.kick_start ? `${NOW_BASE}/kick/destiny.jpg` : liveNow.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(liveNow.youtube)}/mqdefault_live.jpg` : undefined;
-    out.push({ key: "destiny", info: { href: l.href ?? "https://www.destiny.gg/bigscreen", external: !l.href, name: "DESTINY", title: l.title, when: l.a, thumb: pic,
-      badge: "LIVE", live: true, note: `Live since ${clock(l.a)} · ${hm(now - l.a)}` } });
-  }
+  const out: LiveTile[] = [], now = Date.now() / 1000;
   for (const e of liveNow.top || []) {
     const t = embedTarget(e);
     out.push({ key: `${e.platform}/${e.id}`, info: { href: t.href, external: t.external, name: e.platform === "youtube" ? "YOUTUBE" : e.id, title: e.title, when: now,
@@ -800,7 +850,7 @@ function liveTiles(): LiveTile[] {
   return out;
 }
 function liveRow() {
-  if (state.view !== "list" || state.channel || state.kind !== null) return;
+  if (state.view !== "list" || state.channel !== EMBEDS) return;
   const tiles = liveTiles(), key = tiles.map((t) => t.key).join("|");
   const old = liveShelf && liveShelf.h.isConnected ? liveShelf : null;
   if (old && old.key === key) { // the same tiles: new counts and links
@@ -824,22 +874,10 @@ function liveRow() {
   if (keep) scrollBy(0, document.documentElement.scrollHeight - h0); // stay on what was on screen
 }
 
-// Destiny's newest streams before OmniBased's upload is in: Kick's copy, on top. Only those newer
-// than the newest upload; older ones without an upload stay in the 24 h view at their time.
-function kickOnlyRow() {
-  const newest = Math.max(0, ...state.vods.map((v) => v.start));
-  const recs = kickOnly().filter((r) => r.start > newest).sort((a, b) => b.start - a.start);
-  if (!recs.length) return;
-  shelf("kickonly", "JUST ENDED · KICK'S COPY, BEFORE THE YOUTUBE UPLOAD", recs.map((rec) => {
-    const pos = state.positions[kickId(rec.src)];
-    return kickTile({ href: kickUrl(rec, "Destiny", rec.start + (pos ? pos.t : 0)), name: `DESTINY · ${hm(rec.end - rec.start)}`, title: rec.title,
-      when: rec.start, exp: rec.expires, prog: pos ? pos.t / (rec.end - rec.start) * 100 : 0, thumb: rec.thumb });
-  }), null);
-}
-
-// Top embeds of the last 30 days: what chat had up longest while Destiny was off, counted per
-// recording and opened where chat started watching.
-function chatWatchedRow() {
+// Boring mode for chat's embeds: what's up now (liveRow), then the last 30 days' recordings chat had
+// up for half an hour or more while Destiny was off, longest watched or newest first (remembered),
+// each opened where chat started watching.
+function renderEmbeds(): number {
   // Only what plays here: Kick recordings that Kick still keeps, one tile per recording.
   const now = Date.now() / 1000, groups = new Map<string, { rec: Rec; name: string; first: number; watched: number }>();
   for (const e of state.embeds) {
@@ -851,13 +889,30 @@ function chatWatchedRow() {
     g.watched += b - a; g.first = Math.min(g.first, a);
     groups.set(rec.src, g);
   }
-  const all = [...groups.values()].filter((g) => g.watched >= 1800);
-  const tiles = () => all.sort(state.embedSort === "new" ? (a, b) => b.first - a.first : (a, b) => b.watched - a.watched).slice(0, 30)
-    .map(({ rec, name, first, watched }) =>
-      kickTile({ href: kickUrl(rec, name, first), name, title: rec.title, when: first, exp: rec.expires, watched, thumb: rec.thumb }));
-  if (!all.length) return;
-  // Order: longest watched, or newest first (remembered).
-  const sorts = document.createElement("span");
+  const items = [...groups.values()].filter((g) => g.watched >= 1800)
+    .sort(state.embedSort === "new" ? (a, b) => b.first - a.first : (a, b) => b.watched - a.watched);
+  const urls = items.map(({ rec, name, first }) => kickUrl(rec, name, first));
+  state.rows = urls.map((url) => ({ vods: [], url }));
+  let grid: HTMLDivElement | null = null;
+  startDrawing(items.length, (i, out) => {
+    const { rec, name, first, watched } = items[i]!;
+    if (!grid) {
+      grid = document.createElement("div"); grid.className = "tiles";
+      out.append(embedsHead(), grid);
+    }
+    const t = kickTile({ href: urls[i]!, name, title: rec.title, when: first, exp: rec.expires, watched, thumb: rec.thumb });
+    t.dataset.i = String(i);
+    if (i === state.sel) t.classList.add("sel");
+    grid.append(t);
+  }, items.length ? null : "No recordings that Kick still keeps.", () => 0, () => true, (i) => urls[i]!); // one stretch: no years to jump to
+  eager = 0; // LIVE NOW goes on top, so its pictures are on screen first
+  liveRow();
+  tileWidth();
+  return items.length;
+}
+function embedsHead(): HTMLDivElement {
+  const h = document.createElement("div"), sorts = document.createElement("span");
+  h.className = "month shelf"; h.textContent = "TOP EMBEDS · LAST 30 DAYS";
   sorts.className = "sorts";
   for (const [k, label, title] of [["watched", "MOST WATCHED", "Longest watched first"], ["new", "NEWEST", "Newest first"]] as const) {
     const b = document.createElement("button");
@@ -865,13 +920,13 @@ function chatWatchedRow() {
     b.setAttribute("aria-pressed", String(state.embedSort === k));
     b.onclick = () => {
       if (state.embedSort === k) return;
-      state.embedSort = k; savePrefs();
-      sorts.querySelectorAll<HTMLElement>("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.sort === k)));
-      s.row.replaceChildren(...tiles()); s.row.scrollLeft = 0; s.ends();
+      state.embedSort = k; state.sel = -1; savePrefs(); redraw();
+      guide.querySelector<HTMLElement>(`.sorts button[data-sort="${k}"]`)?.focus({ preventScroll: true });
     };
     sorts.append(b);
   }
-  const s = shelf("watched", "TOP EMBEDS · LAST 30 DAYS", tiles(), sorts);
+  h.append(sorts);
+  return h;
 }
 
 // Boring mode for one of CHANNELS (a community show): its Kick recordings while Kick keeps them, newest
@@ -1089,7 +1144,8 @@ function render() {
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.channel === state.channel));
-  if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
+  if (state.view === "list" && state.channel === EMBEDS) $("count").textContent = `${shown} RECORDINGS`;
+  else if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
   else if (showPicked()) $("count").textContent = `${shown} ${state.view === "clock" ? (shown === 1 ? "DAY" : "DAYS") : shown === 1 ? "STREAM" : "STREAMS"} WITH ${showPicked()!.name.toUpperCase()}`;
   else $("count").textContent = state.kind !== null
     ? `${shown} OF ${state.vods.length} STREAMS MATCH`
@@ -1231,28 +1287,36 @@ function moveRow(d: number) {
   const bl = blocksOf(state.sel);
   if (was && bl.length) pick(nearest(bl, was.x + was.w / 2));
 }
-// Boring mode: ↑↓ go to the tile above or below on screen (months break the grid, so by position).
+// Boring mode: ↑↓ go to the tile above or below on screen (months break the grid, so by position),
+// or into a shelf that lies between.
 function moveTile(d: number) {
-  if (state.sel < 0) { if (d > 0 && shelves().length) shelfFocus(shelves()[0]!, 0); else select(0); return; }
+  if (state.sel < 0) { const s = shelves()[0]; if (d > 0 && s && isFirst(s)) shelfFocus(s, 0); else select(0); return; }
   fill(state.sel + 40);
   const cur = guide.querySelector(`.tile[data-i="${state.sel}"]`);
   if (!cur) { select(state.sel + d); return; }
-  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2;
+  step(cur.getBoundingClientRect().top, midX(cur), d);
+}
+/** From the row of tiles at `y`, a row down (d 1) or up (-1), nearest `cx`: a shelf's or the grid's. */
+function step(y: number, cx: number, d: number) {
+  const past = (el: Element) => { const t = el.getBoundingClientRect().top; return d > 0 ? t > y + 5 : t < y - 5; };
   let best: HTMLElement | null = null, top: number | null = null, dx = Infinity;
   for (const t of guide.querySelectorAll<HTMLElement>(".tile[data-i]")) {
+    if (!past(t)) continue; // not in a row past this one
     const q = t.getBoundingClientRect();
-    if (d > 0 ? q.top <= r.top + 5 : q.top >= r.top - 5) continue; // not in a row past this one
     const closer = top === null || (d > 0 ? q.top < top - 5 : q.top > top + 5);
     if (!closer && Math.abs(q.top - top!) > 5) continue; // a row further away
     const x = Math.abs(q.left + q.width / 2 - cx);
     if (closer || x < dx) { best = t; top = q.top; dx = x; }
   }
-  if (best) select(+best.dataset.i!);
-  else if (d < 0 && shelves().length) shelfFocus(shelves().at(-1)!, cx); // up from the first row: the shelves
+  const between = shelves().filter(past), s = d > 0 ? between[0] : between.at(-1);
+  if (s && (top === null || (d > 0 ? s.getBoundingClientRect().top < top : s.getBoundingClientRect().top > top))) { shelfFocus(s, cx); return; }
+  if (!best) return;
+  (document.activeElement as HTMLElement | null)?.blur();
+  select(+best.dataset.i!);
 }
-// The shelves above the months, by keyboard: ↑ from the first row of months reaches them, ←→ move
-// along one, ↑↓ between them, ↓ from the last goes back to the months, Enter opens.
+// The shelves by keyboard: ↑↓ from the rows beside one reach it and leave it, ←→ move along it, Enter opens.
 const shelves = () => [...guide.querySelectorAll<HTMLElement>(".tiles.continue:not([hidden])")].filter((r) => r.querySelector("a.tile"));
+const isFirst = (row: Element) => guide.children[1] === row; // under its heading, nothing above
 const midX = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
 function shelfFocus(row: HTMLElement, cx: number) {
   const tiles = [...row.querySelectorAll<HTMLElement>("a.tile")], box = row.getBoundingClientRect();
@@ -1267,8 +1331,8 @@ function shelfFocus(row: HTMLElement, cx: number) {
   state.sel = -1;
   tiles[i]!.focus({ preventScroll: true });
   tiles[i]!.scrollIntoView({ block: "nearest", inline: "nearest" });
-  // Keep the shelf's heading in sight too; the first shelf takes the page back to the top.
-  if (row === shelves()[0]) scrollTo({ top: 0 });
+  // Keep the shelf's heading in sight too; one on top takes the page back to the top.
+  if (isFirst(row)) scrollTo({ top: 0 });
   else row.previousElementSibling?.scrollIntoView({ block: "nearest" });
 }
 function shelfKey(e: KeyboardEvent, row: HTMLElement) {
@@ -1281,16 +1345,7 @@ function shelfKey(e: KeyboardEvent, row: HTMLElement) {
     t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest", inline: "nearest" });
     return;
   }
-  const list = shelves(), k = list.indexOf(row);
-  if (e.key === "ArrowUp") { if (k > 0) shelfFocus(list[k - 1]!, cx); return; }
-  if (k < list.length - 1) { shelfFocus(list[k + 1]!, cx); return; }
-  // Down into the months: the tile of their first row nearest below.
-  const first = [...guide.querySelectorAll<HTMLElement>(".tile[data-i]")].slice(0, 12);
-  if (!first.length) return;
-  cur.blur();
-  const top0 = first[0]!.getBoundingClientRect().top;
-  const row0 = first.filter((t) => Math.abs(t.getBoundingClientRect().top - top0) < 5);
-  select(+row0.reduce((b, t) => (Math.abs(midX(t) - cx) < Math.abs(midX(b) - cx) ? t : b)).dataset.i!);
+  step(row.getBoundingClientRect().top, cx, e.key === "ArrowDown" ? 1 : -1);
 }
 function openBlock(el: Element) {
   const b = blockOf.get(el)!;

@@ -266,7 +266,7 @@ platform. The overview reads it every minute while the page is visible (falling 
 LIVE block and badge, the community shows' green buttons (`src/lib/shows.json`: the watcher follows their Kick channels
 whether or not chat has them up; The Blue Wave only while imreallyimportant's title names it, and not while Destiny's own
 title does), the 24 h view's community shows (any rank, in blue),
-the 24 h view's current embed (clickable up to the now-line) and boring mode's LIVE NOW shelf. Every 5 minutes it
+the 24 h view's current embed (clickable up to the now-line) and boring mode's EMBEDS (its LIVE NOW shelf). Every 5 minutes it
 also reads `data/version.json` (written by the build: a hash of the lists it reads and one of its code): new lists are
 fetched and drawn in place, new code offers a reload. The service worker never caches either file.
 
@@ -307,7 +307,7 @@ A container on the home server, as its own stack beside dgg-archive (on the
   `http://dvr:8080/event`, whichever is first): `update.py --kick destiny` every 2 minutes
   until Kick's recording is in `site/data/kick-vods.json` (up to an hour), and OmniBased's
   feed every 3 minutes for 12 hours; a full update runs once a new upload has its length.
-  Until the upload is in, the guide shows Kick's copy (a JUST ENDED shelf in boring mode, a
+  Until the upload is in, the guide shows Kick's copy (first under LATEST in boring mode, a
   block in the 24 h view).
 - **Top embeds**: the archive's `/embeds` gives chat's top three; a Kick channel among them
   is followed (Kick's livestream API every 3 minutes) and when it goes offline,

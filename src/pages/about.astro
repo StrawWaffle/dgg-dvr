@@ -53,12 +53,12 @@ import "../styles/day.css";
   <h2 id="about-browse">Finding a stream</h2>
   <p>The overview has every stream OmniBased uploaded since 2022 (over 1,200), and three ways to look at them.</p>
   <figure>
-    <img src="about/boring.webp" width="1200" height="750" alt="The overview in boring mode: a shelf of Kick recordings chat watched, then Destiny's streams as thumbnails by month, each with a coloured strip of what happened in it." loading="lazy">
+    <img src="about/boring.webp" width="1200" height="750" alt="The overview in boring mode: Destiny's latest streams, then his streams as thumbnails by month, each with a coloured strip of what happened in it." loading="lazy">
     <figcaption>BORING MODE: thumbnails by month. The strip under each one is the stream's LWOD breakdown.</figcaption>
   </figure>
   <ul>
     <li><b>BORING MODE</b> is a grid of thumbnails, a month at a time, with the length, date and start time. A red bar marks how far you got.
-      CONTINUE WATCHING lists what you left halfway, and TOP EMBEDS has the streams chat watched most in the last 30 days.</li>
+      The newest streams come first, then CONTINUE WATCHING, what you left halfway.</li>
     <li><b>24 H CLOCK</b> gives each day a row from midnight to midnight. Destiny's streams sit where they happened, cut into
       the Last Week on Destiny breakdown and coloured by kind: watching, links, talking, gaming, AFK and so on. Click any segment to play it.
       Between his streams the row shows what chat had embedded instead, and the green ▶ ones play right here with destiny.gg chat beside them.</li>
@@ -66,10 +66,11 @@ import "../styles/day.css";
     <li>Times follow your time zone, or any zone you pick (US Eastern, UTC, Berlin, or any other). Days are cut at your midnight, not the server's.</li>
     <li>The legend is also a filter: pick TALKING and the views show only where he was talking.</li>
     <li>When Destiny is live, his stream shows as a red LIVE block on the timeline and a LIVE badge in the header. Both open it in the player,
-      from the moment you clicked or from the start. When he ends, a JUST ENDED shelf plays Kick's copy until the YouTube upload arrives.</li>
+      from the moment you clicked or from the start. When he ends, Kick's copy is first in the grid until the YouTube upload arrives.</li>
     <li>While he's offline, the 24 H CLOCK row runs on to now with whatever chat has up. Click it: a Kick stream plays here from what Kick has
       recorded so far, with destiny.gg chat, a YouTube video plays here, and anything else opens on destiny.gg's bigscreen.</li>
-    <li>Boring mode starts with a LIVE NOW shelf: Destiny when he's live, then everything chat has up, with how many in chat are watching.
+    <li>In boring mode, EMBEDS has what chat watches when he's off: LIVE NOW with everything chat has up and how many in chat are watching,
+      then the recordings chat watched most in the last 30 days. When Destiny is live, his stream is first under DESTINY.
       When a community show is live on Kick, a green button shows top right: ▶ ANYTHINGELSE, or ▶ THE BLUE WAVE when imreallyimportant's
       stream is titled so.</li>
     <li>An open page keeps itself current. New streams and recordings turn up without a reload, and when the site itself changes a small
@@ -110,7 +111,7 @@ import "../styles/day.css";
     <li><b>Chapters.</b> The CHAPTERS tab lists the stream's LWOD chapters, each one a click away, and SHEET opens its row in the Last Week on Destiny sheet.
       The skip key sets what to do with each kind: play it, play it fast, or skip it (FAST AFK, SKIP AFK and so on). A note says when it skipped, with a button to go back.</li>
     <li><b>SAID</b> reads the transcript along with the video. The playing line stays marked and in view; scroll away and BACK TO NOW brings you back. Click any line to play from it.</li>
-    <li><b>SEARCH</b> finds words in this stream's chat, or in what was said, and marks the hits on the activity strip.</li>
+    <li><b>SEARCH</b> finds words in this stream's chat, or in what was said, and marks the hits on the activity strip. It stays open while you click through them.</li>
     <li><b>Clips</b> of Kick recordings are cut in your browser and uploaded to a host you pick, for a link to share. <b>Screenshots</b> copy or save the frame.</li>
     <li>A sleep timer (15, 30 or 60 minutes, the end of the chapter, or any time), speed keys (any speed from 0.25× to 4× on Kick recordings), and the phone's lock screen, notification and media keys:
       play, pause, 10 seconds back and forward, previous and next chapter. Kick recordings play in the page itself, so all of that works fully there.</li>
@@ -144,7 +145,7 @@ import "../styles/day.css";
     <tbody>
       <tr><td><kbd>Space</kbd> <kbd>K</kbd></td><td>Play or pause</td></tr>
       <tr><td><kbd>J</kbd> <kbd>L</kbd></td><td>10 s back or forward</td></tr>
-      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>5 s back or forward</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>5 s back or forward (or 10, 20, 30 s or a minute: set in the list of keys, <kbd>?</kbd>)</td></tr>
       <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next chapter</td></tr>
       <tr><td><kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd></td><td>Slower or faster</td></tr>
       <tr><td><kbd>F</kbd></td><td>Full screen with chat</td></tr>

@@ -109,6 +109,16 @@ export function setDelay(d: number, announce = true): void {
 // ---------- keys ----------
 const toggle = () => state.ready && (playing() ? state.player!.pauseVideo() : state.player!.playVideo());
 const skip = (s: number) => state.ready && state.player!.seekTo(Math.max(0, now() + s), true);
+// How far ← and → go: 5 s, or what's picked in the list of keys (?), remembered.
+const ARROW_STEPS = [5, 10, 20, 30, 60];
+let arrowStep = 5;
+function setArrowStep(s: number, keep = true) {
+  arrowStep = ARROW_STEPS.includes(s) ? s : 5;
+  if (keep) store("dvr:arrow-step", arrowStep);
+  $<HTMLSelectElement>("arrow-step").value = String(arrowStep);
+  $("back").title = `Back 10 s (j), ${arrowStep} s (←, set under ?) · right click: 60 s`;
+  $("fwd").title = `Forward 10 s (l), ${arrowStep} s (→, set under ?) · right click: 60 s`;
+}
 const earlier = () => { press("delay-down"); setDelay(state.delay - 1); };
 const later = () => { press("delay-up"); setDelay(state.delay + 1); };
 const inSync = () => { press("delay-val"); setDelay(0); };
@@ -303,6 +313,11 @@ function wire() {
   alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); void copy(u.toString(), "Link to the stream copied"); });
   alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
 
+  const step = $<HTMLSelectElement>("arrow-step");
+  step.append(...ARROW_STEPS.map((s) => new Option(s < 60 ? `${s} s` : "1 min", String(s))));
+  step.onchange = () => setArrowStep(Number(step.value));
+  setArrowStep(stored("dvr:arrow-step", 5), false);
+
   $("full").onclick = fullScreen;
   $("chat-pop").onclick = popOut;
   // Keys stay with the page. A click in the video moves focus into YouTube's frame, where neither
@@ -311,13 +326,23 @@ function wire() {
     const a = document.activeElement;
     if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) (a as HTMLElement).blur();
   }, 0));
+  // A Kick recording's <video> too: with the focus in its own controls Chrome's arrows jump 1% of the
+  // recording (over a minute) and its seek bar keeps the keys from the page. Reached with Tab, it keeps it.
+  let tabbed = false;
+  document.addEventListener("keydown", (e) => { tabbed = e.key === "Tab"; }, true);
+  document.addEventListener("pointerdown", () => { tabbed = false; }, true);
+  document.addEventListener("focusin", (e) => {
+    const v = (e.target as Element).closest<HTMLElement>("#player-wrap video");
+    if (v && !tabbed) setTimeout(() => v.blur(), 0);
+  });
+  // Heard on the way down, so those controls don't act on a key as well as the page.
   document.addEventListener("keydown", (e) => {
     if (!state.ready || route() !== "player" || typing(e)) return;
     if ((e.target as Element).closest("button") && (e.key === " " || e.key === "Enter")) return;
     const keys: Record<string, () => unknown> = {
       " ": () => { press("play"); toggle(); }, k: () => { press("play"); toggle(); },
       j: () => { press("back"); skip(-10); }, l: () => { press("fwd"); skip(10); },
-      ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-5)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(5)),
+      ArrowLeft: () => (e.shiftKey ? chapterJump(-1) : skip(-arrowStep)), ArrowRight: () => (e.shiftKey ? chapterJump(1) : skip(arrowStep)),
       ">": () => { press("speed-up"); stepRate(1); }, "<": () => { press("speed-down"); stepRate(-1); },
       "[": earlier, "]": later, "\\": inSync,
       c: () => $("copy").click(),
@@ -327,8 +352,11 @@ function wire() {
       m: () => { const p: Player = state.player!; if (p.isMuted()) { p.unMute(); osd("SOUND ON"); } else { p.mute(); osd("MUTED"); } },
     };
     const fn = keys[e.key];
-    if (fn) { e.preventDefault(); fn(); }
-  });
+    if (!fn) return;
+    e.preventDefault();
+    if ((e.target as Element).closest("#player-wrap video")) e.stopPropagation();
+    fn();
+  }, true);
   pasteBox($<HTMLFormElement>("paste-form"), $<HTMLInputElement>("paste"));
 }
 

@@ -226,6 +226,7 @@ video { zoom: calc(1 / var(--z)); }
 #help dt.h { grid-column: 1 / -1; margin-top: 6px; color: var(--muted); font-size: 12px; letter-spacing: .06em; }
 #help dt.h + dd { display: none; }
 #help dd { margin: 0; color: var(--text); }
+#help select { height: 22px; padding: 0 4px; background: var(--glass); color: var(--text); border: 1px solid var(--line-strong); border-radius: 3px; font: 12px var(--mono); }
 #help form { margin-top: 14px; text-align: right; }
 #help form button {
   height: 28px; padding: 0 12px; background: var(--raised); color: var(--text);
@@ -376,6 +377,7 @@ video { zoom: calc(1 / var(--z)); }
   color: var(--text); font: 13px/1.45 Roboto, system-ui, sans-serif; overflow-wrap: anywhere;
 }
 #search-results button:hover { background: #1f2d29; }
+#search-results button[aria-current] { box-shadow: inset 2px 0 0 var(--amber); } /* opened last */
 #search-results .t { color: var(--vfd-dim); font: 11px var(--mono); margin-right: 6px; }
 #search-results .u { font-weight: 600; color: #dcdcdc; margin-right: 4px; }
 #search-results .u::after { content: ":"; }

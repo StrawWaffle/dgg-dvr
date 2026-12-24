@@ -12,7 +12,11 @@ import "../styles/day.css";
 // The keys' pixel icons go into the page as it is built, so the deck has its final size at the first paint.
 import { icon } from "../ui/display";
 import { SHOWS } from "../lib/shows";
-const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter((s) => s.list)];
+const channels = [
+  { id: "", name: "Destiny", short: "DESTINY", title: "Destiny's streams", picture: "destiny" },
+  ...SHOWS.filter((s) => s.list).map((s) => ({ id: s.id, name: s.name, short: s.short, title: `${s.name}: its recordings while Kick keeps them (30 days)`, picture: s.id })),
+  { id: "embeds", name: "Embeds", short: "EMBEDS", title: "What chat has up now, and what it watched most in the last 30 days", picture: null },
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -56,13 +60,13 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
     <button type="button" id="view-clock" title="Each row is a day in your time zone">24 H CLOCK</button>
     <button type="button" id="view-stream" title="Each row is a stream, from its start">STREAM TIME</button>
   </div>
-  <!-- Boring mode's channel: Destiny's streams or a community show's (src/lib/shows.json), by its
-       short name on a wide screen and picture on a narrow one (site/channels/<id>.webp, its Kick or
-       YouTube picture at 56 px); guide.ts wires them. -->
+  <!-- Boring mode's channel: Destiny's streams, a community show's (src/lib/shows.json) or chat's
+       embeds, by its short name on a wide screen and picture on a narrow one (site/channels/<id>.webp,
+       its Kick or YouTube picture at 56 px; the embeds have none); guide.ts wires them. -->
   <div class="seg" id="channels" role="group" aria-label="Channel in boring mode">
     {channels.map((c) => (
-      <button type="button" data-channel={c.id} aria-label={c.id ? `${c.short}: ${c.name}` : c.name} title={c.id ? `${c.name}: its recordings while Kick keeps them (30 days)` : "Destiny's streams"}>
-        <span>{c.short}</span><img src={`channels/${c.id || "destiny"}.webp`} width="20" height="20" alt="" loading="lazy">
+      <button type="button" data-channel={c.id} aria-label={c.id && c.picture ? `${c.short}: ${c.name}` : c.name} title={c.title}>
+        <span>{c.short}</span>{c.picture && <img src={`channels/${c.picture}.webp`} width="20" height="20" alt="" loading="lazy">}
       </button>
     ))}
   </div>
@@ -264,7 +268,7 @@ const channels = [{ id: "", name: "Destiny", short: "DESTINY" }, ...SHOWS.filter
     <dl>
       <dt>Space · K</dt><dd>Play or pause</dd>
       <dt>J · L</dt><dd>Back or forward 10 s</dd>
-      <dt>← · →</dt><dd>Back or forward 5 s</dd>
+      <dt>← · →</dt><dd>Back or forward <select id="arrow-step" aria-label="How far the arrow keys go"></select></dd>
       <dt>Shift + ← · →</dt><dd>Previous or next chapter</dd>
       <dt>Shift + , · .</dt><dd>Slower or faster</dd>
       <dt>F</dt><dd>Full screen with chat</dd>
