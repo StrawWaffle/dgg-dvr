@@ -10,12 +10,6 @@
  "ended": 1798078490,
  "embeds": [
   {
-   "channel": "0zmaschannel-1",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/l0LXFHaKtJTh/2026/12/24/3/20/kXiqqX8R2cNI/media/hls/master.m3u8",
-   "start": 1798082459,
-   "title": "Lets Try Again a new game (Cozy Game Restoration)"
-  },
-  {
    "channel": "dariusirl",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/24/2/12/ti9QJFPj2CFW/media/hls/master.m3u8",
    "start": 1798078377,
@@ -28,5 +22,5 @@
    "title": "DGG Radio"
   }
  ],
- "checked": 1798092561
+ "checked": 1798100838
 }
