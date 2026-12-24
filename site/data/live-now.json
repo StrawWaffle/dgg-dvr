@@ -10,17 +10,11 @@
  "ended": 1798078490,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/24/12/1/tMXRydftuPEf/media/hls/master.m3u8",
-   "start": 1798113719,
-   "title": "Merry Christmas! - News & Politics - Something Else?"
-  },
-  {
    "channel": "gemzar",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/24/15/51/EpNbpt8NMilw/media/hls/master.m3u8",
    "start": 1798127495,
    "title": "a christler eve stream"
   }
  ],
- "checked": 1798135387
+ "checked": 1798135874
 }
