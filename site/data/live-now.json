@@ -9,11 +9,17 @@
  "kick_id": "01a2a968-6990-78bb-99c5-3bc5f5fccc3a",
  "embeds": [
   {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/24/23/18/mYb0PQCzQXmF/media/hls/master.m3u8",
+   "start": 1798154308,
+   "title": "short christmas eve stream\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
+  },
+  {
    "channel": "xqc",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/24/20/11/4icW1uQIREmA/media/hls/master.m3u8",
    "start": 1798143095,
    "title": "\ud83c\udf85LIVE\ud83c\udf85DRAMA\ud83c\udf85NEWS\ud83c\udf85CLICK\ud83c\udf85VIBEDEV HERE\ud83c\udf85LOCK IN\ud83c\udf85MAKING THE GAMES\ud83c\udf85COME TO LIFE\ud83c\udf85ROAD TO FINISHED PRODUCT\ud83c\udf85COOL\ud83c\udf85GET MAD AT ME\ud83c\udf85"
   }
  ],
- "checked": 1798144945
+ "checked": 1798154385
 }
