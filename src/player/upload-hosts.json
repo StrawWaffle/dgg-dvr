@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "about": "Where Glorp (app and userscript) and DGG DVR upload. The source of truth for all three: the app builds it in, the userscript and dgg-dvr carry copies checked against it. Published at https://strawwaffle.dev/glorp/upload-hosts.json, which clients read only to turn a built-in host off (off, offNote), never to add or change where uploads go. Plan: plans/upload-hosts/PLAN.md in the strawwaffle folder. `defaults` names each project's default host. Each host's `for` lists the projects that offer it (app, userscript, dvr). `flow`: `form` = multipart POST of `fields` plus the file in `fileField`; `put` = the file as the raw body of a PUT to `endpoint`, its expiry in the `expiryHeader` header; `controlc` and `gone` are special. `headers` are sent with the upload as they are. `answer`: `text` (the body is the link) or `json:<path>` (numbers index lists, files.0.url). `directPrefix` is put in front of the returned link's path. `delete`: how one upload is deleted later without an account: `from` reads a secret from the upload's answer (kept on the device with that upload, never synced); kind `url` = request that URL with `method`; kind `key` = request the upload's page link (read with `linkFrom`, else the link) with `method` and the secret in the `header` header; `urlHosts` limits where a kind `url` delete may go; kind `query` = request `url` with `method` and the secret in its `param` query parameter. `linkHasExtension`: false when the host's links have no file extension; the uploader then adds the file's own (the host serves the file at either). `account` describes an optional key the person pastes in (kept on their device only) that ties uploads to their own account on the host. `keeps`: forever, expiry, account, or unknown (the host doesn't say).",
+  "about": "Where Glorp (app and userscript) and DGG DVR upload. The source of truth for all three: the app builds it in, the userscript and dgg-dvr carry copies checked against it. Published at https://strawwaffle.dev/glorp/upload-hosts.json, which clients read only to turn a built-in host off (off, offNote), never to add or change where uploads go. Plan: plans/upload-hosts/PLAN.md in the strawwaffle folder. `defaults` names each project's default host. Each host's `for` lists the projects that offer it (app, userscript, dvr). `flow`: `form` = multipart POST of `fields` plus the file in `fileField`; `put` = the file as the raw body of a PUT to `endpoint`, its expiry in the `expiryHeader` header; `controlc`, `vocaroo` (its own page's upload, in pieces; the userscript only) and `gone` are special. `headers` are sent with the upload as they are. `answer`: `text` (the body is the link) or `json:<path>` (numbers index lists, files.0.url). `directPrefix` is put in front of the returned link's path. `delete`: how one upload is deleted later without an account: `from` reads a secret from the upload's answer (kept on the device with that upload, never synced); kind `url` = request that URL with `method`; kind `key` = request the upload's page link (read with `linkFrom`, else the link) with `method` and the secret in the `header` header; `urlHosts` limits where a kind `url` delete may go; kind `query` = request `url` with `method` and the secret in its `param` query parameter. kind `path` = request `url` plus the page name, a slash and the secret with `method` (the userscript only); kind `code` = request `url` plus the upload's page name with `method` and the secret in the `param` form field (the userscript only). `kinds`: picture, video, audio, text (the app and DGG DVR send pictures and videos). `textField`: the host takes text itself, in that form field, not a file. `statusFrom`: where the answer says how it went, for a host that answers 200 to everything (anything but 200 there is a failure). `linkHasExtension`: false when the host's links have no file extension; the uploader then adds the file's own (the host serves the file at either). `account` describes an optional key the person pastes in (kept on their device only) that ties uploads to their own account on the host. `keeps`: forever, expiry, account, or unknown (the host doesn't say).",
   "hosts": [
     {
       "id": "imgfish",
@@ -26,7 +26,8 @@
       "maxBytes": 99614720,
       "kinds": [
         "picture",
-        "video"
+        "video",
+        "audio"
       ],
       "keeps": "unknown",
       "keepsNote": "img.fish doesn't say how long it keeps anonymous uploads.",
@@ -127,7 +128,9 @@
       "maxBytes": 2147483648,
       "kinds": [
         "picture",
-        "video"
+        "video",
+        "audio",
+        "text"
       ],
       "keeps": "expiry",
       "canDelete": "link",
@@ -215,7 +218,9 @@
       "maxBytes": 1073741824,
       "kinds": [
         "picture",
-        "video"
+        "video",
+        "audio",
+        "text"
       ],
       "keeps": "expiry",
       "canDelete": "none",
@@ -248,7 +253,9 @@
       "maxBytes": 209715200,
       "kinds": [
         "picture",
-        "video"
+        "video",
+        "audio",
+        "text"
       ],
       "keeps": "forever",
       "canDelete": "none",
@@ -272,6 +279,76 @@
         "deleteFilesField": "files",
         "deleteOk": "successfully"
       }
+    },
+    {
+      "id": "rentry",
+      "label": "Rentry",
+      "longLabel": "Rentry (text)",
+      "terms": "https://rentry.co/terms",
+      "for": [
+        "userscript"
+      ],
+      "flow": "form",
+      "endpoint": "https://rentry.co/api/new",
+      "fields": {},
+      "textField": "text",
+      "maxBytes": 199000,
+      "headers": {
+        "Accept": "application/json"
+      },
+      "statusFrom": "json:status",
+      "answer": "json:url",
+      "linkHosts": [
+        "rentry.co"
+      ],
+      "linkHasExtension": true,
+      "kinds": [
+        "text"
+      ],
+      "keeps": "forever",
+      "canDelete": "link",
+      "delete": {
+        "kind": "code",
+        "from": "json:edit_code",
+        "method": "POST",
+        "url": "https://rentry.co/api/delete/",
+        "param": "edit_code"
+      },
+      "chatPreviews": false,
+      "cors": false,
+      "off": false
+    },
+    {
+      "id": "vocaroo",
+      "label": "Vocaroo",
+      "longLabel": "Vocaroo (sound)",
+      "terms": "https://vocaroo.com/about",
+      "for": [
+        "userscript"
+      ],
+      "flow": "vocaroo",
+      "endpoint": "https://upload1.vocaroo.com/apps/main-api/upload",
+      "statusUrl": "https://vocaroo.com/apps/main-api/upload/status/",
+      "linkHosts": [
+        "vocaroo.com"
+      ],
+      "linkHasExtension": true,
+      "maxBytes": 52428800,
+      "kinds": [
+        "audio"
+      ],
+      "keeps": "unknown",
+      "keepsNote": "Vocaroo deletes recordings nobody has played for some months.",
+      "canDelete": "link",
+      "delete": {
+        "kind": "path",
+        "from": "json:ownerToken",
+        "method": "POST",
+        "url": "https://vocaroo.com/apps/main-api/delete/"
+      },
+      "chatPreviews": false,
+      "cors": false,
+      "off": false
     },
     {
       "id": "controlc",
