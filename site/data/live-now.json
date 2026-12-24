@@ -5,6 +5,8 @@
  "youtube": null,
  "youtube_start": null,
  "title": "Chillin' and streamin' :)",
+ "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/24/18/55/pIsDOUtHQHHX/media/hls/master.m3u8",
+ "kick_id": "01a2a968-6990-78bb-99c5-3bc5f5fccc3a",
  "embeds": [
   {
    "channel": "dggjams",
@@ -19,5 +21,5 @@
    "title": "Will Jeremy Make It to His Flight? We're DRIVING TO THE AIRPORT"
   }
  ],
- "checked": 1798138590
+ "checked": 1798138651
 }
