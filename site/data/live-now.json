@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1798138522,
  "kick_start": 1798138522,
  "youtube": "VsbNDrcBrUc",
@@ -7,6 +7,7 @@
  "title": "Chillin' and streamin' :)",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/24/18/55/pIsDOUtHQHHX/media/hls/master.m3u8",
  "kick_id": "01a2a968-6990-78bb-99c5-3bc5f5fccc3a",
+ "ended": 1798154452,
  "embeds": [
   {
    "channel": "drt0",
@@ -21,5 +22,5 @@
    "title": "\ud83c\udf85LIVE\ud83c\udf85DRAMA\ud83c\udf85NEWS\ud83c\udf85CLICK\ud83c\udf85VIBEDEV HERE\ud83c\udf85LOCK IN\ud83c\udf85MAKING THE GAMES\ud83c\udf85COME TO LIFE\ud83c\udf85ROAD TO FINISHED PRODUCT\ud83c\udf85COOL\ud83c\udf85GET MAD AT ME\ud83c\udf85"
   }
  ],
- "checked": 1798154385
+ "checked": 1798154452
 }
