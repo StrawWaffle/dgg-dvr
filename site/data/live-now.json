@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798055062,
- "kick_start": 1798055062,
- "youtube": "ZrvcDr9sOpU",
- "youtube_start": 1798055062,
+ "live": true,
+ "start": 1798138522,
+ "kick_start": 1798138522,
+ "youtube": null,
+ "youtube_start": null,
  "title": "Chillin' and streamin' :)",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/23/19/44/ZgtVJkBAE6sw/media/hls/master.m3u8",
- "kick_id": "01a2a46e-e9f0-7d0f-8c67-ad5f0f7bf0d3",
- "ended": 1798078490,
  "embeds": [
   {
    "channel": "dggjams",
@@ -22,5 +19,5 @@
    "title": "Will Jeremy Make It to His Flight? We're DRIVING TO THE AIRPORT"
   }
  ],
- "checked": 1798138035
+ "checked": 1798138590
 }
