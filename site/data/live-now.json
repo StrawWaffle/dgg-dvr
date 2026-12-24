@@ -7,13 +7,6 @@
  "title": "Chillin' and streamin' :)",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/23/19/44/ZgtVJkBAE6sw/media/hls/master.m3u8",
  "kick_id": "01a2a46e-e9f0-7d0f-8c67-ad5f0f7bf0d3",
- "embeds": [
-  {
-   "channel": "h3podcast",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/x1q0axC7AVVw/2026/12/23/22/25/gHm31gdS9qgl/media/hls/master.m3u8",
-   "start": 1798064716,
-   "title": "HUGE ANNOUNCEMENT!"
-  }
- ],
- "checked": 1798064805
+ "embeds": [],
+ "checked": 1798072007
 }
