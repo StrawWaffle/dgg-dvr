@@ -16,17 +16,11 @@
    "title": "DGG Radio"
   },
   {
-   "channel": "gemzar",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/24/15/51/EpNbpt8NMilw/media/hls/master.m3u8",
-   "start": 1798127495,
-   "title": "a christler eve stream"
-  },
-  {
    "channel": "thorptube",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/Ze3BIRj8eXqy/2026/12/24/17/53/znGAUrF9sbDy/media/hls/master.m3u8",
    "start": 1798134791,
    "title": "Will Jeremy Make It to His Flight? We're DRIVING TO THE AIRPORT"
   }
  ],
- "checked": 1798137542
+ "checked": 1798138035
 }
