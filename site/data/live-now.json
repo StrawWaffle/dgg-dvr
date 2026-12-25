@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798138522,
- "kick_start": 1798138522,
- "youtube": "VsbNDrcBrUc",
- "youtube_start": 1798138528,
- "title": "Chillin' and streamin' :)",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/24/18/55/pIsDOUtHQHHX/media/hls/master.m3u8",
- "kick_id": "01a2a968-6990-78bb-99c5-3bc5f5fccc3a",
- "ended": 1798154452,
+ "live": true,
+ "start": 1798229150,
+ "kick_start": 1798229150,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "Merry Christmas m80's | Streamin' until 19:30 ET",
  "embeds": [
   {
    "channel": "dggjams",
@@ -22,5 +19,5 @@
    "title": "short christmas eve stream\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798226220
+ "checked": 1798229207
 }
