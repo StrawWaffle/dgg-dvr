@@ -229,8 +229,11 @@ def now(base):
         ch = load_json(ROOT / "data" / "cache" / "live-chapters.json", {})
     except (OSError, ValueError):
         ch = {}
-    if live.get("youtube") and ch.get("youtube") == live["youtube"] and ch.get("chapters"):
-        live = {**live, "chapters": ch["chapters"], "chapters_checked": ch.get("checked")}
+    if live.get("youtube") and ch.get("youtube") == live["youtube"]:
+        # Where they are in the sheet, or null when no block there is this stream's (the tagging page warns).
+        live = {**live, "chapters_sheet": ch.get("sheet"), "chapters_checked": ch.get("checked")}
+        if ch.get("chapters"):
+            live["chapters"] = ch["chapters"]
     recs = {str(e.get("channel", "")).lower(): e for e in live.get("embeds") or []}
     top = []
     for rank, e in enumerate(embeds()):

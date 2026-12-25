@@ -16,9 +16,11 @@ as last read.
 import json
 import re
 import sys
+import time
 import zipfile
 import io
 import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
 from common import ROOT, get, load_json, tidy
@@ -32,6 +34,7 @@ FIRST_MONTH = "2026-01"  # the index starts in 2026
 M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+START_NEAR = 20  # minutes the sheet's start time may be off destiny.gg's
 VIDEO = re.compile(r"youtu(?:\.be/|be\.com/watch\?v=)([\w-]{11})")
 
 
@@ -124,9 +127,8 @@ def this_month(z, strings):
     return None
 
 
-def chapters(z, strings, refs=None, in_order=False):
-    """{video id: [[seconds, label]]} from every weekly tab; `refs` gets {video: {seconds: (tab, row)}}.
-    in_order: rows with the same time stay in sheet order (else sorted by label too)."""
+def chapters(z, strings, refs=None):
+    """{video id: [[seconds, label]]} from every weekly tab; `refs` gets {video: {seconds: (tab, row)}}."""
     out = {}
     for name, path, rels in sheets(z)[1:]:
         grid = cells(z, path, rels, strings)
@@ -152,35 +154,128 @@ def chapters(z, strings, refs=None, in_order=False):
     # Rows not filled in yet sit at ?t=0 (the week's template below the rows written so far, some
     # with a topic typed): only a video's first row at 0 is the stream's start.
     out = {k: [c for i, c in enumerate(v) if c[0] or not i] for k, v in out.items()}
-    return {k: sorted(v, key=(lambda c: c[0]) if in_order else None) for k, v in out.items()}
+    return {k: sorted(v) for k, v in out.items()}
 
 
 _gids = {}  # sheet id -> {tab: gid}, for live_rows (a new week's tab: read again once)
 
 
-def live_rows(video, month):
-    """[[seconds, label, "sheet/gid/row"]] the sheet has for `video` right now: one fresh download of
-    `month`'s spreadsheet ('YYYY-MM', else the newest month known). For a stream still going on:
-    the editors write the rows as he streams, linking his YouTube live stream with ?t=, and change
-    them until the week is done, so this is a draft each time it's read. Seconds are on the YouTube
-    stream's clock."""
+def blocks(z, strings):
+    """Every stream's block in the weekly tabs, in sheet order. A block starts at the row whose link
+    has no ?t= (the rows below build theirs from it), then a row with the date, the title and
+    "Start time: 13:55h Miami Steve", then the chapters:
+    {tab, row, link, video, date, minute, set, rows: [[seconds, label, row]], next}
+    link: the cell's youtu.be address; video: its id, None for a placeholder (youtu.be/TBD3).
+    date (days, as the sheet counts them) and minute (of the day, Miami) are None until filled in; an
+    unused block has the title "TBD3" and "1x:xxh". next: the first row with no time yet."""
+    out = []
+    for name, path, rels in sheets(z)[1:]:
+        rows = {}
+        for ref, (text, link) in cells(z, path, rels, strings).items():
+            col, row = split(ref)
+            rows.setdefault(row, {})[col] = (text.strip(), link)
+        head = {text.lower(): col for col, (text, _) in rows.get(1, {}).items()}
+        cs, ct, cl, cd, cc = (head.get(h) for h in ("subject", "topic", "link to vod", "date", "timestamp"))
+        if not (cs and ct and cl and cd and cc):
+            continue
+        block = None
+        for r in sorted(rows):
+            cell = lambda c: rows[r].get(c, ("", None))
+            text, link = cell(cl)
+            src = text if "youtu" in text else link or text  # a placeholder's text and its link differ
+            base = re.search(r"youtu(?:\.be/|be\.com/watch\?v=)([\w-]+)", src)
+            t = re.search(r"[?&]t=(\d+)", src)
+            if base and not t:
+                m = VIDEO.search(src)
+                block = {"tab": name, "row": r, "link": src, "video": m[1] if m and len(base[1]) == 11 else None,
+                         "date": None, "minute": None, "set": False, "rows": [], "next": None}
+                out.append(block)
+                continue
+            if not block:
+                continue
+            if r == block["row"] + 1 and not t:
+                title, m = cell(cc)[0], re.search(r"(\d{1,2}):(\d\d)h", text)
+                block["set"] = not re.fullmatch(r"TBD\d*", title or "TBD") or bool(m)
+                if block["set"]:
+                    block["date"] = int(float(cell(cd)[0])) if re.fullmatch(r"[\d.]+", cell(cd)[0]) else None
+                    block["minute"] = int(m[1]) * 60 + int(m[2]) if m else None
+                continue
+            if not t:
+                continue
+            subject, topic, sec = cell(cs)[0], cell(ct)[0], int(t[1])
+            if cell(cc)[0]:
+                block["next"] = None
+            elif block["next"] is None and topic != "END":
+                block["next"] = r
+            # As in chapters(): below the first row, ?t=0 is a row not filled in yet.
+            if (subject or topic) and (sec or not block["rows"]):
+                block["rows"].append([sec, f"{subject}: {topic}" if subject and topic else subject or topic, r])
+    return out
+
+
+def miami(unix):
+    """(date as the sheet counts it, minute of the day) in Miami, whose time the sheet's start times are in."""
+    d = datetime.fromtimestamp(unix, timezone.utc)
+    sunday = lambda month, nth: 1 + (6 - datetime(d.year, month, 1).weekday()) % 7 + 7 * (nth - 1)
+    # Summer time: from 2:00 on March's second Sunday (7:00 UTC) to 2:00 on November's first (6:00 UTC).
+    summer = datetime(d.year, 3, sunday(3, 2), 7, tzinfo=timezone.utc) <= d < datetime(d.year, 11, sunday(11, 1), 6, tzinfo=timezone.utc)
+    local = d - timedelta(hours=4 if summer else 5)
+    return (local.date() - date(1899, 12, 30)).days, local.hour * 60 + local.minute
+
+
+def live_block(found, video, start, live, now):
+    """The block of the stream `video` that started at `start`, or None. Its live link says so when the
+    editors have put it in. They don't always while he's live (24 Dec 2026: youtu.be/TBD3 all stream),
+    and after the stream the link becomes the re-upload's, so next: the date and start time; the date
+    alone if one placeholder has it; then a placeholder being filled in whose head isn't yet."""
+    own = [b for b in found if b["video"] == video]
+    if own:
+        return max(own, key=lambda b: len(b["rows"]))
+    if not start:
+        return None
+    day, minute = miami(start)
+    # While he's live the link is his or a placeholder; another video's is an earlier stream's.
+    free = [b for b in found if not b["video"] or not live]
+    near = [b for b in free if b["date"] == day and b["minute"] is not None and abs(b["minute"] - minute) <= START_NEAR]
+    if near:
+        return min(near, key=lambda b: (b["video"] is not None, abs(b["minute"] - minute)))
+    tbd = [b for b in free if not b["video"]]
+    same = [b for b in tbd if b["date"] == day]
+    if len(same) == 1:
+        return same[0]
+    for b in tbd:
+        last = max((t for t, _, _ in b["rows"]), default=0)
+        if not b["set"] and 0 < last <= now - start + 600:
+            return b
+    return None
+
+
+def live_rows(video, start, live=True, now=None):
+    """What the sheet has right now for Destiny's stream `video` (his YouTube live id) that started at
+    `start`: {"chapters": [[seconds, label, "sheet/gid/row"]], "sheet": {...} or None}. One fresh
+    download of the month's spreadsheet (else the newest known). The editors write the rows as he
+    streams and change them until the week is done, so this is a draft each time it's read. Seconds
+    are on the YouTube stream's clock. "sheet" is the stream's block, for the tagging page:
+    {id, gid, row, link, state: "live" | "placeholder" | "other", next: first row with no time}."""
+    now = now or time.time()
     months = load_json(MONTHS, {})
-    sid = months.get(month) or (months[max(months)] if months else START)
+    d = date(1899, 12, 30) + timedelta(days=miami(start or now)[0])
+    sid = months.get(f"{d:%Y-%m}") or (months[max(months)] if months else START)
     z = workbook(sid, cache=False)
-    refs = {}
-    found = tidy(chapters(z, shared(z), refs, in_order=True).get(video, []))  # template rows left out there
-    tabs = {tab for tab, _ in refs.get(video, {}).values()}
-    if tabs - set(_gids.get(sid, {})):
+    b = live_block(blocks(z, shared(z)), video, start, live, now)
+    if not b:
+        return {"chapters": [], "sheet": None}
+    if b["tab"] not in _gids.get(sid, {}):
         try:
             _gids[sid] = tab_gids(sid, cache=False)
         except OSError:
             pass
-    gids, where = _gids.get(sid, {}), refs.get(video, {})
-    out = []
-    for t, label in found:
-        tab, row = where.get(t, (None, None))
-        out.append([t, label, f"{sid}/{gids[tab]}/{row}"] if tab in gids else [t, label])
-    return out
+    gid = _gids.get(sid, {}).get(b["tab"])
+    where = {t: r for t, _, r in b["rows"]}
+    found = tidy([[t, label] for t, label, _ in sorted(b["rows"], key=lambda c: c[0])])
+    return {"chapters": [[t, label, f"{sid}/{gid}/{where[t]}"] if gid else [t, label] for t, label in found],
+            "sheet": {"id": sid, "gid": gid, "row": b["row"], "link": b["link"], "next": b["next"],
+                      "state": "live" if b["video"] == video else "other" if b["video"] else "placeholder"}}
 
 
 def main(refresh_all=False):

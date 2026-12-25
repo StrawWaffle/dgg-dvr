@@ -19,8 +19,8 @@
   every TRY_EVERY until its recording is on the site, for up to TRY_FOR. The 6-hourly
   full update still looks for anything missed.
 - Live chapters: while Destiny is live, the LWOD sheet's rows for his YouTube stream (the editors
-  write them as he streams) every LWOD_EVERY, and for LWOD_AFTER once he's ended, every
-  LWOD_AFTER_EVERY, while they finish them. Kept in data/cache/live-chapters.json (not published:
+  write them as he streams) every LWOD_EVERY; once he's ended, every LWOD_AFTER_EVERY for LWOD_AFTER,
+  then every LWOD_LATE_EVERY up to LWOD_LATE, as many rows are only written the morning after. Kept in data/cache/live-chapters.json (not published:
   /now.json adds them, scripts/live_addon.py), so a stream doesn't commit and rebuild the site.
 
 Everything here is cheap: about one request a minute to destiny.gg and the archive, one to
@@ -52,6 +52,8 @@ FEED_FOR = float(os.environ.get("WATCH_HOURS", "12")) * 3600
 LWOD_EVERY = float(os.environ.get("LWOD_EVERY_MIN", "5")) * 60
 LWOD_AFTER = float(os.environ.get("LWOD_AFTER_HOURS", "6")) * 3600
 LWOD_AFTER_EVERY = float(os.environ.get("LWOD_AFTER_EVERY_MIN", "15")) * 60
+LWOD_LATE = float(os.environ.get("LWOD_LATE_HOURS", "24")) * 3600
+LWOD_LATE_EVERY = float(os.environ.get("LWOD_LATE_EVERY_MIN", "30")) * 60
 LIVE_CHAPTERS = ROOT / "data" / "cache" / "live-chapters.json"
 FORGET = 12 * 3600  # a followed channel nobody embedded for this long is dropped
 EMBED_GONE = 30 * 60  # a live embed leaves the live page once it's been out of the top three this long
@@ -306,23 +308,25 @@ class Watcher:
             every = LWOD_EVERY
         elif d.get("ended") and now - d["ended"] < LWOD_AFTER:
             every = LWOD_AFTER_EVERY
+        elif d.get("ended") and now - d["ended"] < LWOD_LATE:
+            every = LWOD_LATE_EVERY
         else:
             return
         if now - self.lwod_checked < every:
             return
         self.lwod_checked = now
         import lwod_sheet
-        month = time.strftime("%Y-%m", time.gmtime(d.get("youtube_start") or d.get("start") or now))
-        rows = lwod_sheet.live_rows(d["youtube"], month)
+        got = lwod_sheet.live_rows(d["youtube"], d.get("youtube_start") or d.get("start"), bool(d.get("live")), now)
+        rows, sheet = got["chapters"], got["sheet"]
         try:
             old = load_json(LIVE_CHAPTERS, {})
         except ValueError:
             old = {}
-        if old.get("youtube") != d["youtube"] or old.get("chapters") != rows:
-            log("LWOD sheet:", len(rows), "chapters for", d["youtube"])
+        if old.get("youtube") != d["youtube"] or old.get("chapters") != rows or (old.get("sheet") or {}).get("link") != (sheet or {}).get("link"):
+            log("LWOD sheet:", len(rows), "chapters for", d["youtube"], f"(linked as {sheet['link']})" if sheet else "(no block matches)")
         LIVE_CHAPTERS.parent.mkdir(parents=True, exist_ok=True)
         tmp = LIVE_CHAPTERS.with_suffix(".tmp")  # /now.json reads it from another thread
-        tmp.write_text(json.dumps({"youtube": d["youtube"], "chapters": rows, "checked": int(now)},
+        tmp.write_text(json.dumps({"youtube": d["youtube"], "chapters": rows, "sheet": sheet, "checked": int(now)},
                                   ensure_ascii=False, separators=(",", ":")), encoding="utf8")
         os.replace(tmp, LIVE_CHAPTERS)
 
