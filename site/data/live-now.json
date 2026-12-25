@@ -10,17 +10,11 @@
  "ended": 1798154452,
  "embeds": [
   {
-   "channel": "adrianahlee",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/24/21/1/xLGHhGG8Ss2l/media/hls/master.m3u8",
-   "start": 1798146073,
-   "title": "CHRISTMAS DINNER"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/24/6/45/ALHwQoiEWJWq/media/hls/master.m3u8",
    "start": 1798094741,
    "title": "DGG Radio"
   }
  ],
- "checked": 1798180906
+ "checked": 1798183654
 }
