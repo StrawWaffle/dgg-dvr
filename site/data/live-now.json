@@ -16,6 +16,12 @@
    "title": "Bideyo Gaymz"
   },
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/25/17/36/joPv9OiBkf4y/media/hls/master.m3u8",
+   "start": 1798220201,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/25/11/56/53eZ32D2c8lr/media/hls/master.m3u8",
    "start": 1798199822,
@@ -28,5 +34,5 @@
    "title": "christmas miracle stream time to open your presents type !present when the present appears"
   }
  ],
- "checked": 1798214422
+ "checked": 1798225902
 }
