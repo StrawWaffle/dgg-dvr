@@ -7,13 +7,6 @@
  "title": "Merry Christmas m80's | Streamin' until 19:30 ET",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/25/20/5/qb0x6TWD9t64/media/hls/master.m3u8",
  "kick_id": "01a2aecf-4930-7c2d-945f-73937e9f3abf",
- "embeds": [
-  {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/25/17/36/joPv9OiBkf4y/media/hls/master.m3u8",
-   "start": 1798220201,
-   "title": "DGG Radio"
-  }
- ],
- "checked": 1798229334
+ "embeds": [],
+ "checked": 1798239585
 }
