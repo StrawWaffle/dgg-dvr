@@ -80,6 +80,7 @@ class LiveCaptions(unittest.TestCase):
         # Piece 2 was read before piece 1, so it came with the overlap; once piece 1 is in, it's sent again without.
         self.assertEqual(got, [(2, "d e f g"), (3, "h i"), (0, "a b c"), (1, "d e f"), (2, "g")])
         self.assertEqual(w.out[0]["t"], 25)
+        self.assertEqual([l["w"] for l in w.out], [[0, 0, 0, 10], [0, 0], [0, 0, 10], [0, 10, 10], [0]])  # each word's own time
         self.assertEqual(self.fake.asked[:4], ["master.m3u8", "playlist.m3u8", "2.vtt", "3.vtt"])
 
     def test_a_restart_carries_on_and_sends_what_it_has_again(self):

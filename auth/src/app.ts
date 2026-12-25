@@ -8,6 +8,8 @@
 //                     stream's lines (t/<id>/…) for anyone, 20 streams an hour per IP
 //   GET  /admin       the search-access page ("whitelist" in the code), for admins (ADMIN_DGG_USER_IDS);
 //                     /api/admin, /api/whitelist[/remove]
+//                     An entry's role is search access, or LWOD editor: that plus the tagging page
+//   GET  /tag         the tagging page and its API, for LWOD editors and admins: tag.ts
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -17,6 +19,7 @@ import { isAdmin, signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
 import { liveRoutes } from "./live.ts";
 import { adminPage, signInPage, signedInPage } from "./pages.ts";
+import { tagRoutes } from "./tag.ts";
 
 export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
 
@@ -92,7 +95,7 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
 
   app.get("/me", (c) => {
     const v = viewer(c);
-    return c.json({ user: v?.username ?? null, said: !!v?.allowed, admin: !!v?.admin });
+    return c.json({ user: v?.username ?? null, said: !!v?.allowed, tag: !!v?.editor, admin: !!v?.admin });
   });
 
   app.get("/check", (c) => {
@@ -120,10 +123,10 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     if (!admin(c)) return c.json({ error: "admins only" }, 403);
     const t = now();
     const list = db.prepare(`SELECT w.id, w.username, w.dgg_id AS dggId, u.username AS current, u.last_seen AS lastSeen,
-                                    w.note, w.added_by AS addedBy, w.added_at AS addedAt
+                                    w.note, w.role, w.added_by AS addedBy, w.added_at AS addedAt
                              FROM whitelist w LEFT JOIN users u ON u.dgg_id = w.dgg_id ORDER BY w.username_lower`).all();
     const users = (db.prepare(`SELECT u.dgg_id AS dggId, u.username, u.first_seen AS firstSeen, u.last_seen AS lastSeen,
-                                     EXISTS(SELECT 1 FROM whitelist w WHERE w.dgg_id = u.dgg_id) AS listed
+                                     (SELECT w.role FROM whitelist w WHERE w.dgg_id = u.dgg_id) AS role
                               FROM users u ORDER BY u.last_seen DESC LIMIT 100`).all() as { dggId: string; username: string }[])
       .map((u) => ({ ...u, admin: isAdmin(env, u.dggId, u.username) }));
     let refusedIps = 0, refused = 0;
@@ -135,9 +138,11 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     const v = admin(c);
     if (!v) return c.json({ error: "admins only" }, 403);
     if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
-    const body = (await c.req.json().catch(() => null)) as { username?: unknown; note?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as { username?: unknown; note?: unknown; role?: unknown } | null;
     const username = typeof body?.username === "string" ? body.username.trim().replace(/^@/, "") : "";
     const note = typeof body?.note === "string" ? body.note.trim().slice(0, 200) : "";
+    const role = body?.role ?? "search";
+    if (!isRole(role)) return c.json({ error: "No such role." }, 400);
     if (!/^[A-Za-z0-9_]{1,40}$/.test(username)) return c.json({ error: "That isn't a destiny.gg username." }, 400);
     const lower = username.toLowerCase();
     if (db.prepare(`SELECT 1 FROM whitelist w LEFT JOIN users u ON u.dgg_id = w.dgg_id
@@ -146,8 +151,17 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     }
     // Someone who has signed in under this name is bound straight away.
     const known = db.prepare("SELECT dgg_id AS dggId FROM users WHERE lower(username) = ?").get(lower) as { dggId: string } | undefined;
-    db.prepare("INSERT INTO whitelist (username, username_lower, dgg_id, note, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(username, lower, known?.dggId ?? null, note, v.username, now());
+    db.prepare("INSERT INTO whitelist (username, username_lower, dgg_id, note, role, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(username, lower, known?.dggId ?? null, note, role, v.username, now());
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/whitelist/role", async (c) => {
+    if (!admin(c)) return c.json({ error: "admins only" }, 403);
+    if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
+    const body = (await c.req.json().catch(() => null)) as { id?: unknown; role?: unknown } | null;
+    if (typeof body?.id !== "number" || !isRole(body.role)) return c.json({ error: "which one, and what role?" }, 400);
+    db.prepare("UPDATE whitelist SET role = ? WHERE id = ?").run(body.role, body.id);
     return c.json({ ok: true });
   });
 
@@ -161,9 +175,12 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
   });
 
   liveRoutes(app, { db, env, now, viewer, sameOrigin });
+  tagRoutes(app, { db, env, now, viewer });
 
   return app;
 }
+
+const isRole = (v: unknown): v is "search" | "editor" => v === "search" || v === "editor";
 
 /** Changes come from this site's own pages: the browser's Origin, when sent, is the site's, and
  * fetches carry X-DVR (a header a form on another site can't add). */

@@ -1,7 +1,7 @@
 // The sign-in page and the admin page: plain HTML, the DVR's colours, no framework.
 import type { Viewer } from "./auth.ts";
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 const STYLE = `
 :root { color-scheme: dark; --bg: #0e0f10; --raised: #17191b; --line: #2a2d30; --text: #e6e2d8; --muted: #9a968c; --vfd: #7fe3c4; --warn: #f0b04a; }
@@ -21,6 +21,8 @@ button:hover, .btn:hover { border-color: var(--vfd); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
 input { padding: 7px 10px; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
 input:focus { outline: none; border-color: var(--vfd); }
+select { padding: 7px 10px; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+td select { padding: 3px 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 500; }
@@ -33,16 +35,17 @@ const PRIVACY = `<h2>PRIVACY</h2>
 <p class="muted">Signing in keeps your destiny.gg user ID and username, when you first and last signed in, and a cookie,
 <code>dvr_session</code>, for 30 days or until you sign out. Your browser also remembers that you may search
 (<code>dvr:said</code>), so the overview knows to show the search. Nothing from destiny.gg beyond your name and ID is asked for or kept.
-The site's admins see who has signed in. Signing out ends the session; to have your record removed, write to
+The site's admins see who has signed in. The tagging page keeps the rows you make in your browser
+(<code>dvr:tags</code>), not on the server. Signing out ends the session; to have your record removed, write to
 <a href="mailto:strawwaffle.dev@proton.me">strawwaffle.dev@proton.me</a>.</p>
 <p class="muted">Without signing in, each stream's transcript can still be read in its player, up to 20 different streams an hour from
 one address. To count that, the server holds your IP address and which transcripts you opened, in memory only, for an hour.
 More on the <a href="/privacy/#dgg-dvr">privacy page</a>.</p>`;
 
-function shell(title: string, body: string, script = "", style = ""): string {
+export function shell(title: string, body: string, script = "", style = "", module = false): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)}</title><style>${STYLE}${style}</style></head>
-<body><main>${body}</main>${script ? `<script>${script}</script>` : ""}</body></html>`;
+<body><main>${body}</main>${script ? `<script${module ? ' type="module"' : ""}>${script}</script>` : ""}</body></html>`;
 }
 
 /** The overview shows the transcript search when this browser has dvr:said (../src/lib/access.ts),
@@ -65,10 +68,10 @@ export function signInPage(base: string, v: Viewer | null, error: string): strin
 ${PRIVACY}`, remember(false));
   }
   const out = `<form method="post" action="${base}/logout"><button type="submit">SIGN OUT</button></form>`;
-  const adminLink = v.admin ? `<a class="btn" href="${base}/admin">ADMIN</a>` : "";
+  const adminLink = (v.editor ? `<a class="btn" href="${base}/tag">TAG A STREAM</a>` : "") + (v.admin ? `<a class="btn" href="${base}/admin">ADMIN</a>` : "");
   if (v.allowed) {
     return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
-<p>Signed in as <b>${esc(v.username)}</b>. The overview's search box searches what was said on stream for you.</p>
+<p>Signed in as <b>${esc(v.username)}</b>. The overview's search box searches what was said on stream for you.${v.editor ? " You can also open the tagging page for the Last Week on Destiny sheet." : ""}</p>
 <div class="row"><a class="btn" href="/dgg-dvr/">OPEN DGG DVR</a>${adminLink}${out}</div>${PRIVACY}`, remember(true, v.admin));
   }
   return shell("DGG DVR · Signed in", `<h1>DGG DVR · SIGNED IN</h1>${err}
@@ -77,12 +80,13 @@ ${PRIVACY}`, remember(false));
 }
 
 export function adminPage(base: string, v: Viewer): string {
-  return shell("DGG DVR · Admin", `<h1>DGG DVR · SEARCH ACCESS</h1>
-<p class="muted">Signed in as ${esc(v.username)} (admin), destiny.gg user id <code>${esc(v.dggId)}</code>. People with search access can search what was said on Destiny's own streams, on YouTube and Kick. That's all: it doesn't make them admins. Admins are set on the server by destiny.gg user id (<code>ADMIN_DGG_USER_IDS</code>), and only they also search the embedded channels' streams and see the live transcripts.</p>
+  return shell("DGG DVR · Admin", `<h1>DGG DVR · ACCESS</h1>
+<p class="muted">Signed in as ${esc(v.username)} (admin), destiny.gg user id <code>${esc(v.dggId)}</code>. People with search access can search what was said on Destiny's own streams, on YouTube and Kick. An LWOD editor can also open the <a href="${base}/tag">tagging page</a>, which shows the live transcript of Destiny's own streams. Neither makes them an admin. Admins are set on the server by destiny.gg user id (<code>ADMIN_DGG_USER_IDS</code>), and only they also search the embedded channels' streams and see those channels' live transcripts.</p>
 <p class="muted">Give access by destiny.gg username; their first sign-in ties it to their account, so renaming keeps it and someone taking the old name later doesn't get it. Taking it away counts at once.</p>
 <form id="add" class="row"><input id="name" placeholder="destiny.gg username" aria-label="destiny.gg username" required autocomplete="off">
-<input id="note" placeholder="note (optional)" aria-label="Note" autocomplete="off"><button type="submit">GIVE SEARCH ACCESS</button><span id="msg" class="err" role="status"></span></form>
-<h2>WITH SEARCH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+<input id="note" placeholder="note (optional)" aria-label="Note" autocomplete="off">
+<select id="role" aria-label="Role"><option value="search">Search access</option><option value="editor">LWOD editor</option></select><button type="submit">GIVE ACCESS</button><span id="msg" class="err" role="status"></span></form>
+<h2>WITH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Role</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 <h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>User id</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
 <h2>API TOKENS</h2>
@@ -90,7 +94,7 @@ export function adminPage(base: string, v: Viewer): string {
 <form id="mint" class="row"><input id="tname" placeholder="what it's for" aria-label="Token name" required autocomplete="off"><button type="submit">MAKE TOKEN</button></form>
 <p id="minted" class="err" role="status"></p>
 <div class="scroll"><table><thead><tr><th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody id="tokens"></tbody></table></div>
-<div class="row"><a class="btn" href="${base}/live">LIVE TRANSCRIPTS</a><a class="btn" href="${base}/">BACK</a></div>`, ADMIN_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)));
+<div class="row"><a class="btn" href="${base}/tag">TAGGING</a><a class="btn" href="${base}/live">LIVE TRANSCRIPTS</a><a class="btn" href="${base}/">BACK</a></div>`, ADMIN_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)));
 }
 
 /** The live transcripts as they come, one stream at a time; for admins (live.ts). */
@@ -106,7 +110,7 @@ export function livePage(base: string, v: Viewer): string {
 GET ${base}/api/live/lines?since=&lt;next&gt;         new lines from every stream; carry on with the reply's next
 GET ${base}/api/live/lines?stream=&lt;id&gt;&amp;tail=200  a stream's last 200 lines
 GET ${base}/api/live/text?stream=&lt;id&gt;           one stream as plain text
-A line is one caption piece: {id, stream, piece, t, at, text}. t is seconds into the stream, at the unix time.
+A line is one caption piece: {id, stream, piece, t, at, text, w}. t is seconds into the stream, at the unix time, w each word's time in tenths of a second from t.
 A piece can come again, corrected: replace the earlier line with the same stream and piece.</pre>
 <div class="row"><a class="btn" href="${base}/admin">ADMIN</a><a class="btn" href="${base}/">BACK</a></div>
 <p class="muted">Signed in as ${esc(v.username)}.</p>`, LIVE_SCRIPT.replaceAll("__BASE__", JSON.stringify(base)), LIVE_STYLE);
@@ -256,21 +260,25 @@ async function load() {
   $("list").replaceChildren(...d.list.map((w) => {
     const tr = document.createElement("tr");
     const account = !w.dggId ? "not signed in yet" : w.current && w.current.toLowerCase() !== w.username.toLowerCase() ? "now " + w.current : "signed in " + when(w.lastSeen);
-    tr.append(cell(w.username), cell(account), cell(w.note), cell(when(w.addedAt) + " by " + w.addedBy));
+    const role = document.createElement("td"), pick = $("role").cloneNode(true);
+    pick.removeAttribute("id"); pick.value = w.role;
+    pick.onchange = async () => { try { await call("/api/whitelist/role", { id: w.id, role: pick.value }); } catch (e) { $("msg").textContent = e.message; } load(); };
+    role.append(pick);
+    tr.append(cell(w.username), role, cell(account), cell(w.note), cell(when(w.addedAt) + " by " + w.addedBy));
     const td = document.createElement("td"), b = document.createElement("button");
     b.textContent = "TAKE AWAY";
     b.onclick = async () => { if (!confirmRemove(b, "TAKE AWAY")) return; await call("/api/whitelist/remove", { id: w.id }); load(); };
     td.append(b); tr.append(td);
     return tr;
   }));
-  if (!d.list.length) $("list").innerHTML = '<tr><td colspan="5" class="muted">Nobody yet. Admins always have it.</td></tr>';
+  if (!d.list.length) $("list").innerHTML = '<tr><td colspan="6" class="muted">Nobody yet. Admins always have it.</td></tr>';
   $("users").replaceChildren(...d.users.map((u) => {
     const tr = document.createElement("tr");
     tr.append(cell(u.username), cell(u.dggId), cell(when(u.firstSeen)), cell(when(u.lastSeen)));
     const td = document.createElement("td");
     if (u.admin) td.textContent = "admin";
-    else if (u.listed) td.textContent = "search access";
-    else { const b = document.createElement("button"); b.textContent = "GIVE SEARCH ACCESS"; b.onclick = () => add(u.username, ""); td.append(b); }
+    else if (u.role) td.textContent = u.role === "editor" ? "LWOD editor" : "search access";
+    else { const b = document.createElement("button"); b.textContent = "GIVE SEARCH ACCESS"; b.onclick = () => add(u.username, "", "search"); td.append(b); }
     tr.append(td);
     return tr;
   }));
@@ -283,12 +291,12 @@ function confirmRemove(b, label = "REMOVE") {
   setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 3000);
   return false;
 }
-async function add(username, note) {
+async function add(username, note, role) {
   $("msg").textContent = "";
-  try { await call("/api/whitelist", { username, note }); $("name").value = ""; $("note").value = ""; load(); }
+  try { await call("/api/whitelist", { username, note, role }); $("name").value = ""; $("note").value = ""; load(); }
   catch (e) { $("msg").textContent = e.message; }
 }
-$("add").onsubmit = (e) => { e.preventDefault(); add($("name").value, $("note").value); };
+$("add").onsubmit = (e) => { e.preventDefault(); add($("name").value, $("note").value, $("role").value); };
 load().catch((e) => { $("msg").textContent = "Couldn't load: " + e.message; });
 async function tokens() {
   const d = await call("/api/tokens");

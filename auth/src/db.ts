@@ -23,6 +23,7 @@ export function openDb(path: string): Db {
       username_lower TEXT NOT NULL,
       dgg_id TEXT UNIQUE,              -- set at the first sign-in
       note TEXT NOT NULL DEFAULT '',
+      role TEXT NOT NULL DEFAULT 'search', -- 'search', or 'editor': also the tagging page (tag.ts)
       added_by TEXT NOT NULL,
       added_at INTEGER NOT NULL
     );
@@ -40,7 +41,7 @@ export function openDb(path: string): Db {
       expires_at INTEGER NOT NULL
     );
     -- Live transcripts (live.ts): streams the home server's worker follows, and their lines,
-    -- one per caption piece. For admins only.
+    -- one per caption piece. For admins; Destiny's also for LWOD editors (tag.ts).
     CREATE TABLE IF NOT EXISTS live_streams (
       id TEXT PRIMARY KEY,             -- "<platform>-<recording>", e.g. kick-01a28aa6-...
       platform TEXT NOT NULL,
@@ -60,6 +61,7 @@ export function openDb(path: string): Db {
       piece INTEGER NOT NULL,
       t REAL NOT NULL,                 -- seconds into the recording
       text TEXT NOT NULL,
+      w TEXT,                          -- each word's time, tenths of a second from t, comma-separated
       received INTEGER NOT NULL,
       UNIQUE (stream, piece)
     );
@@ -82,5 +84,12 @@ export function openDb(path: string): Db {
     db.exec(`ALTER TABLE api_tokens ADD COLUMN owner_id TEXT;
              UPDATE api_tokens SET owner_id = (SELECT u.dgg_id FROM users u WHERE lower(u.username) = api_tokens.owner);`);
   }
+  // Columns added since (25 Dec 2026).
+  const add = (table: string, column: string, type: string) => {
+    const have = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (!have.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  };
+  add("whitelist", "role", "TEXT NOT NULL DEFAULT 'search'");
+  add("live_lines", "w", "TEXT");
   return db;
 }

@@ -189,6 +189,7 @@ Since 9 Dec 2026 the transcript search is for people the owner gives search acce
 - `/dgg-dvr/auth/admin`: the list, for admins. People are added by destiny.gg username;
   their first sign-in ties the entry to their account id, which counts from then on (renaming
   keeps them in, someone later taking the name doesn't get in). Removing someone counts at once.
+  An entry's role is search access, or LWOD editor: that plus the tagging page below.
 - The files: the build's `data/said/` is split off the site (`.forgejo/workflows/site.yml`) and
   deployed to `/srv/strawwaffle-said` (`deploy dgg-dvr-said`). Caddy asks `/dgg-dvr/auth/check`
   before serving each one: `index.json` and `i/` (the search) only for people let in; `t/<id>/`
@@ -212,11 +213,11 @@ Since 9 Dec 2026 the transcript search is for people the owner gives search acce
 
 `cd auth && npm ci && npm test`.
 
-## Live transcripts, for the owner (`scripts/live_captions.py`, `auth/src/live.ts`)
+## Live transcripts, for the owner and the LWOD editors (`scripts/live_captions.py`, `auth/src/live.ts`)
 
 Since 19 Dec 2026: what's said on the streams the watcher follows (Destiny's Kick stream, chat's top
 Kick embeds and the community shows' channels), read from Kick's own live captions about 20 s behind
-live, kept on the auth service for admins only. Not in the search; nobody else sees them.
+live, kept on the auth service for admins. LWOD editors see Destiny's own on the tagging page (below). Not in the search; nobody else sees them.
 
 - The worker runs in the updater's service on the home server when `LIVE_INGEST_TOKEN` is set. It
   takes what to follow from `site/data/live-now.json` (the watcher's, so it asks Kick nothing but
@@ -231,12 +232,33 @@ live, kept on the auth service for admins only. Not in the search; nobody else s
   personal token made on the admin page (`Authorization: Bearer dvr_…`): `GET api/live/streams`,
   `GET api/live/lines?since=<next>` (every stream's new lines; carry on with the reply's `next`),
   `GET api/live/lines?stream=<id>&tail=200`, `GET api/live/text?stream=<id>`. A line is one caption
-  piece, `{id, stream, piece, t, at, text}`; a piece can come again corrected (when it was read
+  piece, `{id, stream, piece, t, at, text, w}`, `w` being each word's time in tenths of a second from
+  `t` (null before 25 Dec 2026); a piece can come again corrected (when it was read
   before the piece ahead of it), so replace by `(stream, piece)`.
 - The token is the same on both sides: `LIVE_INGEST_TOKEN` in the `dvr-auth` stack's `.env` on
   oracle-vps and in the `dgg-dvr` stack's environment on the home server.
 - Other platforms later: `PLATFORMS` in the worker maps a name to a reader (live list, caption
   track, pieces, lines); the server already keys streams as `<platform>-<recording>`.
+
+## Tagging page, for the LWOD editors (`auth/src/tag.ts`)
+
+Since 25 Dec 2026, `/dgg-dvr/auth/tag`, for the role "LWOD editor" and admins: the transcript of
+Destiny's stream as it comes (and of the streams since 19 Dec), where a click on a line makes a row
+with its time, a subject and a topic, to paste into the Last Week on Destiny sheet.
+
+- It never writes to the sheet. Rows are kept in the browser (`localStorage dvr:tags`). Copying is
+  two pastes, times into column C, subjects and topics into E:F, because D, G and H are formulas.
+- `tag-lib.js` (cutting the words into lines at pauses, clocks, what's pasted, the warnings; tested in
+  `auth/test/tag.test.ts`) and `tag-client.js` (the page) are inlined into it.
+- Word times: Kick's captions time each word to about half a second. Compared with Whisper's
+  transcripts of three December streams, they're within about a second of the speech.
+- Times are shown for the live YouTube video while he's live, for the re-upload and Kick after.
+- The sheet's own rows show between the lines, and a warning when the stream's block has no live link
+  or can't be found, from `/now.json`'s `chapters_sheet` (`{id, gid, row, link, next, state}`; state is
+  `live`, `placeholder` or `other`; null when no block matches).
+- Which block is his (`lwod_sheet.live_block`): the one with his live link; else by date and start time
+  (Miami, 20 minutes either way), since the editors sometimes leave `youtu.be/TBD3` in until after the
+  stream (24 Dec 2026: no live chapters at all); else a placeholder being filled in.
 
 ## Stremio / Nuvio addon
 

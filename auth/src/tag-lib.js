@@ -1,0 +1,78 @@
+// The tagging page's arithmetic, apart from the page so test/tag.test.ts can import it. Inlined into
+// the page's module script ahead of tag-client.js.
+
+/** Seconds as the sheet writes them, 04:22:41. */
+export function clock(t) {
+  t = Math.max(0, Math.floor(t + 1e-6));
+  return [t / 3600, (t / 60) % 60, t % 60].map((x) => String(Math.floor(x)).padStart(2, "0")).join(":");
+}
+
+/** "4:22:41", "22:41" or "41" in seconds, or null. */
+export function parseClock(s) {
+  const p = s.trim().split(":");
+  if (!p.length || p.length > 3 || !p.every((x) => /^\d{1,2}$/.test(x))) return null;
+  return p.reduce((t, x) => t * 60 + Number(x), 0);
+}
+
+const PAUSE = 1.2, LONG = 5, LONG_PAUSE = 0.5, MAX = 9; // seconds
+
+/** Kick's captions have no punctuation, so lines are cut at pauses: at any PAUSE, at a shorter one once a
+ * line is LONG, and at MAX whatever. pieces: the server's lines in order, ~12.5 s of words each.
+ * Returns [{ t, text, words: [[t, word]], rough }]; rough: no word times (a stream from before they were
+ * kept), so the piece is one line and its words can't be told apart in time. */
+export function phrases(pieces) {
+  const out = [];
+  let cur = null;
+  for (const p of pieces) {
+    if (!p.text) continue;
+    const words = p.text.split(" ");
+    if (!p.w) { out.push({ t: p.t, text: p.text, words: [[p.t, p.text]], rough: true }); cur = null; continue; }
+    words.forEach((word, i) => {
+      const t = p.t + p.w[i] / 10;
+      if (cur) {
+        const gap = t - cur.words[cur.words.length - 1][0], long = t - cur.t;
+        if (gap >= PAUSE || (long >= LONG && gap >= LONG_PAUSE) || long >= MAX) cur = null;
+      }
+      if (!cur) out.push(cur = { t, text: "", words: [], rough: false });
+      cur.words.push([t, word]);
+      cur.text += (cur.text ? " " : "") + word;
+    });
+  }
+  return out;
+}
+
+/** A cell as pasted text: one line, and quoted when it starts with a quote ('"Gaming"' is a subject). */
+const pasted = (s) => { s = s.replace(/\s+/g, " ").trim(); return s.startsWith('"') ? `"${s.replaceAll('"', '""')}"` : s; };
+
+/** The rows' times, for the sheet's Timestamp column. */
+export const timesText = (rows) => rows.map((r) => clock(r.t)).join("\n");
+/** Their subjects and topics, for its Subject and Topic columns. Length and the links between are formulas. */
+export const topicsText = (rows) => rows.map((r) => `${pasted(r.subject)}\t${pasted(r.topic)}`).join("\n");
+
+/** How two lists of keys differ in the middle: [same at the start, same at the end]. */
+export function sameEnds(a, b) {
+  const n = Math.min(a.length, b.length);
+  let i = 0, j = 0;
+  while (i < n && a[i] === b[i]) i++;
+  while (j < n - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return [i, j];
+}
+
+/** What to say about this stream in the sheet, from /now.json (null: nothing known about it).
+ * { warn, text, copy: a link to paste, cell: where } */
+export function sheetNote(now, nowS) {
+  if (!now || now.chapters_sheet === undefined || !now.chapters_checked) return null;
+  const s = now.chapters_sheet, link = `https://youtu.be/${now.youtube}`, n = (now.chapters || []).length;
+  const ago = Math.max(0, Math.round((nowS - now.chapters_checked) / 60));
+  const read = `Sheet read ${ago < 1 ? "just now" : `${ago} min ago`}.`;
+  if (now.live && ago >= 20) return { warn: true, text: `The sheet was last read ${ago} minutes ago, so what's shown from it here is old.` };
+  if (!s) {
+    return { warn: true, copy: now.live ? link : null,
+      text: `This stream isn't in the sheet yet, so its chapters don't show in Glorp or DGG DVR. ${now.live ? "It's found by its live link" : "It's found by its link"}, or by the date and start time. ${read}` };
+  }
+  if (s.state === "placeholder") {
+    return { warn: true, copy: now.live ? link : null, cell: `G${s.row}`,
+      text: `The sheet's link for this stream is still ${s.link.replace(/^https?:\/\//, "")}. DGG DVR and Glorp matched it by date and time, but other sites may show no chapters. Put the ${now.live ? "live" : "video's"} link in G${s.row}. ${read}` };
+  }
+  return { warn: false, text: `${n} ${n === 1 ? "row" : "rows"} in the sheet. ${read}` };
+}

@@ -18,8 +18,9 @@ from its start (BACKFILL), so a stream picked up late still gets its whole trans
 
 Lines: one per piece, the words new in it (kick_captions.words: Kick's captions roll, each cue
 repeating the last). A piece read before the one ahead of it is sent again once that one is in, so
-its first words lose the overlap. Sent in batches to the auth service on oracle-vps
-(POST LIVE_INGEST_URL with Bearer LIVE_INGEST_TOKEN), which keeps them for the owner only; a heartbeat
+its first words lose the overlap. Each word's own time goes along (`w`), for the tagging page. Sent in batches to the auth service on oracle-vps
+(POST LIVE_INGEST_URL with Bearer LIVE_INGEST_TOKEN), which keeps them for the owner, and Destiny's for
+the LWOD editors too; a heartbeat
 every minute keeps it knowing the worker is up. Pieces wait in data/cache/live-subs/<stream>/ until
 the stream ends, so a restart carries on (and sends what it has again; the server replaces by piece).
 
@@ -135,13 +136,17 @@ class Kick:
         return get(track.rsplit("/", 1)[0] + f"/{n}.vtt", edge=edge)
 
     def lines(self, prev, vtt):
-        """(t, text) of the words new in this piece, or None. prev: the piece before it, if read."""
+        """(t, text, offsets) of the words new in this piece, or None: offsets, one per word, are tenths of a
+        second from t (Kick times each word to ~0.5 s). prev: the piece before it, if read."""
         cues = kick_captions.cues(vtt)
         if not cues:
             return None
         first = cues[0][0]
         words = [(t, w) for t, w in kick_captions.words([prev, vtt] if prev else [vtt]) if t >= first]
-        return (words[0][0], " ".join(w for _, w in words)) if words else None
+        if not words:
+            return None
+        t0 = words[0][0]
+        return t0, " ".join(w for _, w in words), [max(0, round((t - t0) * 10)) for t, _ in words]
 
 
 PLATFORMS = {"kick": Kick()}
@@ -304,7 +309,7 @@ class Worker:
             return
         s.sent_text[n] = text
         t = line[0] if line else kick_captions.cues(vtt)[0][0] if kick_captions.cues(vtt) else 0
-        item = {"stream": s.id, "piece": n, "t": round(t, 2), "text": text}
+        item = {"stream": s.id, "piece": n, "t": round(t, 2), "text": text, "w": line[2] if line else []}
         if self.send:
             with self.out_lock:
                 self.out.append(item)

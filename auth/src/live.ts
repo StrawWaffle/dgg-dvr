@@ -8,6 +8,7 @@
 //   GET/POST /api/tokens[/remove]  personal tokens for the API above (Authorization: Bearer <token>)
 // A line is one caption piece (~12.5 s on Kick). A piece sent again replaces its line under a new
 // id, so a reader following `since` gets the corrected line and should replace it by (stream, piece).
+// Its `w` has each word's own time, tenths of a second from t (null on lines from before 25 Dec 2026).
 import type { Context, Hono } from "hono";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sha256hex, type Viewer } from "./auth.ts";
@@ -29,7 +30,7 @@ const MAX_STREAMS = 50, MAX_LINES = 2000, MAX_TEXT = 4000;
 
 export interface IngestStream { id: string; platform: string; channel: string; title: string; start: number | null;
   source: string; rank: number | null; live: boolean }
-export interface IngestLine { stream: string; piece: number; t: number; text: string }
+export interface IngestLine { stream: string; piece: number; t: number; text: string; w: number[] | null }
 
 const str = (v: unknown, max: number, re?: RegExp): string | null =>
   typeof v === "string" && v.length <= max && (!re || re.test(v)) ? v : null;
@@ -58,7 +59,10 @@ export function parseIngest(body: unknown): { streams: IngestStream[]; lines: In
   for (const l of rawLines as Record<string, unknown>[]) {
     const stream = str(l?.stream, 100), piece = num(l?.piece), t = num(l?.t), text = str(l?.text, MAX_TEXT);
     if (!stream || piece == null || !Number.isInteger(piece) || piece < 0 || t == null || t < 0 || text == null) return "line";
-    lines.push({ stream, piece, t, text });
+    const w = l.w == null ? null : l.w;
+    if (w && !(Array.isArray(w) && w.every((x) => Number.isInteger(x) && x >= 0 && x < 100_000)
+      && w.length === (text ? text.split(" ").length : 0))) return "line's word times";
+    lines.push({ stream, piece, t, text, w: w as number[] | null });
   }
   return { streams, lines };
 }
@@ -69,6 +73,27 @@ function same(a: string, b: string): boolean {
 }
 
 const bearer = (c: Context) => /^Bearer\s+(\S+)$/i.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
+
+interface LineRow { id: number; stream: string; piece: number; t: number; text: string; w: string | null; at: number | null }
+const LINE_COLS = `l.id, l.stream, l.piece, l.t, l.text, l.w, CASE WHEN s.start IS NULL THEN NULL ELSE s.start + l.t END AS at
+                   FROM live_lines l JOIN live_streams s ON s.id = l.stream`;
+const withTimes = (r: LineRow) => ({ ...r, w: r.w ? r.w.split(",").map(Number) : null });
+
+/** Lines sent after the cursor `since`, one stream's or every stream's, and where to carry on. */
+export function linesSince(db: Db, stream: string | null, since: number, limit: number) {
+  const top = (db.prepare("SELECT coalesce(max(id), 0) AS m FROM live_lines").get() as { m: number }).m;
+  const rows = (stream
+    ? db.prepare(`SELECT ${LINE_COLS} WHERE l.id > ? AND l.id <= ? AND l.stream = ? ORDER BY l.id LIMIT ?`).all(since, top, stream, limit)
+    : db.prepare(`SELECT ${LINE_COLS} WHERE l.id > ? AND l.id <= ? ORDER BY l.id LIMIT ?`).all(since, top, limit)) as unknown as LineRow[];
+  // A full page: more may follow, carry on from its last line. Otherwise everything up to `top` is in.
+  const more = rows.length === limit;
+  return { lines: rows.map(withTimes), next: more ? rows[rows.length - 1]!.id : top, more };
+}
+
+/** When the home server's worker was last heard from. */
+export function workerSeen(db: Db): number | null {
+  return Number((db.prepare("SELECT v FROM kv WHERE k = 'worker_seen'").get() as { v: string } | undefined)?.v ?? 0) || null;
+}
 
 export function newToken(): string {
   return `dvr_${randomBytes(32).toString("base64url")}`;
@@ -111,13 +136,13 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
         rank = excluded.rank, live = excluded.live, updated_at = excluded.updated_at,
         ended_at = CASE WHEN excluded.live = 1 THEN NULL ELSE coalesce(ended_at, excluded.ended_at) END`);
     const drop = db.prepare("DELETE FROM live_lines WHERE stream = ? AND piece = ?");
-    const add = db.prepare("INSERT INTO live_lines (stream, piece, t, text, received) VALUES (?, ?, ?, ?, ?)");
+    const add = db.prepare("INSERT INTO live_lines (stream, piece, t, text, w, received) VALUES (?, ?, ?, ?, ?, ?)");
     db.exec("BEGIN");
     try {
       for (const s of parsed.streams) {
         upsert.run(s.id, s.platform, s.channel, s.title, s.start, s.source, s.rank, s.live ? 1 : 0, t, t, s.live ? null : t);
       }
-      for (const l of parsed.lines) { drop.run(l.stream, l.piece); add.run(l.stream, l.piece, l.t, l.text, t); }
+      for (const l of parsed.lines) { drop.run(l.stream, l.piece); add.run(l.stream, l.piece, l.t, l.text, l.w?.length ? l.w.join(",") : null, t); }
       db.prepare("INSERT INTO kv (k, v) VALUES ('worker_seen', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(String(t));
       db.exec("COMMIT");
     } catch (e) {
@@ -127,12 +152,10 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
     return c.json({ ok: true, streams: parsed.streams.length, lines: parsed.lines.length });
   });
 
-  const workerSeen = () => Number((db.prepare("SELECT v FROM kv WHERE k = 'worker_seen'").get() as { v: string } | undefined)?.v ?? 0) || null;
-
   app.get("/api/live/streams", (c) => {
     if (!owner(c)) return c.json({ error: "admins only" }, 403);
     const limit = Math.min(Math.max(Number(c.req.query("limit")) || 50, 1), 500);
-    const seen = workerSeen(), t = now();
+    const seen = workerSeen(db), t = now();
     const workerUp = !!seen && t - seen < WORKER_GONE_MS;
     const rows = db.prepare(`SELECT s.id, s.platform, s.channel, s.title, s.start, s.source, s.rank, s.live,
         s.first_seen AS firstSeen, s.updated_at AS updatedAt, s.ended_at AS endedAt,
@@ -150,20 +173,12 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
     const limit = Math.min(Math.max(Number(c.req.query("limit")) || 500, 1), MAX_LINES);
     const tail = Number(c.req.query("tail")) || 0;
     const top = (db.prepare("SELECT coalesce(max(id), 0) AS m FROM live_lines").get() as { m: number }).m;
-    const cols = `l.id, l.stream, l.piece, l.t, l.text, CASE WHEN s.start IS NULL THEN NULL ELSE s.start + l.t END AS at
-                  FROM live_lines l JOIN live_streams s ON s.id = l.stream`;
     if (stream && tail > 0) {
-      const rows = db.prepare(`SELECT ${cols} WHERE l.stream = ? AND l.id <= ? ORDER BY l.piece DESC LIMIT ?`)
-        .all(stream, top, Math.min(tail, MAX_LINES)) as unknown[];
-      return c.json({ lines: rows.reverse(), next: top });
+      const rows = db.prepare(`SELECT ${LINE_COLS} WHERE l.stream = ? AND l.id <= ? ORDER BY l.piece DESC LIMIT ?`)
+        .all(stream, top, Math.min(tail, MAX_LINES)) as unknown as LineRow[];
+      return c.json({ lines: rows.reverse().map(withTimes), next: top });
     }
-    const since = Math.max(Number(c.req.query("since")) || 0, 0);
-    const rows = (stream
-      ? db.prepare(`SELECT ${cols} WHERE l.id > ? AND l.id <= ? AND l.stream = ? ORDER BY l.id LIMIT ?`).all(since, top, stream, limit)
-      : db.prepare(`SELECT ${cols} WHERE l.id > ? AND l.id <= ? ORDER BY l.id LIMIT ?`).all(since, top, limit)) as { id: number }[];
-    // A full page: more may follow, carry on from its last line. Otherwise everything up to `top` is in.
-    const next = rows.length === limit ? rows[rows.length - 1]!.id : top;
-    return c.json({ lines: rows, next, more: rows.length === limit });
+    return c.json(linesSince(db, stream, Math.max(Number(c.req.query("since")) || 0, 0), limit));
   });
 
   app.get("/api/live/text", (c) => {

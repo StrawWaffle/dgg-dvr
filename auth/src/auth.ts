@@ -99,7 +99,8 @@ function bind(db: Db, dggId: string, username: string): void {
     .run(dggId, username.toLowerCase());
 }
 
-export interface Viewer { dggId: string; username: string; allowed: boolean; admin: boolean }
+/** allowed: the transcript search (Destiny's streams). editor: also the tagging page (tag.ts). */
+export interface Viewer { dggId: string; username: string; allowed: boolean; editor: boolean; admin: boolean }
 
 /** Who a session belongs to and what they may do, right now (a removal counts at once). */
 export function viewerFor(db: Db, env: Env, sessionToken: string | undefined, now = Date.now()): Viewer | null {
@@ -111,8 +112,8 @@ export function viewerFor(db: Db, env: Env, sessionToken: string | undefined, no
   const admin = isAdmin(env, row.dggId, row.username);
   // Added to the list after signing in: bind now rather than at the next sign-in.
   bind(db, row.dggId, row.username);
-  const listed = !!db.prepare("SELECT 1 FROM whitelist WHERE dgg_id = ?").get(row.dggId);
-  return { ...row, admin, allowed: admin || listed };
+  const listed = db.prepare("SELECT role FROM whitelist WHERE dgg_id = ?").get(row.dggId) as { role: string } | undefined;
+  return { ...row, admin, allowed: admin || !!listed, editor: admin || listed?.role === "editor" };
 }
 
 export function endSession(db: Db, sessionToken: string | undefined): void {

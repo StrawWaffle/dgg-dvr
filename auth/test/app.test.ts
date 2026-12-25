@@ -150,14 +150,14 @@ test("the admin page shows user ids and who's an admin", async () => {
 
 test("signed in but not listed: no search", async () => {
   const { signIn, me } = setup();
-  assert.deepEqual(await me(), { user: null, said: false, admin: false });
-  assert.deepEqual(await me(await signIn("7:someone")), { user: "someone", said: false, admin: false });
+  assert.deepEqual(await me(), { user: null, said: false, tag: false, admin: false });
+  assert.deepEqual(await me(await signIn("7:someone")), { user: "someone", said: false, tag: false, admin: false });
 });
 
 test("admins search and run the list; others can't", async () => {
   const { signIn, me, post, req } = setup();
   const boss = await signIn("1:boss");
-  assert.deepEqual(await me(boss), { user: "boss", said: true, admin: true });
+  assert.deepEqual(await me(boss), { user: "boss", said: true, tag: true, admin: true });
   const other = await signIn("2:other");
   assert.equal((await post("/api/whitelist", { username: "x" }, other)).status, 403);
   assert.equal((await req("/api/admin", { cookie: other })).status, 403);
