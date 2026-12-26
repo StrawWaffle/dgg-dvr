@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798229150,
- "kick_start": 1798229150,
- "youtube": "rA9a4cjmBwE",
- "youtube_start": 1798229152,
- "title": "Merry Christmas m80's | Streamin' until 19:30 ET",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/25/20/5/qb0x6TWD9t64/media/hls/master.m3u8",
- "kick_id": "01a2aecf-4930-7c2d-945f-73937e9f3abf",
- "ended": 1798240506,
+ "live": true,
+ "start": 1798310753,
+ "kick_start": 1798310753,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "chillin' and streamin'",
  "embeds": [
   {
    "channel": "gemzar",
@@ -16,5 +13,5 @@
    "title": "very short stream 30 minutes"
   }
  ],
- "checked": 1798303010
+ "checked": 1798310853
 }
