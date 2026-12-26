@@ -10,11 +10,17 @@
  "ended": 1798240506,
  "embeds": [
   {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/26/1/49/LGRKTqxR0qNx/media/hls/master.m3u8",
+   "start": 1798249790,
+   "title": "Snarkmas Eve!!!"
+  },
+  {
    "channel": "imreallyimportant",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/WFzTWyJsYpTH/2026/12/25/22/55/Ve9upEtuhd5a/media/hls/master.m3u8",
    "start": 1798239341,
    "title": "\ud83c\udf84 FUNDRAISER FOR MY BILLS AND COSMETIC SURGERY \ud83e\udd70"
   }
  ],
- "checked": 1798240634
+ "checked": 1798249903
 }
