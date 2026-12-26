@@ -8,6 +8,13 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/25/20/5/qb0x6TWD9t64/media/hls/master.m3u8",
  "kick_id": "01a2aecf-4930-7c2d-945f-73937e9f3abf",
  "ended": 1798240506,
- "embeds": [],
- "checked": 1798271966
+ "embeds": [
+  {
+   "channel": "eddie",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/xJf2jIQZk382/2026/12/26/14/37/VFnhFOcoo3cG/media/hls/master.m3u8",
+   "start": 1798295861,
+   "title": "Kick Talk Episode 119 Ft. Chat"
+  }
+ ],
+ "checked": 1798297119
 }
