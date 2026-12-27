@@ -168,6 +168,21 @@ video { zoom: calc(1 / var(--z)); }
 .clock-face .cf-time { font-family: var(--display); font-size: min(30cqh, 19cqw); line-height: 1; margin-top: 3cqh; }
 .clock-face .cf-date { font-size: max(11px, 4.6cqh); }
 .clock-face .cf-state { color: #ffc53d; font-size: max(10px, 3.6cqh); min-height: 1.4em; margin-top: 3cqh; }
+/* A film's replay: where the film starts, and a time in it to go to. */
+.clock-face .cf-keys { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 3cqh; cursor: default; color: #c9cdd3; font-size: 13px; }
+.clock-face .cf-keys form { display: flex; align-items: center; gap: 6px; }
+.clock-face .cf-keys button, .clock-face .cf-keys input { height: 30px; padding: 0 10px; background: #18191b; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: inherit; letter-spacing: .04em; }
+.clock-face .cf-keys button { cursor: pointer; }
+.clock-face .cf-keys button:hover, .clock-face .cf-keys :focus-visible { border-color: #6ef2c9; outline: none; }
+.clock-face .cf-keys input { width: 6.5em; margin-left: 4px; text-align: center; }
+.clock-face .cf-keys [hidden] { display: none; }
+.mini .clock-face .cf-keys { display: none; }
+@container (max-height: 260px) { /* phones: room for them instead of the state, which the deck shows too */
+  .clock-face .cf-keys { margin-top: 2cqh; gap: 6px; font-size: 12px; }
+  .clock-face .cf-keys button, .clock-face .cf-keys input { height: 28px; padding: 0 8px; }
+  .clock-face:not(.mini *) .cf-state:has(+ .cf-keys) { display: none; }
+  .clock-face .cf-time:has(~ .cf-keys) { margin-top: 1cqh; }
+}
 #keys-row button, #sync button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; min-width: 38px; padding: 0 10px;

@@ -5,10 +5,9 @@
 // moved into it from the top bar. Wide windows only: on phones the deck already folds under the video.
 // The choice stays in this browser.
 import { $, pageZoom, store, stored } from "../ui/dom";
-import { fmt } from "../lib/time";
 import { kindColor, kindOf } from "../lib/kinds";
 import { VFD } from "../ui/display";
-import { now, state, vod } from "./state";
+import { now, shown, state, vod } from "./state";
 import { chapterAt } from "./chapters";
 import { osd } from "./deck";
 import { preview } from "./heat";
@@ -102,7 +101,7 @@ export function initTheatre(): void {
       dot.style.background = kindColor(kindOf(ch[1]));
       line.append(dot);
     }
-    line.append(`${fmt(s)}${ch ? " · " + ch[1] : ""}`);
+    line.append(`${shown(s)}${ch ? " · " + ch[1] : ""}`);
     tip.replaceChildren(preview(s), line);
     const w = bar.clientWidth, x = (e.clientX - bar.getBoundingClientRect().left) / pageZoom();
     tip.style.left = Math.min(Math.max(x, 140), w - 140) + "px";

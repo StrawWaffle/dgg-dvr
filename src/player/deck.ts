@@ -5,7 +5,7 @@ import { Matrix, VFD, icon } from "../ui/display";
 import { cleanTitle, fmt } from "../lib/time";
 import { stamp } from "../lib/zones";
 import type { Chapter } from "../lib/types";
-import { now, state, vod } from "./state";
+import { now, shown, state, vod } from "./state";
 import { kickExpiry } from "./kick";
 import { askStart } from "./pasted";
 import { chatAt } from "../ui/chatat";
@@ -30,13 +30,13 @@ export function drawDisplay(t: number): void {
     $("mode").innerHTML = icon(mode) + (mode === "play" ? "PLAY" : mode === "load" ? "LOAD" : "PAUSE");
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
-  counter.set(fmt(t));
+  counter.set(shown(t));
   const chs = vod().chapters;
   let i = -1;
   chs.forEach(([c], j) => { if (c <= t) i = j; });
   const ch = chs[i];
   if (Date.now() < osdUntil) title.set(osdText, VFD.amber);
-  else title.set(ch ? ch[1] : cleanTitle(vod().title));
+  else title.set(ch && !vod().film ? ch[1] : cleanTitle(vod().title));
   chapterInfo(chs, i, t);
 }
 
@@ -45,7 +45,9 @@ export function drawDisplay(t: number): void {
 let leftShown = "", keysFor = "";
 function chapterInfo(chs: Chapter[], i: number, t: number) {
   const end = chs[i + 1]?.[0] ?? vod().duration;
-  const left = i >= 0 && end > t ? `${fmt(end - t)} LEFT IN CHAPTER` : "";
+  const film = vod().film;
+  const left = film ? (film.run && t >= film.at && t < film.at + film.run ? `${fmt(film.at + film.run - t)} LEFT` : "")
+    : i >= 0 && end > t ? `${fmt(end - t)} LEFT IN CHAPTER` : "";
   if (left !== leftShown) { leftShown = left; $("ch-left").textContent = left; }
   const back = i < 0 ? 0 : t - chs[i]![0] > 3 ? i : Math.max(0, i - 1);
   const key = `${vod().id}|${i}|${back}`;
@@ -91,7 +93,9 @@ export function status(): void {
   if (!v || flashing) return;
   const el = $("status");
   if (v.clock) { // chat alone: its window, and GO TO for any other moment
-    el.textContent = `CHAT REPLAY · NO VIDEO${v.title ? " · " + v.title.toUpperCase() : ""} · ${stamp(v.start!)} TO ${stamp(v.start! + v.duration)}`;
+    const name = `CHAT REPLAY · NO VIDEO${v.title ? " · " + v.title.toUpperCase() : ""}`;
+    el.textContent = v.film ? `${name} · STARTED ${stamp(v.start! + v.film.at)}, ${v.film.own ? "SET BY HAND" : "BY DINKDONK'S LOG"}`
+      : `${name} · ${stamp(v.start!)} TO ${stamp(v.start! + v.duration)}`;
     const b = document.createElement("button");
     b.type = "button"; b.className = "change"; b.textContent = "GO TO"; b.title = "Chat at another date and time";
     // Within this window it moves there; another moment opens anew.

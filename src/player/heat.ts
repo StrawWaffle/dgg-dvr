@@ -2,10 +2,9 @@
 // colours with their starts white (amber where the transcript search found its words), the playhead
 // in red, a dotted column where the upload joins two of Kick's recordings of a stream it saved in pieces. Click to jump (near a chapter mark: to its start).
 import type { ChatMessage } from "../lib/types";
-import { fmt } from "../lib/time";
 import { $, pageZoom } from "../ui/dom";
 import { VFD, paintDots } from "../ui/display";
-import { state, vod, video } from "./state";
+import { shown, state, vod, video } from "./state";
 import { chapterAt, isFast, isSkipped, snapTime } from "./chapters";
 import { destinyRecording } from "./kick";
 import { kickMap } from "../lib/sync";
@@ -72,7 +71,7 @@ export function initHeat(): void {
     const near = HEAT_PITCH * 2 / heat.clientWidth * vod().duration;
     const j = (state.vod.joins ?? []).findIndex(([a]) => Math.abs(a - s) <= near);
     const join = j < 0 ? "" : ` · KICK'S RECORDING ${j + 2} STARTS HERE, ${state.vod.joins![j]![1]} S OF THE STREAM MISSING`;
-    tip.replaceChildren(preview(s), `${fmt(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}${join}`);
+    tip.replaceChildren(preview(s), `${shown(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}${join}`);
     tip.style.left = Math.min(Math.max((e.clientX - heat.getBoundingClientRect().left) / pageZoom(), 140), heat.clientWidth - 140) + "px";
     tip.hidden = false;
   });
