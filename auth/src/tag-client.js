@@ -182,32 +182,28 @@ function remove(r) {
   $("rows").after(el("p", { id: "undo", className: "muted" }, "Row removed. ", undo));
 }
 
-// ---------- copying: two pastes, as Length and the links between and after them are formulas ----------
+// ---------- copying: one paste from the Timestamp column ----------
 const ticked = () => tags().filter((r) => r.tick).sort((a, b) => a.t - b.t);
 const cellUrl = (cell) => { const s = live && live.chapters_sheet; return s && s.gid ? "https://docs.google.com/spreadsheets/d/" + s.id + "/edit#gid=" + s.gid + "&range=" + cell : null; };
 function drawCopy() {
   const n = ticked().length, all = tags().length;
   $("empty").hidden = !!all; $("copy").hidden = !all;
-  $("copy-times").disabled = $("copy-topics").disabled = $("done").disabled = !n;
-  $("copy-times").textContent = "1. COPY " + n + (n === 1 ? " TIME" : " TIMES");
-  $("copy-topics").textContent = "2. COPY " + n + (n === 1 ? " SUBJECT AND TOPIC" : " SUBJECTS AND TOPICS");
+  $("copy-rows").disabled = $("done").disabled = !n;
+  $("copy-rows").textContent = "COPY " + n + (n === 1 ? " ROW" : " ROWS");
   const row = target || (live && live.chapters_sheet && live.chapters_sheet.next);
-  for (const [id, col, what] of [["to-times", "C", "Timestamp"], ["to-topics", "E", "Subject"]]) {
-    const url = row && cellUrl(col + row);
-    $(id).replaceChildren(...(url ? ["paste in ", el("a", { href: url, target: "_blank", rel: "noopener", textContent: col + row }), ", if it's still the first empty row"] : ["paste in the " + what + " column"]));
-  }
+  const url = row && cellUrl("C" + row);
+  $("to-rows").replaceChildren(...(url ? ["paste in ", el("a", { href: url, target: "_blank", rel: "noopener", textContent: "C" + row }), ", if it's still the first empty row"] : ["paste in the Timestamp column"]));
 }
 async function copy(text, said) {
-  // Both copies go to the same row, even if the sheet is read again in between.
+  // It stays the same row until they're unticked, even if the sheet is read again in between.
   if (!target && live && live.chapters_sheet) target = live.chapters_sheet.next;
   try { await navigator.clipboard.writeText(text); $("copied").textContent = said; }
   catch { $("copied").replaceChildren("The browser didn't allow copying. Copy it from here: ", el("textarea", { value: text, readOnly: true, rows: 4 })); }
   drawCopy();
 }
-$("copy-times").onclick = () => copy(timesText(ticked().map((r) => ({ t: r.t + shift() }))), "Times copied.");
-$("copy-topics").onclick = () => {
+$("copy-rows").onclick = () => {
   const rows = ticked(), blank = rows.filter((r) => !r.topic.trim()).length;
-  copy(topicsText(rows), "Subjects and topics copied." + (blank ? " " + blank + (blank === 1 ? " has" : " have") + " no topic." : ""));
+  copy(rowsText(rows.map((r) => ({ ...r, t: r.t + shift() }))), (rows.length === 1 ? "Row" : "Rows") + " copied." + (blank ? " " + blank + (blank === 1 ? " has" : " have") + " no topic." : ""));
 };
 $("done").onclick = () => { for (const r of ticked()) r.tick = false; target = null; $("copied").textContent = ""; save(); drawTags(); };
 

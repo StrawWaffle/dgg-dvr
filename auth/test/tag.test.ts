@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openDb } from "../src/db.ts";
-import { clock, parseClock, phrases, sameEnds, sheetNote, timesText, topicsText } from "../src/tag-lib.js";
+import { clock, parseClock, phrases, sameEnds, rowsText, sheetNote } from "../src/tag-lib.js";
 import { setup, stream } from "./setup.ts";
 
 const words = (piece: number, t: number, text: string, w?: number[]) => ({ stream: "kick-rec1", piece, t, text, ...(w ? { w } : {}) });
@@ -91,8 +91,7 @@ test("times and what's pasted", () => {
   assert.equal(clock(-3), "00:00:00");
   assert.deepEqual(["4:22:41", "22:41", "7", "x", "1:2:3:4", ""].map(parseClock), [15761, 1361, 7, null, null, null]);
   const rows = [{ t: 0, subject: "AFK", topic: "Intro" }, { t: 176.4, subject: '"Gaming"', topic: "two\tcells\nand a line " }];
-  assert.equal(timesText(rows), "00:00:00\n00:02:56");
-  assert.equal(topicsText(rows), 'AFK\tIntro\n"""Gaming"""\ttwo cells and a line');
+  assert.equal(rowsText(rows), '00:00:00\t\tAFK\tIntro\n00:02:56\t\t"""Gaming"""\ttwo cells and a line');
 });
 
 test("only what changed in the middle is redrawn", () => {

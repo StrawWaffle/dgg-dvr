@@ -66,8 +66,7 @@ function tagPage(base: string, v: Viewer): string {
 <p id="empty" class="muted">Click a line of the transcript to add a row at its time. Rows are saved in this browser only.</p>
 <div id="rows"></div>
 <div id="copy" hidden>
-<div class="step"><button id="copy-times" type="button"></button><span id="to-times" class="muted"></span></div>
-<div class="step"><button id="copy-topics" type="button"></button><span id="to-topics" class="muted"></span></div>
+<div class="step"><button id="copy-rows" type="button"></button><span id="to-rows" class="muted"></span></div>
 <div class="step"><button id="done" type="button">UNTICK THEM</button><span class="muted">once they're in the sheet</span></div>
 <p id="copied" class="muted" role="status"></p></div>
 </section></div>

@@ -247,7 +247,10 @@ Destiny's stream as it comes (and of the streams since 19 Dec), where a click on
 with its time, a subject and a topic, to paste into the Last Week on Destiny sheet.
 
 - It never writes to the sheet. Rows are kept in the browser (`localStorage dvr:tags`). Copying is
-  two pastes, times into column C, subjects and topics into E:F, because D, G and H are formulas.
+  one paste from column C: time, an empty cell, subject, topic (the editors asked for it on
+  26 Dec 2026). The empty cell clears Length's formula (D) in those rows.
+- Glorp's userscript has the same as a tab beside chat (its "Transcript tab", with this sign-in and
+  `api/tag/*`), which also follows the player. Its rows are its own, apart from this page's.
 - `tag-lib.js` (cutting the words into lines at pauses, clocks, what's pasted, the warnings; tested in
   `auth/test/tag.test.ts`) and `tag-client.js` (the page) are inlined into it.
 - Word times: Kick's captions time each word to about half a second. Compared with Whisper's
