@@ -8,6 +8,13 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/26/18/45/PNYRbycc8lQN/media/hls/master.m3u8",
  "kick_id": "01a2b3ac-72e8-7094-9bf7-fe52089380b9",
  "ended": 1798335416,
- "embeds": [],
- "checked": 1798402501
+ "embeds": [
+  {
+   "channel": "xqc",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/27/20/27/fRzQZFcUZyk4/media/hls/master.m3u8",
+   "start": 1798403260,
+   "title": "\ud83d\udc7eLIVE\ud83d\udc7eMEGACOOK \ud83d\udc7e NEW GAMES INC \ud83d\udc7eBIG UPDATES\ud83d\udc7eTAP IN\ud83d\udc7eBUILDING SOMETHING CRAZY\ud83d\udc7eWATCH THE EVOLUTION\ud83d\udc7eFROM IDEA TO REALITY\ud83d\udc7eNO SLEEP\ud83d\udc7e"
+  }
+ ],
+ "checked": 1798403295
 }
