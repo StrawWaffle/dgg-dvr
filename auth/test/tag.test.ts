@@ -83,7 +83,7 @@ test("lines are cut at pauses, with every word's own time", () => {
   const steady = phrases([words(0, 0, Array(40).fill("a").join(" "), Array.from({ length: 40 }, (_, i) => i * 3))]);
   assert.deepEqual(steady.map((x) => x.t), [0, 9]);
   const pause = phrases([words(0, 0, "a b c d", [0, 30, 58, 64].map((x, i) => (i ? x : 0)))]);
-  assert.equal(pause.length, 3);
+  assert.deepEqual(pause.map((x) => x.text), ["a", "b c d"]); // a silence, then a breath too soon for a line of its own
 });
 
 test("times and what's pasted", () => {

@@ -249,7 +249,7 @@ with its time, a subject and a topic, to paste into the Last Week on Destiny she
 - It never writes to the sheet. Rows are kept in the browser (`localStorage dvr:tags`). Copying is
   one paste from column C: time, Length, subject, topic. Length is the sheet's own formula (the next
   row's time less this one's), written so it's right in any row.
-- Glorp's userscript has the same as a tab beside chat (its "Transcript tab", with this sign-in and
+- Glorp's userscript has the same as a window beside the stream (its "Transcript", with this sign-in and
   `api/tag/*`), which also follows the player. Its rows are its own, apart from this page's.
 - `tag-lib.js` (cutting the words into lines at pauses, clocks, what's pasted, the warnings; tested in
   `auth/test/tag.test.ts`) and `tag-client.js` (the page) are inlined into it.

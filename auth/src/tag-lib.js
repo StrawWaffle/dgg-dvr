@@ -14,9 +14,9 @@ export function parseClock(s) {
   return p.reduce((t, x) => t * 60 + Number(x), 0);
 }
 
-const PAUSE = 1.2, LONG = 5, LONG_PAUSE = 0.5, MAX = 9; // seconds
+const PAUSE = 1.2, SILENCE = 3, LONG = 5, LONG_PAUSE = 0.5, MAX = 9; // seconds
 
-/** Kick's captions have no punctuation, so lines are cut at pauses: at any PAUSE, at a shorter one once a
+/** Kick's captions have no punctuation, so lines are cut at pauses: at a SILENCE, at a PAUSE once there are four words, at a shorter one once a
  * line is LONG, and at MAX whatever. pieces: the server's lines in order, ~12.5 s of words each.
  * Returns [{ t, text, words: [[t, word]], rough }]; rough: no word times (a stream from before they were
  * kept), so the piece is one line and its words can't be told apart in time. */
@@ -31,7 +31,7 @@ export function phrases(pieces) {
       const t = p.t + p.w[i] / 10;
       if (cur) {
         const gap = t - cur.words[cur.words.length - 1][0], long = t - cur.t;
-        if (gap >= PAUSE || (long >= LONG && gap >= LONG_PAUSE) || long >= MAX) cur = null;
+        if (gap >= SILENCE || (gap >= PAUSE && cur.words.length >= 4) || (long >= LONG && gap >= LONG_PAUSE) || long >= MAX) cur = null;
       }
       if (!cur) out.push(cur = { t, text: "", words: [], rough: false });
       cur.words.push([t, word]);
