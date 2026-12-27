@@ -28,7 +28,7 @@ addEventListener("storage", (e) => { // the page open in another tab
 });
 
 // ---------- clocks: lines count from Kick's recording, the live YouTube video starts a little off it ----------
-const liveShift = () => (live && live.youtube_start && stream.start ? stream.start - live.youtube_start : null);
+const liveShift = () => (live && live.youtube_start && stream.start ? startGap(stream.start, live.youtube_start) : null);
 const onLive = () => liveShift() !== null && (clockPick || (stream.live ? "live" : "kick")) === "live";
 const shift = () => (onLive() ? liveShift() : 0);
 const shown = (t) => clock(t + shift());
@@ -239,6 +239,7 @@ function status() {
   const last = Math.max(0, ...[...pieces.values()].map((p) => p.t));
   $("status").textContent = !stream.live ? "This stream has ended."
     : stream.start && last ? "Live. The transcript is about " + Math.max(0, Math.round(Date.now() / 1000 - stream.start - last)) + " seconds behind." : "Live.";
+  if (stream.live && onLive()) $("status").textContent += " Times can be a few seconds off the YouTube video's.";
 }
 async function loadStreams() {
   const d = await get("/api/tag/streams");

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openDb } from "../src/db.ts";
-import { clock, parseClock, phrases, sameEnds, rowsText, sheetNote } from "../src/tag-lib.js";
+import { clock, parseClock, phrases, sameEnds, rowsText, sheetNote, startGap } from "../src/tag-lib.js";
 import { setup, stream } from "./setup.ts";
 
 const words = (piece: number, t: number, text: string, w?: number[]) => ({ stream: "kick-rec1", piece, t, text, ...(w ? { w } : {}) });
@@ -87,6 +87,8 @@ test("lines are cut at pauses, with every word's own time", () => {
 });
 
 test("times and what's pasted", () => {
+  assert.equal(startGap(1798410560, 1798410566), 0); // the sound of both said +1.1
+  assert.equal(startGap(1000, 1600), -600);
   assert.equal(clock(15761), "04:22:41");
   assert.equal(clock(-3), "00:00:00");
   assert.deepEqual(["4:22:41", "22:41", "7", "x", "1:2:3:4", ""].map(parseClock), [15761, 1361, 7, null, null, null]);

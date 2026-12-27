@@ -41,6 +41,11 @@ export function phrases(pieces) {
   return out;
 }
 
+/** Seconds from Kick's clock to the live YouTube video's. Both recordings begin within about 3 s of each
+ * other, whatever the sites say: on 27 Dec 2026 their starts were 6 s apart one way, the recordings 1 s
+ * the other. Only starts far apart mean one site really came later. */
+export function startGap(kickStart, tubeStart) { const d = kickStart - tubeStart; return Math.abs(d) < 20 ? 0 : d; }
+
 /** A cell as pasted text: one line, and quoted when it starts with a quote ('"Gaming"' is a subject). */
 const pasted = (s) => { s = s.replace(/\s+/g, " ").trim(); return s.startsWith('"') ? `"${s.replaceAll('"', '""')}"` : s; };
 

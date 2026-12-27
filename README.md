@@ -266,7 +266,9 @@ with its time, a subject and a topic, to paste into the Last Week on Destiny she
   `auth/test/tag.test.ts`) and `tag-client.js` (the page) are inlined into it.
 - Word times: Kick's captions time each word to about half a second. Compared with Whisper's
   transcripts of three December streams, they're within about a second of the speech.
-- Times are shown for the live YouTube video while he's live, for the re-upload and Kick after.
+- Times are shown for the live YouTube video while he's live, for the re-upload and Kick after. The page
+  can't measure YouTube's clock, so while he's live they're Kick's, a few seconds off at most (`startGap`:
+  the sites' own start times were 7 s wrong on 27 Dec 2026). Glorp's window measures it from the player.
 - The sheet's own rows show between the lines, and a warning when the stream's block has no live link
   or can't be found, from `/now.json`'s `chapters_sheet` (`{id, gid, row, link, next, state}`; state is
   `live`, `placeholder` or `other`; null when no block matches).
