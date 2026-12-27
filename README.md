@@ -247,8 +247,8 @@ Destiny's stream as it comes (and of the streams since 19 Dec), where a click on
 with its time, a subject and a topic, to paste into the Last Week on Destiny sheet.
 
 - It never writes to the sheet. Rows are kept in the browser (`localStorage dvr:tags`). Copying is
-  one paste from column C: time, an empty cell, subject, topic (the editors asked for it on
-  26 Dec 2026). The empty cell clears Length's formula (D) in those rows.
+  one paste from column C: time, Length, subject, topic. Length is the sheet's own formula (the next
+  row's time less this one's), written so it's right in any row.
 - Glorp's userscript has the same as a tab beside chat (its "Transcript tab", with this sign-in and
   `api/tag/*`), which also follows the player. Its rows are its own, apart from this page's.
 - `tag-lib.js` (cutting the words into lines at pauses, clocks, what's pasted, the warnings; tested in

@@ -44,9 +44,12 @@ export function phrases(pieces) {
 /** A cell as pasted text: one line, and quoted when it starts with a quote ('"Gaming"' is a subject). */
 const pasted = (s) => { s = s.replace(/\s+/g, " ").trim(); return s.startsWith('"') ? `"${s.replaceAll('"', '""')}"` : s; };
 
-/** The rows for one paste from the sheet's Timestamp column: time, an empty Length, subject, topic
- * (as the editors asked, 26 Dec 2026). The paste clears Length's formula in those rows. */
-export const rowsText = (rows) => rows.map((r) => `${clock(r.t)}\t\t${pasted(r.subject)}\t${pasted(r.topic)}`).join("\n");
+/** Length: the next row's time less this one's, as the sheet has it (=C138-C137) but right in whichever
+ * row it's pasted, and with no comma, which some sheets want as a semicolon. */
+const LENGTH = '=INDIRECT("C"&ROW()+1)-INDIRECT("C"&ROW())';
+
+/** The rows for one paste from the sheet's Timestamp column: time, Length's formula, subject, topic. */
+export const rowsText = (rows) => rows.map((r) => `${clock(r.t)}\t${LENGTH}\t${pasted(r.subject)}\t${pasted(r.topic)}`).join("\n");
 
 /** How two lists of keys differ in the middle: [same at the start, same at the end]. */
 export function sameEnds(a, b) {

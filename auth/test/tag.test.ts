@@ -91,7 +91,8 @@ test("times and what's pasted", () => {
   assert.equal(clock(-3), "00:00:00");
   assert.deepEqual(["4:22:41", "22:41", "7", "x", "1:2:3:4", ""].map(parseClock), [15761, 1361, 7, null, null, null]);
   const rows = [{ t: 0, subject: "AFK", topic: "Intro" }, { t: 176.4, subject: '"Gaming"', topic: "two\tcells\nand a line " }];
-  assert.equal(rowsText(rows), '00:00:00\t\tAFK\tIntro\n00:02:56\t\t"""Gaming"""\ttwo cells and a line');
+  const length = '=INDIRECT("C"&ROW()+1)-INDIRECT("C"&ROW())';
+  assert.equal(rowsText(rows), `00:00:00\t${length}\tAFK\tIntro\n00:02:56\t${length}\t"""Gaming"""\ttwo cells and a line`);
 });
 
 test("only what changed in the middle is redrawn", () => {
