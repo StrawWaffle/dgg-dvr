@@ -128,7 +128,7 @@ const inSync = () => { press("delay-val"); setDelay(0); };
 // The wordmark goes back to the overview at the moment playing here (its clock view).
 export function overviewHref(): string {
   if (!state.vod || !state.vod.start) return "./";
-  if (state.vod.film) return "./?view=list&channel=movies";
+  if (state.vod.film) return "./?view=list&channel=dinkdonk";
   return `./?view=clock&at=${Math.floor(state.vod.start + now())}`;
 }
 

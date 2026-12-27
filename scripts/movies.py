@@ -1,4 +1,4 @@
-"""site/data/movies.json: chat's movie nights, for the overview's MOVIES channel.
+"""site/data/movies.json: chat's movie nights, for the overview's DINKDONK channel.
 
     python -I scripts/movies.py
 

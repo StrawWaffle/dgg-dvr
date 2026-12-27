@@ -435,9 +435,11 @@ span.blk.emb { cursor: pointer; }
   .said-lines, .said-list .said-more { padding-left: 0; margin-left: 0; }
   .month { scroll-margin-top: 18px; }
   .tile { scroll-margin-top: 8px; }
+  #years { gap: 4px; }
+  #years .random { margin-left: 0; }
 }
 
-/* Boring mode's MOVIES: a line per film (guide.ts filmLine). The title's link covers the line. */
+/* Boring mode's DINKDONK: a line per film (guide.ts filmLine). The title's link covers the line. */
 .films-about { margin: 0 0 4px; max-width: 80ch; color: var(--muted); font-size: 13px; }
 .films-about a { color: var(--vfd); }
 .tiles.films { display: block; padding-bottom: 14px; }

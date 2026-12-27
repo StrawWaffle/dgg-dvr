@@ -1,5 +1,5 @@
 // Chat's movie nights (site/data/movies.json, written by scripts/movies.py from DinkDonk's watch log):
-// the overview's MOVIES channel, and the player's film clock.
+// the overview's DINKDONK channel, and the player's film clock.
 import { pad2 } from "./time";
 
 /** data/movies.json, one entry with its empty end left out (scripts/movies.py). */

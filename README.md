@@ -67,7 +67,7 @@ replays screen opens. `site/data/app.json` says which format they're in:
   have no captions (noted and skipped). `embeds.py` also notes the YouTube videos among chat's top
   embeds (`data/youtube-embeds.json`, from the archive, which has their ids; the older history has
   titles only), and the updater fetches their captions like an upload's.
-- `movies.py`: `site/data/movies.json`, chat's movie nights for the overview's MOVIES channel, from
+- `movies.py`: `site/data/movies.json`, chat's movie nights for the overview's DINKDONK channel, from
   dinkdonk.mov's watch log (by Mitch) through Glorp's API (`/movies`). Lengths and years are Wikidata's
   (CC0, by IMDb id, 400 ids a query; IMDb's own files may not be republished), kept in
   `data/movie-lengths.json`; a rated film it doesn't know takes the time from its start to its rating's
