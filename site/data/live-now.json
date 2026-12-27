@@ -10,11 +10,17 @@
  "ended": 1798335416,
  "embeds": [
   {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/27/10/32/B8BrypiPqpUc/media/hls/master.m3u8",
+   "start": 1798367556,
+   "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
+  },
+  {
    "channel": "prsek",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/VkQ8R4G9ssiu/2026/12/27/8/36/OwHBO4XTj9V8/media/hls/master.m3u8",
    "start": 1798360596,
    "title": "chillin like a villain"
   }
  ],
- "checked": 1798361565
+ "checked": 1798367601
 }
