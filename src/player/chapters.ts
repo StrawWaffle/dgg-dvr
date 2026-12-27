@@ -5,7 +5,7 @@ import { cleanTitle, fmt } from "../lib/time";
 import { sheetRowUrl, watchUrl } from "../lib/links";
 import { $, store, stored, storedText, unstore } from "../ui/dom";
 import { icon } from "../ui/display";
-import { now, playing, state, vod } from "./state";
+import { now, playing, shown, state, vod } from "./state";
 import { osd } from "./deck";
 import { pinned } from "./chat";
 import { runSearch } from "./search";
@@ -53,7 +53,7 @@ function fillChapterList(quiet = false) {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.i = String(i);
     b.innerHTML = `<span class="t"></span><i style="background:${kindColor(k)}"></i><span class="body"><span class="k"></span><span class="x"></span></span>`;
-    b.querySelector(".t")!.textContent = fmt(t);
+    b.querySelector(".t")!.textContent = shown(t);
     b.querySelector(".k")!.textContent = k >= 0 ? KINDS[k]![0].toUpperCase() : labelKind(label).toUpperCase();
     b.querySelector(".x")!.textContent = chapterBody(label);
     li.append(b);

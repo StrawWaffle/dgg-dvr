@@ -2,7 +2,10 @@
 // player (state.ts Player, as YouTube's and kick.ts's do), so chat, the deck, the activity strip and
 // chat sync work as they do with a video. Where the video would be, the moment's date and time in
 // the viewer's zone, large. Opens paused; a click on it (or space) plays.
-import { pad2 } from "../lib/time";
+// Chat during a film (lib/films.ts): how far into the film it is, large, for playing one's own copy
+// beside it, with FILM STARTS HERE for when the log's start is off, and a box to go to a time in it.
+import { pad2, readHms } from "../lib/time";
+import { filmTime, type FilmSpan } from "../lib/films";
 import { prefZone, zoneName, zoneParts } from "../lib/zones";
 import type { Player, PlayerEvents } from "./state";
 
@@ -24,17 +27,40 @@ export class ClockPlayer implements Player {
   private shown = "";
 
   /** start: the unix time at 0; at: where it opens, seconds from start. */
-  constructor(id: string, private readonly o: { start: number; at: number; duration: number; title: string; events: PlayerEvents }) {
+  constructor(id: string, private readonly o: { start: number; at: number; duration: number; title: string; events: PlayerEvents;
+    film?: () => FilmSpan; setFilm?: (at: number | null) => void }) {
     this.base = Math.max(0, Math.min(o.at, o.duration));
     this.el = document.getElementById(id)!;
     this.el.classList.add("clock-face");
     this.el.innerHTML = `<div class="cf-kind">CHAT REPLAY · NO VIDEO</div><div class="cf-title"></div><div class="cf-time"></div><div class="cf-date"></div><div class="cf-state"></div>`;
     this.el.querySelector(".cf-title")!.textContent = o.title;
     this.parts = { time: this.el.querySelector(".cf-time")!, date: this.el.querySelector(".cf-date")!, state: this.el.querySelector(".cf-state")! };
+    if (o.film) this.filmKeys();
     this.el.onclick = () => (this.on ? this.pauseVideo() : this.playVideo());
     this.timer = setInterval(() => this.draw(), 200);
     this.draw();
     setTimeout(() => o.events.onReady?.({ target: this }), 0);
+  }
+
+  /** Under the clock: the film starts here, its logged start again, and a time in it to go to. */
+  private filmKeys() {
+    const keys = document.createElement("div");
+    keys.className = "cf-keys";
+    keys.innerHTML = `<button type="button" class="here" title="If chat shows it starting now: the film's time counts from here (kept in this browser, and in links you copy)">FILM STARTS HERE</button>`
+      + `<button type="button" class="reset" title="Back to the start in DinkDonk's log" hidden>UNDO</button>`
+      + `<form><label>GO TO <input inputmode="numeric" autocomplete="off" placeholder="0:00:00" size="8" aria-label="A time in the film" title="Where your copy is, as 0:12:30"></label><button type="submit">GO</button></form>`;
+    keys.onclick = (e) => e.stopPropagation(); // not a play or pause
+    const press = (sel: string, fn: () => void) => { const b = keys.querySelector<HTMLButtonElement>(sel)!; b.onclick = () => { fn(); b.blur(); this.draw(); }; };
+    press(".here", () => this.o.setFilm?.(this.getCurrentTime()));
+    press(".reset", () => this.o.setFilm?.(null));
+    keys.querySelector("form")!.onsubmit = (e) => {
+      e.preventDefault();
+      const box = keys.querySelector("input")!, s = box.value.trim() ? readHms(box.value) : null;
+      if (s === null) { box.select(); return; }
+      this.seekTo(this.o.film!().at + s);
+      box.value = ""; box.blur();
+    };
+    this.el.append(keys);
   }
 
   private emit(s: number) { this.o.events.onStateChange?.({ data: s, target: this }); }
@@ -45,11 +71,18 @@ export class ClockPlayer implements Player {
     const zone = new Intl.DateTimeFormat("en-US", { timeZone: zoneName(prefZone()), timeZoneName: "short" })
       .formatToParts(new Date((this.o.start + t) * 1000)).find((x) => x.type === "timeZoneName")?.value ?? "";
     const time = `${pad2(p.h)}:${pad2(p.mi)}:${pad2(p.s)}`;
-    const key = time + this.on + this.rate;
+    const film = this.o.film?.(), into = film ? filmTime(t - film.at) : "";
+    const key = time + this.on + this.rate + into + film?.own;
     if (key === this.shown) return;
     this.shown = key;
-    this.parts.time.textContent = time;
-    this.parts.date.textContent = `${DAYS[p.dow]} ${p.y}-${pad2(p.m)}-${pad2(p.d)} · ${zone}`;
+    this.parts.time.textContent = film ? into : time;
+    if (film) {
+      this.el.querySelector(".cf-kind")!.textContent = t < film.at ? "CHAT REPLAY · THE FILM STARTS IN" : film.run && t > film.at + film.run ? "CHAT REPLAY · AFTER THE FILM"
+        : `CHAT REPLAY · INTO THE FILM${film.run ? ` (${filmTime(film.run)})` : ""}`;
+      if (t < film.at) this.parts.time.textContent = into.replace("-", "");
+      this.el.querySelector<HTMLElement>(".cf-keys .reset")!.hidden = !film.own;
+    }
+    this.parts.date.textContent = (film ? `${time} · ` : "") + `${DAYS[p.dow]} ${p.y}-${pad2(p.m)}-${pad2(p.d)} · ${zone}`;
     this.parts.state.textContent = this.on ? (this.rate !== 1 ? `${this.rate}×` : "") : "PAUSED · CLICK OR SPACE TO PLAY";
   }
 

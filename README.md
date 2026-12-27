@@ -67,6 +67,13 @@ replays screen opens. `site/data/app.json` says which format they're in:
   have no captions (noted and skipped). `embeds.py` also notes the YouTube videos among chat's top
   embeds (`data/youtube-embeds.json`, from the archive, which has their ids; the older history has
   titles only), and the updater fetches their captions like an upload's.
+- `movies.py`: `site/data/movies.json`, chat's movie nights for the overview's MOVIES channel, from
+  dinkdonk.mov's watch log (by Mitch) through Glorp's API (`/movies`). Lengths and years are Wikidata's
+  (CC0, by IMDb id, 400 ids a query; IMDb's own files may not be republished), kept in
+  `data/movie-lengths.json`; a rated film it doesn't know takes the time from its start to its rating's
+  close, `MOVIE_RATINGS` (10) a run. The log's time is when somebody entered it: usually within ten
+  minutes of the film starting, now and then 20 to 45 off, and for about 100 entries only the date is
+  known (midnight in New York to the second), which open that whole day.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -87,6 +94,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
 - `src/lib/`: what both use and the tests cover: times, time zones, the
   chat-to-video time mapping (`sync.ts`, the same numbers as Glorp's DvrTest),
   the emote history, links, the player's list (`tapes.ts`).
+- A film's replay (`src/lib/films.ts`) is the chat replay without video (`player/clock.ts`,
+  `watch.html?chat=<unix>&len=<s>&title=`) with `&run=<s>`: the film starts 30 minutes in unless `&film=<s>`
+  says otherwise, and it opens 5 minutes before. FILM STARTS HERE sets that start for this browser
+  (`dvr:film-starts`) and for links copied from it. Before, during and after the film are its chapters.
 - `src/guide/`: the overview. `src/player/`: the player, one module per part
   (chat, the deck, chapters, Kick recordings, clips, search, chatters, `readalong.ts`
   for the SAID tab, which shows the transcript following playback). Chat marks links the way
@@ -348,6 +359,7 @@ Each full update:
   .xlsx export of each month, no account), the newest two months every time, and where each
   chapter's row is (`data/lwod-rows.json`; tab gids from each sheet's htmlview page);
 - reads embeds from the archive's `/embeds` (mitchdev's history to 2 Dec is kept);
+- reads chat's movie nights (`scripts/movies.py`);
 - writes transcripts for streams whose captions have come (`scripts/transcripts.py`);
 - after publishing, reads Kick's captions for up to `KICK_CAPTIONS_MIN` minutes (`scripts/kick_captions.py`)
   and publishes the new transcripts. Off by default (0): the owner's PC reads them instead

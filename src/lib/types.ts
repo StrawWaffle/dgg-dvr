@@ -1,4 +1,5 @@
 // The lists in site/data, as the updater writes them (README: "Lists other apps read").
+import type { FilmSpan } from "./films";
 
 /** data/vods.json: one of Destiny's streams. */
 export interface VodRecord {
@@ -49,6 +50,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   kick?: string;
   /** Chat replay with no video (player/clock.ts): chat from start, for duration seconds. */
   clock?: boolean;
+  /** That chat was during a film (lib/films.ts): where it starts in the replay. */
+  film?: FilmSpan;
   /** A live stream: Kick's recording still being written (the player keeps reloading it), or a
    *  YouTube live stream. */
   live?: boolean;

@@ -19,7 +19,8 @@ auth service (auth/), so it stays out of this public repo. publish() commits it 
 4. Chapters from the LWOD sheet (scripts/lwod_sheet.py); go-live times from chat's
    !live replies (scripts/live_starts.py) for videos nothing else times.
 5. Embeds from the archive (scripts/embeds.py), and Kick's recordings of them while Kick keeps them (scripts/kick_vods.py).
-6. site/data/vods.json (scripts/build_index.py), then commit and push as
+6. Chat's movie nights from DinkDonk's watch log (scripts/movies.py).
+7. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 
 Each step logs and carries on if it fails; the next run tries again.
@@ -62,7 +63,7 @@ KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json", "data/storyboards.json", "data/kick-parts.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
-             "site/data/live-now.json"]
+             "site/data/live-now.json", "site/data/movies.json", "data/movie-lengths.json"]
 TRANSCRIPTS_REPO = transcripts.OUT  # data/transcripts, a repo of its own
 
 
@@ -276,6 +277,7 @@ def main():
     script("build_index.py")
     step("transcripts", lambda: log("transcripts written:", transcripts.write_missing()))
     script("emote_history.py")
+    script("movies.py")
     step("publish", publish, push)
     step("publish transcripts", publish_transcripts, push, "Data: transcripts")
     # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read

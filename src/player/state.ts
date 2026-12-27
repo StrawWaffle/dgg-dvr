@@ -1,6 +1,8 @@
 // The player's shared state: the tapes, the one playing, its player and its chat.
 import type { ChatMessage, KickRecord, Vod, VodRecord } from "../lib/types";
 import { videoAt, wallAt } from "../lib/sync";
+import { filmTime } from "../lib/films";
+import { fmt } from "../lib/time";
 
 /** What the page asks of a player: YouTube's IFrame API, which KickPlayer answers too. */
 export interface Player {
@@ -78,6 +80,9 @@ export const player = () => state.player!;
 export const playing = () => state.ready && state.player!.getPlayerState() === 1;
 /** The playing time, or where the tape opens before the player is ready. */
 export const now = () => (state.ready ? state.player!.getCurrentTime() || 0 : state.openAt);
+
+/** A time on the tape as the player shows it: a film's replay counts from the film's start. */
+export const shown = (s: number) => (vod().film ? filmTime(s - vod().film!.at) : fmt(s));
 
 /** The unix time chat is at when the video is at t. */
 export const wall = (t: number) => wallAt(vod(), state.delay, t);

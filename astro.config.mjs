@@ -63,7 +63,7 @@ const siteData = {
   hooks: {
     "astro:server:setup": ({ server }) => {
       server.middlewares.use(async (req, res, next) => {
-        const path = (req.url || "").split("?")[0].slice(base.length + 1);
+        const path = (req.originalUrl || req.url || "").split("?")[0].slice(base.length + 1); // Astro takes the base off req.url
         const pic = /^data\/kick-thumbs\/([0-9a-f-]{36}\.webp)$/.exec(path);
         if (pic) {
           const img = await readFile(join(kickDir(thumbsCache), pic[1])).catch(() => null);
@@ -113,7 +113,7 @@ const siteData = {
       // data/version.json: what an open overview checks every few minutes (src/guide/guide.ts). "data"
       // changes with the lists it reads, "code" with the code and styles (their names carry their hash).
       const hash = (parts) => { const h = createHash("sha256"); for (const p of parts) h.update(p).update("|"); return h.digest("hex").slice(0, 16); };
-      const lists = ["tapes.json", "embeds.json", "kick-vods.json", "thumbs.json", "vods.json"];
+      const lists = ["tapes.json", "embeds.json", "kick-vods.json", "thumbs.json", "vods.json", "movies.json"];
       const data = hash(await Promise.all(lists.map((f) => readFile(join(out, "data", f)).catch(() => ""))));
       const code = hash((await readdir(join(out, "_astro"))).filter((f) => /\.(js|css)$/.test(f)).sort());
       await writeFile(join(out, "data", "version.json"), JSON.stringify({ data, code }));

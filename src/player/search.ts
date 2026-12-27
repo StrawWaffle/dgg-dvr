@@ -5,7 +5,7 @@ import type { ChatMessage } from "../lib/types";
 import { shiftAt } from "../lib/sync";
 import { fmt } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
-import { now, state, vod, video, wall } from "./state";
+import { now, shown, state, vod, video, wall } from "./state";
 import { osd } from "./deck";
 import { loadedPieces } from "./chat";
 import { showSide, side } from "./chapters";
@@ -45,7 +45,7 @@ function result(m: ChatMessage, canSync: boolean) {
   const li = document.createElement("li");
   const b = document.createElement("button");
   b.type = "button";
-  const t = document.createElement("span"); t.className = "t"; t.textContent = fmt(Math.max(0, video(m.ts)));
+  const t = document.createElement("span"); t.className = "t"; t.textContent = shown(Math.max(0, video(m.ts)));
   const u = document.createElement("span"); u.className = "u"; u.textContent = m.nick;
   const x = document.createElement("span"); x.className = "x"; x.textContent = m.text;
   b.append(t, u, x);

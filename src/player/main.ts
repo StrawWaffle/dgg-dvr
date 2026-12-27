@@ -16,7 +16,7 @@ import { initMedia, mediaTick } from "./media";
 import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
 import { drawHeat, initHeat, resetHeat } from "./heat";
 import { drawTheatre, initTheatre, toggleTheatre } from "./theatre";
-import { chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
+import { chaptersChanged, chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
 import { initSaid, saidOpened, saidTick } from "./readalong";
 import { initQol, shot } from "./qol";
 import { clipTapeChanged, initClip } from "./clip";
@@ -25,6 +25,7 @@ import { initChatters } from "./chatters";
 import { ClockPlayer } from "./clock";
 import { drawBar, initPopped, popOut, popped, sayWhere } from "./popout";
 import { stamp } from "../lib/zones";
+import { LEAD, filmChapters, filmOpensAt, filmParams, filmSpan, type FilmSpan } from "../lib/films";
 import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
@@ -42,6 +43,7 @@ export function shareUrl(t: number, msg?: string | null): string {
     u.searchParams.set("chat", String(v.start));
     u.searchParams.set("len", String(v.duration));
     if (v.title) u.searchParams.set("title", v.title);
+    if (v.film) filmParams(u.searchParams, v.film);
     u.searchParams.set("t", linkTime(t));
     if (msg) u.searchParams.set("m", msg);
     if (popped()) for (const k of ["pop", "follow"]) { const x = new URLSearchParams(location.search).get(k); if (x) u.searchParams.set(k, x); }
@@ -126,6 +128,7 @@ const inSync = () => { press("delay-val"); setDelay(0); };
 // The wordmark goes back to the overview at the moment playing here (its clock view).
 export function overviewHref(): string {
   if (!state.vod || !state.vod.start) return "./";
+  if (state.vod.film) return "./?view=list&channel=movies";
   return `./?view=clock&at=${Math.floor(state.vod.start + now())}`;
 }
 
@@ -228,6 +231,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   if (state.player && (kick || clock || viaKick || state.player.isKick || state.player.isClock || !state.ready)) dropPlayer();
   if (clock) {
     v = { id, custom: true, clock: true, title: clock.title, date: "", start: clock.start, duration: clock.len, fixes: [], chapters: [], source: "manual" };
+    if (clock.film) { v.film = clock.film; v.chapters = filmChapters(clock.film, clock.len); }
     addTapeOption(id, `Chat replay: ${clock.title || stamp(clock.start)}`);
   } else if (kick) {
     v = { id, custom: true, kick: kick.src, title: kick.title || "Kick VOD", date: "", start: start || kickPathStart(kick.src),
@@ -266,7 +270,8 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
     },
   };
   if (tape.clock) {
-    state.player = new ClockPlayer("player", { start: tape.start!, at: t || 0, duration: tape.duration, title: tape.title, events });
+    state.player = new ClockPlayer("player", { start: tape.start!, at: t || 0, duration: tape.duration, title: tape.title, events,
+      ...(tape.film ? { film: () => tape.film!, setFilm: setFilmStart } : {}) });
   } else if (tape.kick) {
     const p = new KickPlayer("player", { src: tape.kick, start: t || 0, title: tape.title, author: "Kick", events, live: !!tape.live });
     state.player = p;
@@ -424,12 +429,30 @@ async function withChapters(v: VodRecord): Promise<void> {
 }
 
 /** Chat replay without video (watch.html?chat=<unix start>&len=<seconds>&title=…&t=…). */
-export interface ClockTape { start: number; len: number; title: string }
+export interface ClockTape { start: number; len: number; title: string; film: FilmSpan | null }
 const DAY = 86400;
 function clockFrom(q: URLSearchParams): ClockTape | null {
   if (!/^\d{9,11}$/.test(q.get("chat") || "")) return null;
   const len = Math.round(Number(q.get("len")));
-  return { start: +q.get("chat")!, len: Number.isFinite(len) && len >= 60 ? Math.min(len, 2 * DAY) : 8 * 3600, title: (q.get("title") || "").slice(0, 120) };
+  const start = +q.get("chat")!, secs = Number.isFinite(len) && len >= 60 ? Math.min(len, 2 * DAY) : 8 * 3600;
+  return { start, len: secs, title: (q.get("title") || "").slice(0, 120), film: filmSpan(q, secs, filmStarts()[start] ?? null) };
+}
+// Where films start, for the ones a viewer set (FILM STARTS HERE on the clock), by the replay's
+// start: DinkDonk's times are when somebody logged them. In this browser, and in links copied from it.
+const filmStarts = () => stored<Record<string, number>>("dvr:film-starts", {});
+/** The film starts at `at` (seconds into the replay); null: DinkDonk's time again. */
+function setFilmStart(at: number | null): void {
+  const v = vod(), all = filmStarts();
+  if (!v.film) return;
+  if (at === null) delete all[v.start!]; else all[v.start!] = Math.floor(at);
+  store("dvr:film-starts", all);
+  v.film = { at: at === null ? Math.min(LEAD, v.duration) : Math.floor(at), run: v.film.run, own: at !== null };
+  v.chapters = filmChapters(v.film, v.duration);
+  chaptersChanged();
+  setAddress(shareUrl(now()));
+  tapeTitle();
+  status();
+  osd(at === null ? "DINKDONK'S START" : "FILM STARTS HERE");
 }
 const clockId = (c: ClockTape) => `chat-${c.start}-${c.len}`;
 
@@ -438,7 +461,7 @@ const clockId = (c: ClockTape) => `chat-${c.start}-${c.len}`;
 function tapeTitle() {
   const v = state.vod;
   if (!v) return;
-  const name = v.clock ? `Chat replay${v.title ? ": " + v.title : ""} (${stamp(v.start!)})` : cleanTitle(v.title || "") || (v.kick ? "Kick recording" : "Video");
+  const name = v.clock ? `Chat replay${v.title ? ": " + v.title : ""} (${stamp(v.start! + (v.film ? v.film.at : 0))})` : cleanTitle(v.title || "") || (v.kick ? "Kick recording" : "Video");
   document.title = `${name}${v.date ? ` (${v.date})` : ""} · DGG DVR`;
 }
 
@@ -467,7 +490,7 @@ export async function playerRoute(u: URL): Promise<void> {
   if (clock) { // chat alone: no player to load, nor the lists
     void loadHistory().catch(() => {});
     if (t === null && msg) t = Math.max(0, +msg.split("-")[0]! - clock.start); // a message link: where it was said
-    await open(clockId(clock), t || 0, msg, null, null, null, clock);
+    await open(clockId(clock), t ?? (clock.film ? filmOpensAt(clock.film) : 0), msg, null, null, null, clock);
     if (popped()) { // chat in its own window (popout.ts): the opener's offset to start with, and following it
       const d = Math.round(Number(q.get("d")));
       if (d && Math.abs(d) < 3600) setDelay(d, false);

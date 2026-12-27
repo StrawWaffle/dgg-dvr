@@ -17,6 +17,7 @@ import { NOW_URL, embedTarget, fetchNow, liveRec, whileVisible, type LiveNow, ty
 import { saidSearch } from "../lib/access";
 import { SHOWS, chapterIs, destinyShowAt, kickShow, showById, showTitle, youtubeShow, type Show } from "../lib/shows";
 import { joinedTime, streamEnd, streamTime } from "../lib/sync";
+import { filmFrom, filmUrl, findFilms, ratingUrl, type Film, type FilmKind, type FilmRow } from "../lib/films";
 
 const DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -47,6 +48,8 @@ interface State {
   view: View; channel: string; embedRank: number; tz: string; collapsed: Record<string, boolean>;
   /** A community show picked in the legend (the timeline views): only it, as a kind would be. */
   show: string | null;
+  /** MOVIES: what the search box asks for, and films, TV or both. */
+  filmFind: string; filmKind: FilmKind;
   embedSort: "new" | "watched"; kind: number | null; rows: RowRef[]; sel: number; cur: number; embHits: number;
 }
 interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: string; collapsed?: Record<string, boolean>; embedSort?: string }
@@ -55,8 +58,9 @@ interface Prefs { view?: string; embedRank?: number; embeds?: boolean; tz?: stri
 // The address carries the view (?view=clock), the embed rank (&embeds=2, or off) and the search
 // (&q=), so a link opens the same page; ?at=<unix> (from the player) picks that moment's day.
 const VIEWS: View[] = ["list", "clock", "stream"];
-const EMBEDS = "embeds"; // the channel menu's last: what chat had up between his streams
-const CHANNELS = [...SHOWS.filter((s) => s.list).map((s) => s.id), EMBEDS]; // boring mode's channel menu (shows.json)
+const EMBEDS = "embeds"; // the channel menu's last but one: what chat had up between his streams
+const MOVIES = "movies"; // and its last: chat's movie nights (../lib/films.ts)
+const CHANNELS = [...SHOWS.filter((s) => s.list).map((s) => s.id), EMBEDS, MOVIES]; // boring mode's channel menu (shows.json)
 let guide: HTMLElement, tip: HTMLElement, params: URLSearchParams, state: State;
 let touch: MediaQueryList; // touch screens have no hover
 let dismissed: Record<string, number> = {};
@@ -78,6 +82,7 @@ function initState() {
     // Which embed the 24 h view shows between streams: -1 none, 0 the most watched, 1 the 2nd, 2 the 3rd.
     embedRank: rankParam ?? ([-1, 0, 1, 2].includes(prefs.embedRank as number) ? prefs.embedRank! : prefs.embeds === false ? -1 : 0),
     tz: prefs.tz || "", // "" = the browser's own zone
+    filmFind: params.get("find") ?? "", filmKind: "",
     collapsed: prefs.collapsed || {}, // shelves above the months that the viewer folded away
     embedSort: prefs.embedSort === "new" ? "new" : "watched", // top embeds: longest watched, or newest first
     kind: null, show: SHOWS.some((s) => s.colors && s.id === params.get("show")) ? params.get("show") : null,
@@ -92,6 +97,7 @@ function syncUrl() {
   else u.searchParams.delete("embeds");
   if (state.view === "list" && state.channel) u.searchParams.set("channel", state.channel); else u.searchParams.delete("channel");
   if (state.view !== "list" && state.show) u.searchParams.set("show", state.show); else u.searchParams.delete("show");
+  if (onMovies() && state.filmFind.trim()) u.searchParams.set("find", state.filmFind.trim()); else u.searchParams.delete("find");
   u.searchParams.delete("at");
   history.replaceState(null, "", u);
 }
@@ -565,6 +571,7 @@ function setZoom(z: number) {
 type ListItem = { v: VodRecord; hit: Seg | null; start: number } | { v?: undefined; url: string; start: number; el: () => HTMLAnchorElement };
 function renderList(): number {
   if (state.channel === EMBEDS) return renderEmbeds();
+  if (state.channel === MOVIES) return renderFilms();
   if (state.channel) return renderChannel(state.channel);
   const filtering = state.kind !== null;
   const items: ListItem[] = filtering ? [] : notUploaded();
@@ -970,6 +977,96 @@ function renderChannel(id: string): number {
   return items.length;
 }
 
+// Boring mode for chat's movie nights (../lib/films.ts): a line per film, newest first, each opening
+// chat as it was during it. The bar's search box finds among them here (filmBox), not in the streams.
+let films: Film[] | null = null, filmsAsked: Promise<void> | null = null, filmsFailed = false;
+const onMovies = () => state.view === "list" && state.channel === MOVIES;
+/** A film's day and time in the viewer's zone; one with only a date keeps New York's, as it was logged. */
+const filmParts = (f: Film) => zoneParts(f.at, f.dateOnly ? "America/New_York" : state.tz);
+function loadFilms(): Promise<void> {
+  return filmsAsked ??= fetch("data/movies.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() as Promise<FilmRow[]> : Promise.reject(new Error(String(r.status)))))
+    .then((rows) => { films = rows.map(filmFrom); filmsFailed = false; }, () => { filmsAsked = null; filmsFailed = true; });
+}
+function renderFilms(): number {
+  if (!films) {
+    startDrawing(0, () => {}, filmsFailed ? "The list of movie nights didn't load. Reload to try again." : "Loading…", () => 0, () => true, () => null);
+    if (!filmsFailed) void loadFilms().then(() => { if (onMovies() && !searching && active) render(); else unseen = true; });
+    return 0;
+  }
+  const list = findFilms(films, state.filmFind, state.filmKind, (at) => { const p = zoneParts(at, state.tz); return `${p.y}-${pad(p.m)}-${pad(p.d)}`; });
+  const urls = list.map(filmUrl);
+  state.rows = urls.map((url) => ({ vods: [], url }));
+  let month: number | null = null, box: HTMLDivElement | null = null;
+  startDrawing(list.length, (i, out) => {
+    const f = list[i]!, p = filmParts(f);
+    if (p.y * 12 + p.m !== month || !box) {
+      month = p.y * 12 + p.m;
+      box = document.createElement("div"); box.className = "tiles films";
+      out.append(monthHead(p.m, p.y), box);
+    }
+    box.append(filmLine(f, urls[i]!, i));
+  }, list.length ? null : "No films match.", (i) => filmParts(list[i]!).y, () => true, (i) => urls[i]!);
+  guide.prepend(filmsHead());
+  return list.length;
+}
+const HOW: Record<string, string> = { poll: "by vote", raffle: "by raffle", marbles: "by marbles" };
+function filmLine(f: Film, url: string, i: number): HTMLDivElement {
+  const row = document.createElement("div"), p = filmParts(f);
+  row.className = "film" + (i === state.sel ? " sel" : ""); row.dataset.i = String(i);
+  row.innerHTML = `<span class="d${p.dow === 0 || p.dow === 6 ? " wk" : ""}">${dayLabel(p)}</span><span class="m">${f.dateOnly ? "?" : clock(f.at)}</span>`
+    + `<span class="ti"><a></a><i></i></span><span class="len">${f.minutes ? hm(f.minutes * 60) : ""}</span><span class="by"></span><span class="note"></span>`;
+  const a = row.querySelector("a")!;
+  a.href = url; a.textContent = f.title;
+  a.title = f.dateOnly ? "DinkDonk only has the date: opens that day's chat" : "Chat as it was during this film";
+  if (f.dateOnly) row.querySelector<HTMLElement>(".m")!.title = "DinkDonk only has the date";
+  row.querySelector("i")!.textContent = f.year ? ` ${f.year}` : "";
+  row.querySelector(".by")!.textContent = [f.conductor, f.picker && f.picker !== f.conductor ? `${f.picker}'s pick` : HOW[f.how] ?? ""].filter(Boolean).join(" · ");
+  const note = row.querySelector<HTMLElement>(".note")!;
+  note.textContent = f.notes; if (f.notes) note.title = f.notes;
+  if (f.rating) {
+    const r = document.createElement("a");
+    r.className = "rate"; r.href = ratingUrl(f.rating); r.target = "_blank"; r.rel = "noopener"; r.textContent = "RATING";
+    r.title = "How chat rated it, on DinkDonk"; r.setAttribute("aria-label", `How chat rated ${f.title}, on DinkDonk`);
+    row.append(r);
+  }
+  return row;
+}
+function filmsHead(): HTMLDivElement {
+  const box = document.createElement("div"), h = document.createElement("div"), kinds = document.createElement("span"), p = document.createElement("p");
+  h.className = "month shelf"; h.textContent = "MOVIE NIGHTS";
+  kinds.className = "sorts";
+  for (const [k, label] of [["", "ALL"], ["film", "FILMS"], ["tv", "TV"]] as const) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.kind = k;
+    b.setAttribute("aria-pressed", String(state.filmKind === k));
+    b.onclick = () => {
+      if (state.filmKind === k) return;
+      state.filmKind = k; state.sel = -1; render(); scrollTo(0, 0);
+      guide.querySelector<HTMLElement>(`.sorts button[data-kind="${k}"]`)?.focus({ preventScroll: true });
+    };
+    kinds.append(b);
+  }
+  h.append(kinds);
+  p.className = "films-about";
+  p.innerHTML = `Chat as it was during each film. The film itself isn't here: play your own copy beside it. What was watched, and when, is from <a href="https://dinkdonk.mov/history" target="_blank" rel="noopener">DinkDonk</a>.`;
+  box.append(h, p);
+  return box;
+}
+/** The bar's search box finds films while MOVIES is up, and streams everywhere else. */
+let filmBox = false, streamsPlaceholder = "", streamsLabel = "";
+function boxFor() {
+  const box = $<HTMLInputElement>("search"), on = onMovies();
+  if (on === filmBox) return;
+  filmBox = on;
+  if (on) { streamsPlaceholder = box.placeholder; streamsLabel = box.getAttribute("aria-label") ?? ""; }
+  box.placeholder = on ? "Film, person or date" : streamsPlaceholder;
+  box.setAttribute("aria-label", on ? "Find a film by its title, who conducted or picked it, or its date (2024-02)" : streamsLabel);
+  if (!on) state.filmFind = "";
+  box.value = on ? state.filmFind : "";
+  $("search-help").hidden = true;
+}
+
 // ---------- drawing a little at a time ----------
 // Every year at once is tens of thousands of elements, so only what is near the screen is
 // drawn: the newest months first, more as the page scrolls towards the end.
@@ -1140,11 +1237,13 @@ function render() {
   view.dataset.view = state.view;
   state.embHits = 0; state.cur = -1; tip.hidden = true; armed = null; eager = 0; closeAsk(); // a tooltip from before would stay stuck
   view.dataset.channel = state.view === "list" ? state.channel : "";
+  boxFor();
   const shown = state.view === "list" ? renderList() : renderGuide();
   syncUrl();
   const hours = Math.round(state.vods.reduce((n, v) => n + v.duration, 0) / 3600);
   for (const b of $("channels").querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-pressed", String(b.dataset.channel === state.channel));
-  if (state.view === "list" && state.channel === EMBEDS) $("count").textContent = `${shown} RECORDINGS`;
+  if (onMovies()) $("count").textContent = !films ? "" : shown === films.length ? `${shown.toLocaleString("en")} FILMS AND EPISODES` : `${shown.toLocaleString("en")} OF ${films.length.toLocaleString("en")}`;
+  else if (state.view === "list" && state.channel === EMBEDS) $("count").textContent = `${shown} RECORDINGS`;
   else if (state.view === "list" && state.channel) $("count").textContent = `${shown} ${(showById(state.channel)?.name ?? state.channel).toUpperCase()} ${showById(state.channel)?.chapter ? "EPISODES" : "RECORDINGS"}`;
   else if (showPicked()) $("count").textContent = `${shown} ${state.view === "clock" ? (shown === 1 ? "DAY" : "DAYS") : shown === 1 ? "STREAM" : "STREAMS"} WITH ${showPicked()!.name.toUpperCase()}`;
   else $("count").textContent = state.kind !== null
@@ -1480,6 +1579,7 @@ export function initGuide(): void {
   // of the archive has transcripts (said.ts's list, fetched the first time).
   const help = $("search-help");
   const showHelp = () => {
+    if (filmBox) { help.hidden = true; return; }
     help.hidden = !tipsOpen && (!!search.value.trim() || document.activeElement !== search);
     $("search-tips").setAttribute("aria-expanded", String(tipsOpen));
     if (!help.hidden && !help.dataset.cover && saidSearch()) {
@@ -1496,12 +1596,18 @@ export function initGuide(): void {
   const PAUSE = 350;
   const runSearch = () => {
     clearTimeout(searchTimer);
+    if (filmBox) {
+      if (search.value === state.filmFind) return;
+      state.filmFind = search.value; state.sel = -1; render(); scrollTo(0, 0);
+      return;
+    }
     const q = search.value.trim();
     if (!q) { if (searching) leaveSearch(); return; }
     searchFor(q);
   };
   search.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { if (!help.hidden) { tipsOpen = false; showHelp(); } else if (searching) back(); }
+    if (e.key === "Escape" && filmBox) { search.value = ""; runSearch(); }
+    else if (e.key === "Escape") { if (!help.hidden) { tipsOpen = false; showHelp(); } else if (searching) back(); }
     else if (e.key === "Enter") { e.preventDefault(); typed = true; runSearch(); }
   });
   help.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the box focused while an example is clicked
@@ -1513,7 +1619,7 @@ export function initGuide(): void {
     showHelp();
     clearTimeout(searchTimer);
     if (!search.value.trim()) runSearch();
-    else searchTimer = setTimeout(runSearch, PAUSE);
+    else searchTimer = setTimeout(runSearch, filmBox ? 120 : PAUSE);
   });
   // The search page's own keys: BACK (or Esc) to the overview, SEARCH TIPS for the syntax.
   $("search-back").onclick = back;
@@ -1639,6 +1745,7 @@ async function refreshData(): Promise<boolean> {
   state.vods = rows.map(fromRow).sort((a, b) => b.start - a.start);
   for (const v of state.vods) v.chapters = full.get(v.id)?.chapters ?? had.get(v.id)?.chapters ?? v.chapters;
   state.embeds = embeds; state.kick = kick; thumbs = hashes;
+  if (films) { filmsAsked = null; await loadFilms(); }
   segsOf = new WeakMap();
   if (searchMod) void searchMod.then((m) => m.chaptersArrived(searching));
   if (!active || searching || !guide.childElementCount) unseen = true;
@@ -1710,6 +1817,7 @@ export async function showGuide(y: number): Promise<void> {
   let changed = false;
   if (isView(view) && view !== state.view) { state.view = view; state.sel = -1; changed = true; }
   if (channel !== state.channel) { state.channel = channel; changed = true; }
+  if (onMovies() && q.has("find") && q.get("find") !== state.filmFind.trim()) { state.filmFind = q.get("find")!; $<HTMLInputElement>("search").value = state.filmFind; changed = true; }
   if (rank !== undefined && rank !== state.embedRank) { state.embedRank = rank; changed = true; }
   const now = savedStamp();
   if (now !== stamp) {

@@ -436,6 +436,45 @@ span.blk.emb { cursor: pointer; }
   .month { scroll-margin-top: 18px; }
   .tile { scroll-margin-top: 8px; }
 }
+
+/* Boring mode's MOVIES: a line per film (guide.ts filmLine). The title's link covers the line. */
+.films-about { margin: 0 0 4px; max-width: 80ch; color: var(--muted); font-size: 13px; }
+.films-about a { color: var(--vfd); }
+.tiles.films { display: block; padding-bottom: 14px; }
+.film {
+  position: relative; display: grid; grid-template-columns: 5.6em 3.2em minmax(0, 5fr) 3em minmax(0, 3fr) minmax(0, 4fr) 4.4em; gap: 0 12px; align-items: baseline;
+  padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.35;
+  scroll-margin: calc(var(--bar-h, 41px) + var(--legend-h, 36px) + 8px) 0 12px;
+}
+.film > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.film .d { color: var(--vfd); }
+.film .d.wk { color: var(--vfd-dim); }
+.film .m, .film .len, .film .by, .film .note { color: var(--muted); }
+.film .len { text-align: right; }
+.film .ti { font-size: 14px; }
+.film .ti a { color: var(--text); text-decoration: none; }
+.film .ti a::after { content: ""; position: absolute; inset: 0; }
+.film .ti i { font-style: normal; color: var(--muted); }
+.film .rate { grid-column: 7; position: relative; justify-self: end; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-decoration: none; }
+.film .rate:hover, .film .rate:focus-visible { color: var(--vfd); text-decoration: underline; }
+.film:hover, .film:focus-within { background: var(--surface); }
+.film:hover .ti a { color: var(--vfd); }
+.film.sel { outline: 2px solid var(--vfd); outline-offset: -2px; }
+@media (max-width: 900px) {
+  .film { grid-template-columns: 5.6em 3.2em minmax(0, 1fr) 3em 4.4em; padding: 7px 4px; }
+  .film .by { grid-column: 3 / 5; grid-row: 2; }
+  .film .note { display: none; }
+  .film .rate { grid-column: 5; grid-row: 1; }
+}
+@media (max-width: 560px) {
+  .film { grid-template-columns: 5.4em minmax(0, 1fr) auto; gap: 1px 10px; }
+  .film .d { grid-column: 1; grid-row: 1; }
+  .film .m { grid-column: 1; grid-row: 2; }
+  .film .ti { grid-column: 2; grid-row: 1; white-space: normal; }
+  .film .len { grid-column: 3; grid-row: 1; }
+  .film .by { grid-column: 2; grid-row: 2; }
+  .film .rate { grid-column: 3; grid-row: 2; }
+}
 }
 
 /* The live dot's blink (.blk.emb.live.on, .live-badge); at the top level, outside #guide-view. */
