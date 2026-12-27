@@ -8,13 +8,6 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/26/18/45/PNYRbycc8lQN/media/hls/master.m3u8",
  "kick_id": "01a2b3ac-72e8-7094-9bf7-fe52089380b9",
  "ended": 1798335416,
- "embeds": [
-  {
-   "channel": "itspagi",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/JAaHvtwRyCoR/2026/12/27/16/47/G81nA5yu1308/media/hls/master.m3u8",
-   "start": 1798390054,
-   "title": "RAID TIME : hyjal . NO MICROPHONE, I'M IN THE WOODS. 1 MONITOR, CAN'T READ CHAT REEE"
-  }
- ],
- "checked": 1798398787
+ "embeds": [],
+ "checked": 1798402501
 }
