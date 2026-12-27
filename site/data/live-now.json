@@ -8,13 +8,6 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/26/18/45/PNYRbycc8lQN/media/hls/master.m3u8",
  "kick_id": "01a2b3ac-72e8-7094-9bf7-fe52089380b9",
  "ended": 1798335416,
- "embeds": [
-  {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/27/1/35/3ADVvRkKqDUD/media/hls/master.m3u8",
-   "start": 1798335366,
-   "title": "Snarkmas Eve!!!"
-  }
- ],
- "checked": 1798337752
+ "embeds": [],
+ "checked": 1798338243
 }
