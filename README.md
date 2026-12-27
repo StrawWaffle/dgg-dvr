@@ -271,7 +271,7 @@ with its time, a subject and a topic, to paste into the Last Week on Destiny she
   the sites' own start times were 7 s wrong on 27 Dec 2026). Glorp's window measures it from the player.
 - The sheet's own rows show between the lines, and a warning when the stream's block has no live link
   or can't be found, from `/now.json`'s `chapters_sheet` (`{id, gid, row, link, next, state}`; state is
-  `live`, `placeholder` or `other`; null when no block matches).
+  `live`, `kick` (a Kick link, as good as his live one), `placeholder` or `other`; null when no block matches).
 - Which block is his (`lwod_sheet.live_block`): the one with his live link; else by date and start time
   (Miami, 20 minutes either way), since the editors sometimes leave `youtu.be/TBD3` in until after the
   stream (24 Dec 2026: no live chapters at all); else a placeholder being filled in.

@@ -316,7 +316,7 @@ class Watcher:
             return
         self.lwod_checked = now
         import lwod_sheet
-        got = lwod_sheet.live_rows(d["youtube"], d.get("youtube_start") or d.get("start"), bool(d.get("live")), now)
+        got = lwod_sheet.live_rows(d["youtube"], d.get("youtube_start") or d.get("start"), bool(d.get("live")), now, d.get("kick_id"))
         rows, sheet = got["chapters"], got["sheet"]
         try:
             old = load_json(LIVE_CHAPTERS, {})

@@ -17,7 +17,7 @@ DAY = 46380  # 24 Dec 2026 as the sheet counts days
 def block(row, link, day=None, title=None, start=None, rows=(), empty=3):
     """{row: {column: (text, link)}} as the editors lay a stream out; rows: [(seconds, subject, topic)]."""
     tbd = link.startswith("TBD")
-    base = f"https://youtu.be/{link}"
+    base = link if link.startswith("http") else f"https://youtu.be/{link}"
     out = {row: {"G": (base, TEMPLATE if tbd else base), "H": ("?t=", None)},
            row + 1: {"B": (f"{day or 46357}.0", None), "C": (title or link, None),
                      "G": (f"Start time: {start or '1x:xxh'}{'' if not start else 'h'} Miami Steve", None)}}
@@ -60,6 +60,15 @@ class LiveBlock(unittest.TestCase):
 
     def test_the_live_link_wins(self):
         self.assertEqual(self.pick([block(2, "TBD2", DAY, "x", "13:55", ROWS), block(20, LIVE, DAY, "x", "9:00")]), 20)
+
+    def test_a_kick_link(self):
+        rec, other = "01a2b99f-6200-7c57-9219-82ca8ce2d3aa", "01a21e2e-df30-7e6e-89d9-53b9689fcb4c"
+        at = "https://kick.com/destiny/videos/"
+        found = self.found(block(2, UPLOAD, DAY - 1, "a", "13:55", ROWS), block(20, at + rec, None, "b", None, ROWS), block(40, "TBD4"))
+        self.assertEqual([(b["row"], b["kick"], len(b["rows"])) for b in found], [(2, None, 3), (20, rec, 3), (40, None, 1)])
+        self.assertEqual(ls.live_block(found, LIVE, START, True, START + 3600, rec)["row"], 20)
+        # Only the channel, or no recording known: by its date and start time.
+        self.assertEqual(self.pick([block(2, at + other, DAY, "a", "9:00", ROWS), block(20, "https://kick.com/destiny", DAY, "b", "13:55", ROWS)]), 20)
 
     def test_a_placeholder_is_found_by_its_start_time(self):
         earlier = block(2, "TBD2", DAY, "a", "9:10", ROWS)
