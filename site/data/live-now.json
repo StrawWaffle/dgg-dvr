@@ -9,11 +9,17 @@
  "kick_id": "01a2b99f-6200-7c57-9219-82ca8ce2d3aa",
  "embeds": [
   {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/28/3/12/zB5AttCBh4EA/media/hls/master.m3u8",
+   "start": 1798427536,
+   "title": "Snarkmas Eve!!!"
+  },
+  {
    "channel": "xqc",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/27/20/27/fRzQZFcUZyk4/media/hls/master.m3u8",
    "start": 1798403260,
    "title": "\ud83d\udc7eLIVE\ud83d\udc7eMEGACOOK \ud83d\udc7e NEW GAMES INC \ud83d\udc7eBIG UPDATES\ud83d\udc7eTAP IN\ud83d\udc7eBUILDING SOMETHING CRAZY\ud83d\udc7eWATCH THE EVOLUTION\ud83d\udc7eFROM IDEA TO REALITY\ud83d\udc7eNO SLEEP\ud83d\udc7e"
   }
  ],
- "checked": 1798410725
+ "checked": 1798427593
 }
