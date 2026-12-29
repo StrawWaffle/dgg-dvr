@@ -15,17 +15,11 @@
    "title": "DGG Radio"
   },
   {
-   "channel": "h3podcast",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/x1q0axC7AVVw/2026/12/28/23/15/wYwOo6I6Hrrs/media/hls/master.m3u8",
-   "start": 1798499750,
-   "title": "I'm About to Make (another) Huge Mistake"
-  },
-  {
    "channel": "imreallyimportant",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/WFzTWyJsYpTH/2026/12/28/22/50/5CALhX66jsZF/media/hls/master.m3u8",
    "start": 1798498208,
    "title": "\ud83d\udea8 TRUMP SAYS WE ATTACKED CUBA BECAUSE THEY FUNDED BLM \ud83d\udea8"
   }
  ],
- "checked": 1798501417
+ "checked": 1798502901
 }
