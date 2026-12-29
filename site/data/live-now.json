@@ -16,11 +16,17 @@
    "title": "DGG Radio"
   },
   {
+   "channel": "drt0",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/29/9/11/kYmi17pUt30n/media/hls/master.m3u8",
+   "start": 1798535469,
+   "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
+  },
+  {
    "channel": "unicorngoddess",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/ZfR7ZHcGyxjB/2026/12/29/6/16/aQmfq4PrsfxM/media/hls/master.m3u8",
    "start": 1798524989,
    "title": "\ua838\uaa80 \uaa96 \u1994\uaa96\u1945\u16d5 \u1945\uaaae\uaaae\uaa91\u263d  \u25ef  \u263e\n!voices !media"
   }
  ],
- "checked": 1798534964
+ "checked": 1798535526
 }
