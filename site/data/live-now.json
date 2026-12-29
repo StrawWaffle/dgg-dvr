@@ -10,12 +10,6 @@
  "ended": 1798510491,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/29/2/11/qr73nwDxGZfx/media/hls/master.m3u8",
-   "start": 1798510289,
-   "title": "Post Christmas Snark"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/28/9/29/rX0XuClUjOZN/media/hls/master.m3u8",
    "start": 1798450167,
@@ -28,5 +22,5 @@
    "title": "\ua838\uaa80 \uaa96 \u1994\uaa96\u1945\u16d5 \u1945\uaaae\uaaae\uaa91\u263d  \u25ef  \u263e\n!voices !media"
   }
  ],
- "checked": 1798534899
+ "checked": 1798534964
 }
