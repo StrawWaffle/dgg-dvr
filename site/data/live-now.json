@@ -10,6 +10,12 @@
  "ended": 1798510491,
  "embeds": [
   {
+   "channel": "anythingelse",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/29/12/6/JAaTsGAg2SgU/media/hls/master.m3u8",
+   "start": 1798545999,
+   "title": "US BOMBS CUBA?! - News & Politics - Something Else?"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/28/9/29/rX0XuClUjOZN/media/hls/master.m3u8",
    "start": 1798450167,
@@ -22,5 +28,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798540179
+ "checked": 1798546175
 }
