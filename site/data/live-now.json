@@ -10,6 +10,12 @@
  "ended": 1798510491,
  "embeds": [
   {
+   "channel": "adrianahlee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/thwHAHIviqRm/2026/12/29/1/49/UsyKcn6lVRSD/media/hls/master.m3u8",
+   "start": 1798508983,
+   "title": "OMEGLE MARATHON"
+  },
+  {
    "channel": "dariusirl",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/29/2/11/qr73nwDxGZfx/media/hls/master.m3u8",
    "start": 1798510289,
@@ -28,5 +34,5 @@
    "title": "\ud83d\udea8 TRUMP SAYS WE ATTACKED CUBA BECAUSE THEY FUNDED BLM \ud83d\udea8"
   }
  ],
- "checked": 1798510491
+ "checked": 1798510866
 }
