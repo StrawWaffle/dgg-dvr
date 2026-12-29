@@ -20,7 +20,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/28/9/29/rX0XuClUjOZN/media/hls/master.m3u8",
    "start": 1798450167,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "stale2000",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/FKsVFwQGBFqQ/2026/12/29/6/40/uD1SXMD9oar9/media/hls/master.m3u8",
+   "start": 1798526458,
+   "title": "Twitch CEO Simulator"
   }
  ],
- "checked": 1798517247
+ "checked": 1798528704
 }
