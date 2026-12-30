@@ -10,6 +10,12 @@
  "ended": 1798607349,
  "embeds": [
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/28/9/29/rX0XuClUjOZN/media/hls/master.m3u8",
+   "start": 1798450167,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "drt0",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/YpMTDVbnMQ3K/2026/12/30/8/33/yGyhp1S7AnT2/media/hls/master.m3u8",
    "start": 1798619590,
@@ -28,5 +34,5 @@
    "title": "\ud83e\uddbeLIVE\ud83e\uddbeCLICK\ud83e\uddbeQUICK\ud83e\uddbeDRAMA\ud83e\uddbeNEWS\ud83e\uddbeVIDEOS\ud83e\uddbeLOCK IN\ud83e\uddbeQUICKLYYY\ud83e\uddbeALERT\ud83e\uddbeBEST VIBE DEV 20202020202026\ud83e\uddbeFAST\ud83e\uddbe"
   }
  ],
- "checked": 1798619915
+ "checked": 1798620294
 }
