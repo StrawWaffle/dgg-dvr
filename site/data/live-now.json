@@ -7,6 +7,13 @@
  "title": "if we don't vibecode today I stg...",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/29/20/56/J37W0jy6C0Ew/media/hls/master.m3u8",
  "kick_id": "01a2c396-f908-7a10-abaa-2568d0361c78",
- "embeds": [],
- "checked": 1798602605
+ "embeds": [
+  {
+   "channel": "xqc",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/29/23/0/Fn2g5KjUYBfZ/media/hls/master.m3u8",
+   "start": 1798585239,
+   "title": "\ud83e\uddbeLIVE\ud83e\uddbeCLICK\ud83e\uddbeQUICK\ud83e\uddbeDRAMA\ud83e\uddbeNEWS\ud83e\uddbeVIDEOS\ud83e\uddbeLOCK IN\ud83e\uddbeQUICKLYYY\ud83e\uddbeALERT\ud83e\uddbeBEST VIBE DEV 20202020202026\ud83e\uddbeFAST\ud83e\uddbe"
+  }
+ ],
+ "checked": 1798607284
 }
