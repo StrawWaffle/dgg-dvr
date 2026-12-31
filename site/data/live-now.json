@@ -16,6 +16,12 @@
    "title": "Last Snark of the Year"
   },
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/30/9/29/wX7HjVgqD5fZ/media/hls/master.m3u8",
+   "start": 1798622971,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "reganxjeanne",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kQZuG7mdu6Vo/2026/12/30/21/59/jekXeHbAfhTB/media/hls/master.m3u8",
    "start": 1798667982,
@@ -28,5 +34,5 @@
    "title": "\u2605 Wouldst thou like to live deliciously? \u2605"
   }
  ],
- "checked": 1798689897
+ "checked": 1798693584
 }
