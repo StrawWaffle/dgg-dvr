@@ -10,17 +10,11 @@
  "ended": 1798711139,
  "embeds": [
   {
-   "channel": "anythingelse",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/bod1wwFtADm7/2026/12/31/12/10/9Brb5Gwc90ct/media/hls/master.m3u8",
-   "start": 1798719033,
-   "title": "COPPER TARRIFS!? New Year New Memes - News & Politics - Something Else?"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/29/YBkyFXeWJeHd/media/hls/master.m3u8",
    "start": 1798741796,
    "title": "DGG Radio"
   }
  ],
- "checked": 1798741847
+ "checked": 1798742155
 }
