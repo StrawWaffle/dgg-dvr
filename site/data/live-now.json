@@ -9,12 +9,6 @@
  "kick_id": "01a2caaf-bae0-7ae4-a507-d9354031ef2e",
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2026/12/31/1/43/rNt2fE5lV3To/media/hls/master.m3u8",
-   "start": 1798681405,
-   "title": "Last Snark of the Year"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/30/9/29/wX7HjVgqD5fZ/media/hls/master.m3u8",
    "start": 1798622971,
@@ -27,5 +21,5 @@
    "title": "\u2605 Wouldst thou like to live deliciously? \u2605"
   }
  ],
- "checked": 1798697028
+ "checked": 1798697834
 }
