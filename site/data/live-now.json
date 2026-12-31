@@ -16,6 +16,12 @@
    "title": "Last Snark of the Year"
   },
   {
+   "channel": "gemzar",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2026/12/31/2/46/nBy38qT9oKsH/media/hls/master.m3u8",
+   "start": 1798685197,
+   "title": "short stream where i speedrun finishing this drawing before the melatonin hits"
+  },
+  {
    "channel": "reganxjeanne",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kQZuG7mdu6Vo/2026/12/30/21/59/jekXeHbAfhTB/media/hls/master.m3u8",
    "start": 1798667982,
@@ -34,5 +40,5 @@
    "title": "\u2605 Wouldst thou like to live deliciously? \u2605"
   }
  ],
- "checked": 1798683776
+ "checked": 1798685383
 }
