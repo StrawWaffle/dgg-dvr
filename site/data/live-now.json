@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798667059,
- "kick_start": 1798667059,
- "youtube": "JH0KaAUI9T0",
- "youtube_start": 1798667067,
- "title": "Vibecoding Day 2",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/30/21/44/sfHJ9EYavC15/media/hls/master.m3u8",
- "kick_id": "01a2c8e9-3f38-7ab2-bef6-7e54d6700557",
- "ended": 1798681618,
+ "live": true,
+ "start": 1798696844,
+ "kick_start": 1798696844,
+ "youtube": "vEIclAwEkwE",
+ "youtube_start": 1798696847,
+ "title": "chillin' and relaxin'",
  "embeds": [
   {
    "channel": "dariusirl",
@@ -28,5 +25,5 @@
    "title": "\u2605 Wouldst thou like to live deliciously? \u2605"
   }
  ],
- "checked": 1798696899
+ "checked": 1798696962
 }
