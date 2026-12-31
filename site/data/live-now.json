@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798696844,
- "kick_start": 1798696844,
- "youtube": "vEIclAwEkwE",
- "youtube_start": 1798696847,
- "title": "chillin' and relaxin'",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/31/6/0/1bzlHpIpS1EU/media/hls/master.m3u8",
- "kick_id": "01a2caaf-bae0-7ae4-a507-d9354031ef2e",
- "ended": 1798711139,
+ "live": true,
+ "start": 1798748404,
+ "kick_start": 1798748404,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "VIBE CODE: SESSION 3",
  "embeds": [
   {
    "channel": "drt0",
@@ -22,5 +19,5 @@
    "title": "\ud83d\udc6aLIVE\ud83d\udc6aDRAMA\ud83d\udc6aLOCK IN\ud83d\udc6aPLAYTEST TODAY\ud83d\udc6aTRY THE SLOP TODAY\ud83d\udc6aI THINK?\ud83d\udc6aPULL UP\ud83d\udc6aBIG DAY TODAY\ud83d\udc6aALSO, 202027? ALREAD\ud83d\udc6aWOW\ud83d\udc6a"
   }
  ],
- "checked": 1798746936
+ "checked": 1798748464
 }
