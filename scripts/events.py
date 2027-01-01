@@ -32,6 +32,7 @@ OUT = ROOT / "site" / "data" / "events"
 BASE = os.environ.get("ARCHIVE_URL", "http://api:8000").rstrip("/")
 FIRST = date(2026, 11, 9)
 DAYS = 4
+MIXED = {"2026-11-09", "2026-11-21"}  # days with Linkers' events in them too (scripts/linkers_events.py): kept as they are
 TYPES = "DEATH,DONATION,SUBSCRIPTION,GIFTSUB,MASSGIFT,PIN,BAN,UNBAN,MUTE,UNMUTE"
 CLIP = re.compile(r"^https://r2cdn\.destiny\.gg/tts/clips/([\w-]+)\.mp3$")
 
@@ -99,6 +100,9 @@ def main():
     day = FIRST if "--all" in sys.argv or not OUT.exists() else max(FIRST, today - timedelta(days=DAYS))
     n = 0
     while day <= today:
+        if day.isoformat() in MIXED and (OUT / f"{day}.json").exists():
+            day += timedelta(days=1)
+            continue
         events = fetch(day)
         if events and not any(e.get("frame") for e in events):
             sys.exit("the archive's /events doesn't give frames: it needs the version with ?frame=true")

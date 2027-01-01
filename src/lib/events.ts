@@ -19,8 +19,8 @@ const MOD = { ban: "banned", unban: "unbanned", mute: "muted", unmute: "unmuted"
 export type ModKind = keyof typeof MOD;
 export const isMod = (kind: string): kind is ModKind => Object.hasOwn(MOD, kind);
 
-/** The first day there is (UTC): our own collector's. */
-export const EVENTS_FROM = Date.UTC(2026, 10, 9) / 1000;
+/** The first day there is (UTC): Linkers' log, then our own collector's from 9 Nov 2026 (which adds deaths and pins). */
+export const EVENTS_FROM = Date.UTC(2026, 0, 6) / 1000;
 
 /** The days (UTC) that [from, to) touches. */
 export function daysOf(from: number, to: number): string[] {

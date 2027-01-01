@@ -80,7 +80,8 @@ replays screen opens. `site/data/app.json` says which format they're in:
 - `events.py [--all]`: `site/data/events/<day>.json`, what chat showed between its messages since 9 Nov 2026
   and vyneer's logs leave out: deaths, donations (with the name of their TTS recording on
   r2cdn.destiny.gg), subs and gifts, pins, mutes and bans, from the archive's `/events?frame=true`. The archive has a
-  day after its nightly job, so they come a day late. `src/lib/events.ts` puts them among the chat's lines.
+  day after its nightly job, so they come a day late. Before that, from 6 Jan 2026,
+  they're Linkers' (`linkers_events.py`, run once; pizza's OK): no deaths or pins, and TTS from 27 Jul on. `src/lib/events.ts` puts them among the chat's lines.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
