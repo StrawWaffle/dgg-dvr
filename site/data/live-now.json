@@ -10,6 +10,12 @@
  "ended": 1798780264,
  "embeds": [
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
+   "start": 1798741972,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "gemzar",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/PPpYzbDTL5wG/2027/1/1/4/30/GG56iajSDc5r/media/hls/master.m3u8",
    "start": 1798777856,
@@ -22,5 +28,5 @@
    "title": "HAPPYNEWYEAR"
   }
  ],
- "checked": 1798781574
+ "checked": 1798781764
 }
