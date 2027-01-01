@@ -20,7 +20,13 @@
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
    "start": 1798741972,
    "title": "DGG Radio"
+  },
+  {
+   "channel": "nicklee",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/8uVVQNpjuZKD/2026/12/31/21/31/5DfR920Y0Z7J/media/hls/master.m3u8",
+   "start": 1798752664,
+   "title": "pre firework show and new watch"
   }
  ],
- "checked": 1798791824
+ "checked": 1798793240
 }
