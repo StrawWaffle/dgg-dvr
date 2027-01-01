@@ -31,6 +31,7 @@ import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
 import { initMoments, momentsGone, momentsTick } from "./moments";
+import { initRoom, roomId, roomRoute, roomTick } from "./room";
 import { clipSpan, clipTick, clipUrl, initClipLink, setClipSpan } from "./cliplink";
 export { miniTick };
 
@@ -66,7 +67,10 @@ export function shareUrl(t: number, msg?: string | null): string {
 
 /** Puts a link to this tape in the address bar, while the player is the view (not the miniplayer). */
 export function setAddress(url: string): void {
-  if (route() === "player") history.replaceState(null, "", url);
+  if (route() !== "player") return;
+  const id = roomId(); // watching together: a reload comes back to the room
+  if (id) { const u = new URL(url, location.href); u.searchParams.set("room", id); url = u.toString(); }
+  history.replaceState(null, "", url);
 }
 
 // The address bar follows playback (each whole second, replacing rather than adding history),
@@ -169,6 +173,7 @@ async function tick() {
   if (route() !== "player") miniTick();
   sayWhere(t);
   drawBar();
+  roomTick(t);
   // A live stream grows (YouTube's, or Kick's recording as it's written): its length is the
   // player's, asked again as it plays.
   const v = state.vod;
@@ -476,6 +481,7 @@ function tapeTitle() {
 
 export async function playerRoute(u: URL): Promise<void> {
   const q = u.searchParams;
+  roomRoute(q.get("room"));
   const msg = q.get("m"), part = parseClip(q.get("clip"));
   let t = part ? part.a : parseTime(q.get("t"));
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
@@ -555,6 +561,7 @@ export function initPlayer(): void {
   initQol();
   initClip();
   initClipLink();
+  initRoom();
   initSearch();
   initChatters();
   initMini();

@@ -1,0 +1,200 @@
+// Watching together (src/player/room.ts is the browser's side): a room is a tape, where it is and
+// whether it plays, the people in it and what they've said. Everything is in memory and goes with the
+// room: when it has been empty for EMPTY_MS, or when this service restarts.
+//
+// A room's id is the hash of its host's key (roomId), so the host's browser can open the same room
+// again after a restart, and nobody else can: the link gives away the id, never the key.
+//
+// Messages are JSON, {t: type, …}. From a browser: hello, play, tape, say, grant, host, remove, ping.
+// To it: welcome, people, play, tape, said, note, no (why it was refused, final), pong.
+import { createHash, randomBytes } from "node:crypto";
+
+export const ROOM_MAX = 200;      // people; a limit for the server's sake, not for the room's
+const ROOMS_MAX = 500;
+const EMPTY_MS = 10 * 60_000;
+const SAID_KEPT = 150;            // messages somebody joining sees
+const SAID_LENGTH = 500;
+const SAY_BURST = 6, SAY_PER_MS = 1500; // six at once, then one every 1.5 s
+const ACT_BURST = 20, ACT_PER_MS = 250;
+
+export const roomId = (key: string) => createHash("sha256").update(`room:${key}`).digest("base64url").slice(0, 16);
+
+/** Somebody's connection, as the room needs it. */
+export interface Line { send(m: object): void; close(): void }
+export interface Person { id: string; name: string; guest: boolean; host: boolean; control: boolean }
+/** Where the tape is: at `at` seconds at the server's time `ts`, going at `rate` when playing. */
+export interface Play { at: number; playing: boolean; rate: number; ts: number }
+interface Said { id: number; from: string; name: string; guest: boolean; text: string; ts: number }
+interface Member extends Person { line: Line; back: string; ip: string; account: string | null; say: Bucket; act: Bucket }
+interface Room { id: string; tape: string; play: Play; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; control: boolean; host: boolean; at: number }>; empty: number; n: number }
+interface Bucket { left: number; at: number }
+
+const TAPE_KEYS: Record<string, RegExp> = {
+  v: /^[\w-]{11}$/, kick: /^https:\/\/stream\.kick\.com\/[\w./-]+\.m3u8$/, start: /^\d{9,11}$/, exp: /^\d{9,11}$/,
+  chat: /^\d{9,11}$/, len: /^\d{2,6}$/, film: /^\d{1,6}$/, run: /^\d{1,6}$/, live: /^1$/, ch: /^[\w-]{1,40}$/, title: /^[^\u0000-\u001f]{1,200}$/,
+};
+/** A tape as a query of the player's own (watch.html?…), only the parts that say which tape; null if it names none. */
+export function cleanTape(q: unknown): string | null {
+  if (typeof q !== "string" || q.length > 1500) return null;
+  const out = new URLSearchParams();
+  for (const [k, v] of new URLSearchParams(q)) if (TAPE_KEYS[k]?.test(v) && !out.has(k)) out.set(k, v);
+  return out.has("v") || out.has("kick") || out.has("chat") ? out.toString() : null;
+}
+/** A name somebody typed: letters, digits, _ and single spaces. */
+export function cleanName(s: unknown): string | null {
+  const n = typeof s === "string" ? s.normalize("NFKC").replace(/\s+/g, " ").trim() : "";
+  return /^[\p{L}\p{N}_][\p{L}\p{N}_ -]{0,23}$/u.test(n) ? n : null;
+}
+const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+
+export const placeAt = (p: Play, now: number) => (p.playing ? p.at + ((now - p.ts) / 1000) * p.rate : p.at);
+
+export class Rooms {
+  readonly rooms = new Map<string, Room>();
+  private now: () => number;
+  constructor(now: () => number = Date.now) { this.now = now; }
+
+  /** Somebody new: the first message has to be hello. */
+  join(line: Line, who: { ip: string; user: { dggId: string; username: string } | null }): { message(m: unknown): void; gone(): void } {
+    let me: Member | null = null, room: Room | null = null;
+    const refuse = (why: string) => { line.send({ t: "no", why }); line.close(); };
+    return {
+      message: (raw) => {
+        const m = obj(raw);
+        if (m.t === "ping") { line.send({ t: "pong", c: m.c ?? null, now: this.now() }); return; }
+        if (!me || !room) {
+          if (m.t !== "hello") return;
+          const r = this.hello(line, who, m);
+          if (typeof r === "string") refuse(r); else [room, me] = r;
+          return;
+        }
+        if (room.people.get(me.id) !== me) return; // removed, or taken over by the same person's new connection
+        this.heard(room, me, m);
+      },
+      gone: () => { if (room && me && room.people.get(me.id) === me) this.leave(room, me); },
+    };
+  }
+
+  private hello(line: Line, who: { ip: string; user: { dggId: string; username: string } | null }, m: Record<string, unknown>): [Room, Member] | string {
+    this.sweep();
+    const key = typeof m.key === "string" && /^[\w-]{20,80}$/.test(m.key) ? m.key : null;
+    const id = key ? roomId(key) : typeof m.room === "string" ? m.room : "";
+    let room = this.rooms.get(id);
+    if (!room) {
+      const tape = cleanTape(m.tape);
+      if (!key) return "gone"; // only its host can open it (again)
+      if (!tape) return "tape";
+      if (this.rooms.size >= ROOMS_MAX) return "full";
+      const p = obj(m.play);
+      room = { id, tape, people: new Map(), said: [], removed: new Set(), left: new Map(), empty: 0, n: 0,
+        play: { at: num(p.at, 0, 1e6) ?? 0, playing: p.playing === true, rate: num(p.rate, .25, 4) ?? 1, ts: this.now() } };
+      this.rooms.set(id, room);
+    }
+    const account = who.user?.dggId ?? null;
+    if (room.removed.has(account ? `a${account}` : `i${who.ip}`)) return "removed";
+    if (room.people.size >= ROOM_MAX) return "full";
+    const name = who.user?.username ?? cleanName(m.name);
+    if (!name) return "name";
+    // Back after a dropped connection: the same person, with what they could do.
+    const back = typeof m.back === "string" ? m.back : "";
+    const was = back ? room.left.get(back) ?? [...room.people.values()].find((p) => p.back === back) ?? null : null;
+    if (was && "line" in was) { room.people.delete(was.id); was.line.close(); }
+    if (back) room.left.delete(back);
+    const first = !([...room.people.values()].some((p) => p.host) || [...room.left.values()].some((l) => l.host && this.now() - l.at < 30_000));
+    const host = was ? was.host : !!key && first;
+    const taken = new Set([...room.people.values()].map((p) => p.name.toLowerCase()));
+    let shown = name;
+    if (!who.user) for (let i = 2; taken.has(shown.toLowerCase()); i++) shown = `${name} ${i}`;
+    const me: Member = { id: was?.id ?? randomBytes(6).toString("base64url"), name: shown, guest: !who.user, host, control: host || !!was?.control,
+      line, back: back && was ? back : randomBytes(18).toString("base64url"), ip: who.ip, account, say: { left: SAY_BURST, at: this.now() }, act: { left: ACT_BURST, at: this.now() } };
+    room.people.set(me.id, me);
+    room.empty = 0;
+    line.send({ t: "welcome", room: room.id, you: me.id, back: me.back, tape: room.tape, play: room.play, said: room.said, people: this.people(room), now: this.now() });
+    if (!was) this.note(room, `${shown} joined`, me);
+    this.tell(room, { t: "people", people: this.people(room) }, me);
+    return [room, me];
+  }
+
+  private heard(room: Room, me: Member, m: Record<string, unknown>): void {
+    const other = typeof m.id === "string" ? room.people.get(m.id) : undefined;
+    if (m.t === "say") {
+      const text = typeof m.text === "string" ? m.text.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, SAID_LENGTH) : "";
+      if (!text) return;
+      if (!this.take(me.say, SAY_BURST, SAY_PER_MS)) { me.line.send({ t: "note", text: "Slow down a little: that wasn't sent." }); return; }
+      const said: Said = { id: ++room.n, from: me.id, name: me.name, guest: me.guest, text, ts: this.now() };
+      room.said.push(said);
+      if (room.said.length > SAID_KEPT) room.said.shift();
+      this.tell(room, { t: "said", said });
+      return;
+    }
+    if (!this.take(me.act, ACT_BURST, ACT_PER_MS)) return;
+    if (m.t === "play" && me.control) {
+      const at = num(m.at, 0, 1e6);
+      if (at === null) return;
+      room.play = { at, playing: m.playing === true, rate: num(m.rate, .25, 4) ?? 1, ts: this.now() };
+      this.tell(room, { t: "play", play: room.play, by: me.id });
+    } else if (m.t === "tape" && me.control) {
+      const tape = cleanTape(m.tape);
+      if (!tape || tape === room.tape) return;
+      room.tape = tape;
+      room.play = { at: num(m.at, 0, 1e6) ?? 0, playing: false, rate: 1, ts: this.now() };
+      this.tell(room, { t: "tape", tape, play: room.play, by: me.id });
+      this.note(room, `${me.name} put on another stream`);
+    } else if (me.host && other && other !== me) {
+      if (m.t === "grant" && !other.host) {
+        other.control = m.on === true;
+        this.note(room, other.control ? `${other.name} can control the video now` : `${other.name} can't control the video any more`);
+      } else if (m.t === "host") {
+        me.host = false; other.host = other.control = true; // who hands it over keeps control
+        this.note(room, `${other.name} is the host now`);
+      } else if (m.t === "remove") {
+        room.removed.add(other.account ? `a${other.account}` : `i${other.ip}`);
+        room.people.delete(other.id);
+        other.line.send({ t: "no", why: "removed" });
+        other.line.close();
+        this.note(room, `${other.name} was removed`);
+      } else return;
+      this.tell(room, { t: "people", people: this.people(room) });
+    }
+  }
+
+  private leave(room: Room, me: Member): void {
+    room.people.delete(me.id);
+    room.left.set(me.back, { id: me.id, control: me.control, host: me.host, at: this.now() });
+    if (!room.people.size) {
+      room.empty = this.now();
+      room.play = { ...room.play, at: placeAt(room.play, this.now()), playing: false, ts: this.now() }; // waits where it was
+      return;
+    }
+    this.note(room, `${me.name} left`);
+    this.tell(room, { t: "people", people: this.people(room) });
+  }
+
+  /** Every few seconds (main.ts): a host gone for half a minute gives the room to who has control, or the longest here. */
+  sweep(): void {
+    const t = this.now();
+    for (const room of this.rooms.values()) {
+      if (!room.people.size) { if (t - room.empty > EMPTY_MS) this.rooms.delete(room.id); continue; }
+      for (const [k, l] of room.left) if (t - l.at > EMPTY_MS) room.left.delete(k);
+      const all = [...room.people.values()];
+      if (all.some((p) => p.host) || [...room.left.values()].some((l) => l.host && t - l.at < 30_000)) continue;
+      const next = all.find((p) => p.control) ?? all[0]!;
+      for (const l of room.left.values()) l.host = false;
+      next.host = next.control = true;
+      this.note(room, `${next.name} is the host now`);
+      this.tell(room, { t: "people", people: this.people(room) });
+    }
+  }
+
+  private people = (room: Room): Person[] => [...room.people.values()].map(({ id, name, guest, host, control }) => ({ id, name, guest, host, control }));
+  private tell(room: Room, m: object, but?: Member): void { for (const p of room.people.values()) if (p !== but) p.line.send(m); }
+  private note(room: Room, text: string, but?: Member): void { this.tell(room, { t: "note", text }, but); }
+  private take(b: Bucket, burst: number, per: number): boolean {
+    const t = this.now();
+    b.left = Math.min(burst, b.left + (t - b.at) / per); b.at = t;
+    if (b.left < 1) return false;
+    b.left--;
+    return true;
+  }
+}

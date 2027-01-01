@@ -1,5 +1,6 @@
 // Chapters on the player: the list beside chat, skipping kinds of chapter, snapping strip
 // clicks to chapter starts, and the end card.
+import { roomLeads, roomShown, roomSplit } from "./room";
 import { KINDS, chapterBody, kindColor, kindOf, labelKind } from "../lib/kinds";
 import { cleanTitle, fmt } from "../lib/time";
 import { sheetRowUrl, watchUrl } from "../lib/links";
@@ -22,24 +23,30 @@ const chapterText = (i: number) => chapterBody(vod().chapters[i]![1]);
 const kindName = (i: number) => KINDS[chapterKind(i)]![0];
 
 // ---------- the side panel: chat, chapters, what was said (readalong.ts), or a search ----------
-type Side = "chat" | "chapters" | "said" | "search";
+type Side = "chat" | "chapters" | "said" | "search" | "room";
 export let side: Side = "chat";
 /** Whether the tape has a transcript (readalong.ts finds out after it opens). */
 let hasSaid = false;
 export function setHasSaid(has: boolean): void { hasSaid = has; $("ptab-said").hidden = !has; if (!has && !$("read-panel").hidden) showSide(side); }
+/** The tab showing beside the video. */
+export const sideShown = (): Side => side;
 export function showSide(which: Side): void {
   side = which;
-  store("dvr:side", which);
+  if (which !== "room") store("dvr:side", which); // the next visit opens on chat, not on a room
   const hasCh = !!(state.vod && state.vod.chapters.length);
   if ((which === "chapters" && !hasCh) || (which === "said" && !hasSaid)) which = "chat";
   $("side-tabs").hidden = false;
   $("ptab-chapters").hidden = !hasCh;
   $("ptab-said").hidden = !hasSaid;
-  for (const [tab, panel] of [["chat", "lines"], ["chapters", "chap-list"], ["said", "read-panel"], ["search", "search-panel"]] as const) {
+  for (const [tab, panel] of [["room", "room-panel"], ["chat", "lines"], ["chapters", "chap-list"], ["said", "read-panel"], ["search", "search-panel"]] as const) {
     $(`ptab-${tab}`).setAttribute("aria-selected", String(which === tab));
     $(panel).hidden = which !== tab;
   }
-  $("resume").hidden = which !== "chat" || pinned;
+  const both = which === "room" && roomSplit(); // the replayed chat over the room's
+  if (both) $("lines").hidden = false;
+  $("chat").classList.toggle("split", both);
+  $("resume").hidden = !(which === "chat" || both) || pinned;
+  roomShown(which === "room");
   listNow = -2; // scroll the playing chapter into view
   if (which === "search") { $("chat-search").focus(); runSearch(); }
 }
@@ -178,6 +185,7 @@ function endFast() {
   showRate();
 }
 function checkFast() {
+  if (roomLeads()) return;
   const i = chapterAt(now());
   const fast = i >= 0 && i !== allowed && isFast(i) && fastRate > userRate;
   if (fast && fastI !== i) {
@@ -203,6 +211,7 @@ export function chapterTick(t: number): void {
   if (i !== lastI && i !== allowed) allowed = -1;
   lastI = i; lastT = t;
   checkFast();
+  if (roomLeads()) return; // the room says where the video goes
   if (!ranInto || i < 0 || i === allowed || !isSkipped(i)) return;
   let j = i;
   while (j < ch.length && isSkipped(j)) j++;

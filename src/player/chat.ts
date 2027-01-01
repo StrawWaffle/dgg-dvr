@@ -314,8 +314,7 @@ function eventLine(li: HTMLElement, m: ChatMessage) {
 }
 // A donor who wasn't signed in: a person with a question mark where the flairs go, and the name as
 // plain text, in no colour and linked to nobody. Hover says why; a tap does on phones.
-function guestName(m: ChatMessage): HTMLElement[] {
-  const why = `Not signed in: this donor typed the name "${m.nick}" themselves, so it may not be who it says.`;
+function guestName(m: ChatMessage, why = `Not signed in: this donor typed the name "${m.nick}" themselves, so it may not be who it says.`): HTMLElement[] {
   const b = document.createElement("button"), name = document.createElement("span");
   b.type = "button"; b.className = "guest"; b.title = why; b.setAttribute("aria-label", why); b.innerHTML = icon("guest", 16);
   b.onclick = () => toast(why, null);
@@ -368,6 +367,58 @@ function drawCombo(c: Combo) {
   c.li.replaceChildren(...(c.time ? [c.time] : []), text, tag);
 }
 function endCombo() { if (combo && !combo.done) { combo.done = true; drawCombo(combo); } combo = null; }
+
+// ---------- another chat drawn the same way (the room's, room.ts) ----------
+/** Emotes there are now, for finishing a word. */
+export const emoteNames = (): string[] => { const t = Date.now() / 1000; return hist ? [...hist.names.keys()].filter((e) => hist!.emoteAt(e, t)) : []; };
+// A room talks with today's emotes, while the page's stylesheet is the replayed moment's: today's
+// own sheet, for the room's list only (@scope).
+let today: Promise<void> | null = null;
+function todaysEmotes(box: string): Promise<void> {
+  today ??= loadHistory().then(async () => {
+    const v = hist!.inForce("emotes/emotes.css", Date.now() / 1000);
+    if (!v) return;
+    const css = await fetch(HIST + v.file).then((r) => (r.ok ? r.text() : ""));
+    const dir = new URL(HIST + v.file, location.href), s = document.createElement("style");
+    s.textContent = `@scope (#${box}) {\n${css.replace(/url\((["']?)(?!data:|https?:)([^"')]+)\1\)/g, (_, _q, path: string) => `url("${new URL(path, dir).href}")`)}\n}`;
+    document.head.append(s);
+  }).catch(() => { today = null; });
+  return today;
+}
+export interface FeedLine { name: string; guest: boolean; text: string; ts: number }
+/** A list of chat of its own in `ol`, with combos, emotes and greentext as the replay draws them. */
+export function feed(ol: HTMLElement) {
+  let run: Combo | null = null, lone: { emote: string; li: HTMLElement } | null = null, stuck = true;
+  ol.addEventListener("scroll", () => { stuck = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 40; });
+  const end = () => { if (run) { run.done = true; drawCombo(run); run = null; } };
+  const put = (li: HTMLElement) => { ol.append(li); while (ol.children.length > KEEP) ol.firstElementChild!.remove(); if (stuck) ol.scrollTop = ol.scrollHeight; };
+  const draw = (m: FeedLine) => {
+    const ts = Date.now() / 1000, w = m.text.trim(), e = /\s/.test(w) ? null : emoteAt(w, ts);
+    if (e && run?.emote === e) { run.count++; drawCombo(run); return; }
+    if (e && lone?.emote === e) { run = { emote: e, li: lone.li, time: lone.li.querySelector("time"), count: 2, done: false }; drawCombo(run); lone = null; return; }
+    end();
+    const li = document.createElement("li"), t = document.createElement("time"), ctrl = document.createElement("span");
+    li.className = "msg-chat msg-user";
+    t.className = "time"; t.textContent = new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    ctrl.className = "ctrl"; ctrl.textContent = ": ";
+    const name = m.guest ? guestName({ ts, n: 0, nick: m.name, text: "", flairs: [] }, `Not signed in: "${m.name}" is a name they typed themselves.`) : [Object.assign(document.createElement("span"), { className: "user", textContent: m.name })];
+    li.append(t, ...name, ctrl, renderText(m.text, ts));
+    lone = e ? { emote: e, li } : null;
+    put(li);
+  };
+  let waiting: FeedLine[] | null = null; // until the emotes are known
+  return {
+    add(m: FeedLine) {
+      if (emotesKnown() && !waiting) { draw(m); return; }
+      if (waiting) { waiting.push(m); return; }
+      waiting = [m];
+      void todaysEmotes(ol.id).finally(() => { const w = waiting ?? []; waiting = null; w.forEach(draw); });
+    },
+    note(text: string) { end(); lone = null; const li = document.createElement("li"); li.className = "note"; li.textContent = text; put(li); },
+    clear() { ol.textContent = ""; run = null; lone = null; stuck = true; void todaysEmotes(ol.id); },
+    toEnd() { stuck = true; ol.scrollTop = ol.scrollHeight; },
+  };
+}
 
 let lines: HTMLOListElement;
 /** Whether chat follows the newest line (scrolled up: it stays put). */

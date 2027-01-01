@@ -10,6 +10,7 @@
 //                     /api/admin, /api/whitelist[/remove]
 //                     An entry's role is search access, or LWOD editor: that plus the tagging page
 //   GET  /tag         the tagging page and its API, for LWOD editors and admins: tag.ts
+//   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";

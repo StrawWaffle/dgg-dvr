@@ -111,6 +111,12 @@ The pages are Astro 7 and TypeScript, no UI framework:
   on N victims", each later catch, `!aegis`), emote moments from how many people used an emote in 15 s
   against how often this stream uses it, polls from `data/polls`. EMOTES on the deck makes the strip
   count the people using the emotes picked.
+- `src/player/room.ts` (`src/lib/rooms.ts`): watching together, the ROOM tab. A room is a link (`&room=<id>`): play, pause, seeks,
+  speed and the stream itself are shared, and people talk in a chat drawn by `chat.ts`'s `feed`. The server is the sign-in
+  service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops
+  the rooms for a moment: browsers reconnect, and the host's (which holds the room's key) opens the room again. The
+  server's clock is the one everybody keeps to. The host gives and takes the remote, hands the room over, removes people.
+  Names are typed (shown with the guest icon) or a destiny.gg account's.
 - `src/player/cliplink.ts`: links to a part (`&clip=1h2m3s-1h2m33s`), for any tape: it opens at IN and
   stops at OUT. Everything is in the link.
 - `src/guide/`: the overview. `src/player/`: the player, one module per part
