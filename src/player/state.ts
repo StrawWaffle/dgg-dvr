@@ -23,7 +23,7 @@ export interface Player {
   isMuted(): boolean;
   getVideoData(): { title?: string; author?: string; isLive?: boolean };
   /** YouTube's own state, not in its documentation: what of a live stream can be reached, and the time of day it was filmed. */
-  playerInfo?: { progressState?: { seekableStart?: number; seekableEnd?: number; duration?: number; isAtLiveHead?: boolean }; mediaReferenceTime?: number };
+  playerInfo?: { progressState?: { seekableStart?: number; seekableEnd?: number; duration?: number; loaded?: number; offset?: number }; mediaReferenceTime?: number };
   loadVideoById?(o: { videoId: string; startSeconds?: number }): void;
   /** YouTube's: takes its frame down. */
   destroy?(): void;
@@ -83,13 +83,16 @@ export const playing = () => state.ready && state.player!.getPlayerState() === 1
 /** The playing time, or where the tape opens before the player is ready. */
 export const now = () => (state.ready ? state.player!.getCurrentTime() || 0 : state.openAt);
 
-/** A YouTube stream that's live now: from where to where it can be watched, and whether this is its newest moment.
+/** A YouTube stream that's live now: from where to where it can be watched (the end moves in steps of some
+ * seconds), and how many seconds the player has ready after this one. (Its isAtLiveHead says yes up to ten seconds behind.)
  * Its seconds count from when it went live, the same for everybody. null: not live. */
-export function onAir(): { from: number; to: number; head: boolean } | null {
+export function onAir(): { from: number; to: number; ahead: number } | null {
   const p = state.player;
   if (!p || !state.ready || p.isKick || p.isClock || !p.getVideoData?.()?.isLive) return null;
-  const s = p.playerInfo?.progressState, to = Math.max(s?.seekableEnd ?? 0, s?.duration ?? 0) || p.getDuration() || 0;
-  return to ? { from: s?.seekableStart ?? 0, to, head: s?.isAtLiveHead ?? to - p.getCurrentTime() < 15 } : null;
+  const s = p.playerInfo?.progressState, filmed = p.playerInfo?.mediaReferenceTime ?? 0, t = p.getCurrentTime();
+  // After loading anew YouTube's end can be an hour too far: what's on was filmed at `filmed`, so live is at most that long ago.
+  const to = Math.min(Math.max(s?.seekableEnd ?? 0, s?.duration ?? 0) || p.getDuration() || 0, filmed > 1e9 ? Math.max(t, t + Date.now() / 1000 - filmed) : Infinity);
+  return to ? { from: s?.seekableStart ?? 0, to, ahead: s?.loaded ? s.loaded + (s.offset ?? 0) - t : 99 } : null;
 }
 
 /** A time on the tape as the player shows it: a film's replay counts from the film's start. */

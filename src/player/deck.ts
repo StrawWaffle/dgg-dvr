@@ -31,7 +31,7 @@ export function drawDisplay(t: number): void {
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
   const live = onAir();
-  counter.set(!live ? shown(t) : live.head || live.to - t < 15 ? "LIVE" : `-${fmt(live.to - t)}`);
+  counter.set(!live ? shown(t) : live.to - t < 10 ? "LIVE" : `-${fmt(live.to - t)}`);
   $("emotes").hidden = !!vod().noChat;
   $("strip-box").hidden = !!live && live.to > 2 * 86400; // a stream that never ends: its strip would be mostly out of reach
   const chs = vod().chapters;

@@ -31,7 +31,7 @@ import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
 import { initMoments, momentsGone, momentsTick } from "./moments";
-import { initRoom, roomId, roomRoute, roomTape, roomTick } from "./room";
+import { initRoom, roomId, roomRoute, roomTape, roomTick, youActed } from "./room";
 import { clipSpan, clipTick, clipUrl, initClipLink, setClipSpan } from "./cliplink";
 export { miniTick };
 
@@ -348,7 +348,7 @@ function wire() {
   // these keys nor YouTube's speed keys reach (the embed has none), so focus comes straight back.
   window.addEventListener("blur", () => setTimeout(() => {
     const a = document.activeElement;
-    if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) (a as HTMLElement).blur();
+    if (a && a.tagName === "IFRAME" && a.closest("#player-wrap")) { youActed(); (a as HTMLElement).blur(); }
   }, 0));
   // A Kick recording's <video> too: with the focus in its own controls Chrome's arrows jump 1% of the
   // recording (over a minute) and its seek bar keeps the keys from the page. Reached with Tab, it keeps it.

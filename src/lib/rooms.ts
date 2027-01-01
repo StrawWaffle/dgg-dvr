@@ -37,8 +37,8 @@ export function touched(a: Look, b: Look): boolean {
  * Glorp catches up with live. 1: in step. going: it's already at it, and goes on until it's close. */
 export function keepUp(gap: number, going: boolean): number | "jump" {
   const a = Math.abs(gap);
-  if (a > (gap > 0 ? 8 : 4)) return "jump";
-  return a > 1.2 || (going && a > .3) ? (gap > 0 ? 1.25 : .75) : 1;
+  if (a > (gap > 0 ? 8 : 2)) return "jump"; // back is quick: it has just been played
+  return a > .8 || (going && a > .25) ? (gap > 3 ? 1.5 : gap > 0 ? 1.25 : .75) : 1;
 }
 /** The player's speed nearest to `want` on its side of the room's speed `base`; null: it has none. */
 export function speedFor(rates: number[], base: number, want: number): number | null {
@@ -48,9 +48,10 @@ export function speedFor(rates: number[], base: number, want: number): number | 
 }
 /** Seconds until `gap` is made up at `rate`; the room goes on at `base`, or waits (0). */
 export const madeUpIn = (gap: number, rate: number, base: number) => (rate > base ? gap / (rate - base) : Infinity);
-/** "42 MIN", "1 H 5 MIN", "40 S": rounded, so it doesn't change every second. */
+/** "42 MIN", "1 H 5 MIN", "40 S", "3 S": rounded, so it doesn't change every second. */
 export function about(s: number): string {
-  if (s < 100) return `${Math.max(10, Math.round(s / 10) * 10)} S`;
+  if (s < 10) return `${Math.max(1, Math.round(s))} S`;
+  if (s < 100) return `${Math.round(s / 10) * 10} S`;
   const m = Math.round(s / 60);
   return m < 60 ? `${m} MIN` : `${Math.floor(m / 60)} H${m % 60 ? ` ${m % 60} MIN` : ""}`;
 }

@@ -126,6 +126,12 @@ The pages are Astro 7 and TypeScript, no UI framework:
 - In a room small gaps are made up by playing a little faster or slower (`keepUp`), bigger ones by a jump. CATCH UP
   (`catchUp` in `room.ts`) plays at 1.25 to 2x from here, or from where the room began (`from`, kept by the server), until
   it's level; the bar under the video has it for who comes late or went off on their own.
+- Players move by themselves (starting, loading, a live stream finding its place, ads), so a guest only leaves the room's
+  time when they pressed or clicked something (`theirDoing`), YouTube's frame included. The player that last played, paused
+  or moved it leads: it isn't corrected, it says where it is. Live streams: judge by what's loaded (`ahead`), not by
+  YouTube's isAtLiveHead, which says yes up to ten seconds behind. Behind live, GO LIVE and CATCH UP, for the room too.
+- Trying this with real YouTube: a visible Chrome window (not headless) on the site's own address, the local build routed
+  in. YouTube stops feeding such a browser after about 50 s (error 5, also in a bare embed): that isn't the page.
 - A YouTube stream that's live (`onAir` in `state.ts`): its seconds count from when it went live, the same for everybody,
   so links and rooms work as for any tape; YouTube lets viewers back about 12 hours. Its start comes from YouTube's player
   (`mediaReferenceTime`). One running for over two days opens without chat. `&nochat=1`, NO CHAT in the dialog: just the

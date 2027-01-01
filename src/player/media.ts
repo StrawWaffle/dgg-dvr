@@ -3,6 +3,7 @@
 // and forward, previous and next chapter (as the deck's chapter keys), and scrubbing to a time.
 // It works fully for Kick recordings, which play in this page. A YouTube tape plays inside YouTube's
 // own frame, and the browser may show that frame's session instead of this one.
+import { youActed } from "./room";
 import { cleanTitle } from "../lib/time";
 import { state, vod } from "./state";
 
@@ -12,7 +13,7 @@ export interface MediaKeys { toggle: (play: boolean) => void; skip: (s: number) 
 
 export function initMedia(keys: MediaKeys): void {
   if (!ms) return;
-  const set = (a: MediaSessionAction, fn: MediaSessionActionHandler) => { try { ms.setActionHandler(a, fn); } catch { /* not offered here */ } };
+  const set = (a: MediaSessionAction, fn: MediaSessionActionHandler) => { try { ms.setActionHandler(a, (d) => { youActed(); fn(d); }); } catch { /* not offered here */ } };
   set("play", () => keys.toggle(true));
   set("pause", () => keys.toggle(false));
   set("seekbackward", (d) => keys.skip(-(d.seekOffset || 10)));

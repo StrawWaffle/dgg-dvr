@@ -23,7 +23,7 @@ describe("watching together", () => {
     expect(tapeKey("v=abc&nochat=1")).toBe(tapeKey("v=abc&start=9"));
   });
   it("makes up a small gap by speed, a big one with a jump", () => {
-    expect([.5, 2, 8.5, -2, -5].map((g) => keepUp(g, false))).toEqual([1, 1.25, "jump", .75, "jump"]);
+    expect([.5, 2, 5, 8.5, -1.5, -3].map((g) => keepUp(g, false))).toEqual([1, 1.25, 1.5, "jump", .75, "jump"]);
     expect([keepUp(.5, true), keepUp(.2, true), keepUp(-.5, true)]).toEqual([1.25, 1, .75]); // goes on until it's close
   });
   it("picks a speed the player has", () => {
@@ -32,6 +32,6 @@ describe("watching together", () => {
   });
   it("says how long it takes", () => {
     expect([madeUpIn(600, 1.5, 1), madeUpIn(600, 2, 0), madeUpIn(600, 1, 1)]).toEqual([1200, 300, Infinity]);
-    expect([3, 42, 130, 2520, 3600, 3900].map(about)).toEqual(["10 S", "40 S", "2 MIN", "42 MIN", "1 H", "1 H 5 MIN"]);
+    expect([3, 42, 130, 2520, 3600, 3900].map(about)).toEqual(["3 S", "40 S", "2 MIN", "42 MIN", "1 H", "1 H 5 MIN"]);
   });
 });
