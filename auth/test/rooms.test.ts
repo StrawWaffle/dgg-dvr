@@ -8,7 +8,7 @@ const H = { dggId: "100", username: "Host" }, G = { dggId: "200", username: "G" 
 function world(noHost = new Set<string>(), out = new Set<string>()) {
   let t = 1_000_000;
   const rooms = new Rooms(() => t, { mayHost: (a) => !!a && !noHost.has(a) && !out.has(a), mayJoin: (a, ip) => !(a && out.has(a)) && !out.has(ip) });
-  const enter = (hello: object, user: { dggId: string; username: string } | null = null, ip = "1.1.1.1") => {
+  const enter = (hello: object, user: { dggId: string; username: string; flairs?: string[] } | null = null, ip = "1.1.1.1") => {
     const got: any[] = []; let closed = false;
     const c = rooms.join({ send: (m) => got.push(structuredClone(m)), close: () => { closed = true; } }, { ip, user });
     c.message({ t: "hello", ...hello });
