@@ -8,6 +8,8 @@
     GET /kick-video/<channel>/<id>  ->  a finished recording as {src, start, title, channel, exp}, for a
         kick.com link pasted into the site, whose own page browsers can't read (kick_video below). Only the
         auth service may ask (LIVE_INGEST_TOKEN): it knows who's signed in and how much each has asked
+    GET /kick-video/<channel>/live  ->  the same for the recording Kick is making of the channel's stream
+        right now; 404 when it isn't live, or doesn't keep recordings
 
 Kick's live playlist needs a token that lasts about 10 minutes, so a static file can't hold it, and
 Kick's growing recording ends in #EXT-X-ENDLIST, so players stop where they caught up. This asks
@@ -117,7 +119,7 @@ def rewind_media(src, rendition):
 # Kick is asked for one page at a time, PACE apart (kick_vods), LOOKUPS_H an hour at most whoever asks, and
 # each answer is kept: a day when found, ten minutes when not.
 TOKEN = os.environ.get("LIVE_INGEST_TOKEN", "").strip()  # what the auth service and this share
-VIDEO = re.compile(r"^/kick-video/([a-z0-9_-]{1,30})/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$")
+VIDEO = re.compile(r"^/kick-video/([a-z0-9_-]{1,30})/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|live)$")
 LOOKUPS_H = int(os.environ.get("KICK_LOOKUPS_H", "60"))
 videos = {}  # id -> (when, answer or None)
 looked = []  # when Kick was asked, the past hour
@@ -147,15 +149,24 @@ def video_of(html, channel):
     return None
 
 
-def kick_video(channel, vid, page=None):
-    hit = videos.get(vid)
-    if hit and time.time() - hit[0] < (86400 if hit[1] else 600):
+def live_now_on(channel, recording=None):
+    """What the channel is streaming, as kick_video answers, or None."""
+    r = (recording or kick_vods.live_recording)(channel)
+    return {"src": r["src"], "start": r["start"], "title": str(r["title"])[:200], "channel": channel, "exp": None, "live": True} if r and SRC.match(r.get("src") or "") else None
+
+
+def kick_video(channel, vid, page=None, recording=None):
+    live = vid == "live"  # kept two minutes: it ends, and the next one is another
+    key = f"{channel}/live" if live else vid
+    fresh = lambda hit: hit and time.time() - hit[0] < (120 if live else 86400 if hit[1] else 600)
+    hit = videos.get(key)
+    if fresh(hit):
         return hit[1]
     if not video_lock.acquire(timeout=10):
         raise Busy
     try:
-        hit = videos.get(vid)
-        if hit and time.time() - hit[0] < (86400 if hit[1] else 600):
+        hit = videos.get(key)
+        if fresh(hit):
             return hit[1]
         now = time.time()
         looked[:] = [t for t in looked if now - t < 3600]
@@ -163,12 +174,12 @@ def kick_video(channel, vid, page=None):
             raise Busy
         looked.append(now)
         try:
-            found = video_of((page or kick_vods.page)(f"https://kick.com/{channel}/videos/{vid}"), channel)
+            found = live_now_on(channel, recording) if live else video_of((page or kick_vods.page)(f"https://kick.com/{channel}/videos/{vid}"), channel)
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
             found = None
-        videos[vid] = (time.time(), found)
+        videos[key] = (time.time(), found)
         for k in sorted(videos, key=lambda k: videos[k][0])[:-500]:
             videos.pop(k, None)
         return found

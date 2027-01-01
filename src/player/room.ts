@@ -236,6 +236,7 @@ export function roomTick(t: number): void {
     // The player the room goes by isn't pulled about: after a hiccup of its own it says where it is, and the others adjust.
     if (lead && control() && on && Math.abs(behind) < 15) { step = 1; if (Math.abs(behind) > 1 && st === 1) { tellPlay(look!); quiet = w + 1000; } }
     // At a live stream's edge there's nowhere to jump: faster, as long as enough has arrived to play.
+    if (state.vod.live && p.isKick && behind > 0 && p.getDuration() - t < 15) step = 1;
     if (live && on && behind > 0 && step !== 1) step = live.ahead < 2 ? 1 : step === "jump" && live.to - t < 4 ? 1.25 : step;
     const rates = p.getAvailablePlaybackRates(), r = step === "jump" ? null : speedFor(rates, room.play.rate, room.play.rate * step);
     if (r && rates.includes(r) && speed !== r) setRate(r);

@@ -130,6 +130,8 @@ The pages are Astro 7 and TypeScript, no UI framework:
   time when they pressed or clicked something (`theirDoing`), YouTube's frame included. The player that last played, paused
   or moved it leads: it isn't corrected, it says where it is. Live streams: judge by what's loaded (`ahead`), not by
   YouTube's isAtLiveHead, which says yes up to ten seconds behind. Behind live, GO LIVE and CATCH UP, for the room too.
+- A Kick channel's own link plays the recording Kick makes as it streams: the ones in `/now.json` at once, others through
+  `/api/kick-video/<channel>/live` (signed in, counted like VOD lookups, kept two minutes on the home server).
 - Trying this with real YouTube: a visible Chrome window (not headless) on the site's own address, the local build routed
   in. YouTube stops feeding such a browser after about 50 s (error 5, also in a bare embed): that isn't the page.
 - A YouTube stream that's live (`onAir` in `state.ts`): its seconds count from when it went live, the same for everybody,

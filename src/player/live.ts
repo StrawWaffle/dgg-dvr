@@ -28,7 +28,11 @@ function stillLive(v: Vod): void {
     if (!d) return;
     const on = v.kick ? (d.live && d.kick_src === v.kick) || !!d.embeds?.some((e) => e.src === v.kick)
       : (!!d.live && d.youtube === v.id) || !!d.top?.some((e) => e.youtube === v.id);
-    if (!on) v.live = false;
+    if (on) return;
+    if (!v.kick) { v.live = false; return; }
+    // A channel chat isn't watching: live as long as Kick's recording of it grows.
+    const was = state.player?.getDuration() ?? 0;
+    setTimeout(() => { if (state.vod === v && state.ready && state.player!.getDuration() <= was + 5) v.live = false; }, 90_000);
   });
 }
 
