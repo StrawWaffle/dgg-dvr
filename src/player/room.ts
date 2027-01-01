@@ -15,13 +15,15 @@ import { setClipSpan } from "./cliplink";
 import { setAddress, shareUrl } from "./main";
 
 const SERVER = "/dgg-dvr/auth/";
-interface Room { id: string; you: string; tape: string; play: Play; people: Person[] }
+type Guests = "talk" | "watch" | "no";
+interface Room { guests: Guests; id: string; you: string; tape: string; play: Play; people: Person[] }
 let room: Room | null = null;
 let ws: WebSocket | null = null, tries = 0, retry: ReturnType<typeof setTimeout> | undefined;
 /** What joining needs again after a dropped connection: kept for this tab (a reload comes back too). */
 interface Ticket { id: string; key?: string; name: string; back?: string }
 let ticket: Ticket | null = null;
 let clock = 0, bestPing = Infinity; // the server's clock minus ours
+let onlySigned = false;             // the room invited to takes no guests
 let invited: string | null = null;  // a room's link was opened, not joined yet
 let account: string | null | undefined; // the destiny.gg account signed in, null for none, undefined: not asked yet
 let unread = 0, split = false;
@@ -55,7 +57,7 @@ function connect() {
     bestPing = Infinity;
     const p = room ? { at: placeAt(room.play, Date.now() + clock), playing: room.play.playing, rate: room.play.rate }
       : { at: state.ready ? state.player!.getCurrentTime() || 0 : state.openAt, playing: state.ready && state.player!.getPlayerState() === 1, rate: state.ready ? state.player!.getPlaybackRate() : 1 };
-    send({ t: "hello", room: t.id, key: t.key, name: t.name, back: t.back, tape: room?.tape ?? (state.vod ? here() : undefined), play: p });
+    send({ t: "hello", room: t.id, key: t.key, name: t.name, back: t.back, guests: stored<string>("dvr:room-guests", "talk"), tape: room?.tape ?? (state.vod ? here() : undefined), play: p });
     for (const ms of [0, 300, 900]) setTimeout(() => send({ t: "ping", c: Date.now() }), ms);
   };
   s.onmessage = (e) => { if (ws === s) heard(JSON.parse(String(e.data)) as Msg); };
@@ -70,11 +72,12 @@ function connect() {
   };
 }
 
-type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string; play: Play; said: Said[]; people: Person[]; now: number }
-  | { t: "people"; people: Person[] } | { t: "play"; play: Play; by: string } | { t: "tape"; tape: string; play: Play; by: string }
+type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string; play: Play; said: Said[]; guests: Guests; people: Person[]; now: number }
+  | { t: "people"; people: Person[]; guests?: Guests } | { t: "play"; play: Play; by: string } | { t: "tape"; tape: string; play: Play; by: string }
   | { t: "said"; said: Said } | { t: "note"; text: string } | { t: "no"; why: string } | { t: "pong"; c: number; now: number };
 const WHY: Record<string, string> = {
-  gone: "That room isn't open. It opens again when its host comes back.", removed: "The host removed you from this room.", full: "That room is full.",
+  gone: "That room isn't open. It opens again when its host comes back.", removed: "The host removed you from this room.", out: "You can't join rooms here: this account or connection is banned from them.",
+  members: "This room is only for people signed in with destiny.gg.", full: "That room is full.",
   signin: "Sign in with destiny.gg to make a room.", banned: "This account can't make or host rooms. You can still join one.",
   name: "Type a name: letters, numbers, spaces and _, 24 at most.", tape: "This can't be watched together.",
 };
@@ -85,13 +88,15 @@ function heard(m: Msg) {
     return;
   }
   if (m.t === "no") {
+    const was = ticket?.id;
     leave(false);
     $("room-error").textContent = WHY[m.why] ?? "That didn't work.";
+    if (m.why === "members" && was) { invited = was; onlySigned = true; draw(); }
     return;
   }
   if (m.t === "welcome") {
     const again = room?.id === m.room;
-    room = { id: m.room, you: m.you, tape: m.tape, play: m.play, people: m.people };
+    room = { guests: m.guests, id: m.room, you: m.you, tape: m.tape, play: m.play, people: m.people };
     clock = m.now - Date.now(); tries = 0; invited = null;
     ticket = { ...ticket!, id: m.room, back: m.back };
     try { sessionStorage.setItem("dvr:room", JSON.stringify(ticket)); } catch { /* storage off: a reload asks again */ }
@@ -106,7 +111,7 @@ function heard(m: Msg) {
     return;
   }
   if (!room) return;
-  if (m.t === "people") { room.people = m.people; draw(); }
+  if (m.t === "people") { room.people = m.people; if (m.guests) room.guests = m.guests; draw(); }
   else if (m.t === "play") { room.play = m.play; if (m.by !== room.you && !apart) osd(m.play.playing ? "ROOM: PLAY" : "ROOM: PAUSE"); }
   else if (m.t === "tape") {
     const start = new URLSearchParams(m.tape).get("start");
@@ -134,7 +139,7 @@ let look: Look | null = null, quiet = 0, asked = 0, waiting = false;
 export async function roomTape(id: string): Promise<string | null> {
   if (!/^[\w-]{12}$/.test(id)) return null;
   if (room?.id === id) return room.tape;
-  return fetch(`${SERVER}room/${id}`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ tape: string }>) : null)).then((r) => r?.tape ?? null).catch(() => null);
+  return fetch(`${SERVER}room/${id}`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ tape: string; guests: Guests }>) : null)).then((r) => { onlySigned = r?.guests === "no"; return r?.tape ?? null; }).catch(() => null);
 }
 
 /** Opens the room's tape, unless it's the one here. */
@@ -243,9 +248,9 @@ function draw() {
     $("room-go").textContent = invited ? "JOIN" : "START A ROOM";
     $("room-what").textContent = invited ? "Somebody sent you this link to watch with them: the same moment, and a chat of your own."
       : "Watch this with someone. You get a link to send; whoever opens it sees the same moment, and you talk in a chat of your own.";
-    const mustSign = !invited && !account; // making one takes an account (the server checks)
+    const mustSign = !account && (!invited || onlySigned); // making one takes an account (the server checks)
     $("room-go").hidden = mustSign;
-    $("room-signin").textContent = mustSign ? "SIGN IN WITH DESTINY.GG TO START A ROOM" : "OR SIGN IN WITH DESTINY.GG";
+    $("room-signin").textContent = mustSign ? `SIGN IN WITH DESTINY.GG TO ${invited ? "JOIN" : "START A ROOM"}` : "OR SIGN IN WITH DESTINY.GG";
     $("room-signin").classList.toggle("go", mustSign);
     $("room-name-box").hidden = !!account || mustSign;
     $("room-as").hidden = !account; $("room-as").textContent = account ? `You join as ${account}.` : "";
@@ -257,7 +262,11 @@ function draw() {
   const host = !!me()?.host;
   $("room-count").textContent = `${room.people.length} HERE`;
   $("room-split").setAttribute("aria-pressed", String(split));
-  $<HTMLInputElement>("room-say").disabled = !ws;
+  const say = $<HTMLInputElement>("room-say"), mute = !!me()?.guest && room.guests !== "talk";
+  say.disabled = !ws || mute; say.placeholder = mute ? "Only signed-in people can talk here" : "Talk to the room (Tab finishes emotes)";
+  $("room-talk").hidden = !mute;
+  $<HTMLAnchorElement>("room-talk").href = `${SERVER}login?next=${encodeURIComponent(`${location.pathname}?room=${room.id}`)}`;
+  $("room-guests-box").hidden = !host; $<HTMLSelectElement>("room-guests").value = room.guests;
   $("room-people").replaceChildren(...[...room.people].sort((a, b) => +b.host - +a.host || +b.control - +a.control || a.name.localeCompare(b.name)).map((p) => {
     const li = document.createElement("li"), name = document.createElement("span");
     name.textContent = p.name + (p.id === room!.you ? " (you)" : ""); name.className = "who";
@@ -323,6 +332,7 @@ export function initRoom(): void {
   $<HTMLFormElement>("room-start").onsubmit = (e) => { e.preventDefault(); void enter(); };
   $("room-bar-key").onclick = () => { if (!room) { showSide("room"); if (account || $<HTMLInputElement>("room-name").value) void enter(); else $("room-name").focus(); } else rejoin(); };
   $("room-invite").onclick = () => { void copy(`${location.origin}/r/${room!.id}`, "Invite copied"); };
+  $<HTMLSelectElement>("room-guests").onchange = (e) => { const v = (e.target as HTMLSelectElement).value; store("dvr:room-guests", JSON.stringify(v)); send({ t: "guests", guests: v }); };
   $("room-leave").onclick = () => leave();
   $("room-count").onclick = () => { const l = $("room-people"); l.hidden = !l.hidden; $("room-count").setAttribute("aria-expanded", String(!l.hidden)); };
   $("room-split").onclick = () => { split = !split; store("dvr:room-split", split); showSide("room"); draw(); };

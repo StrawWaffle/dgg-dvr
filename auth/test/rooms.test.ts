@@ -4,9 +4,9 @@ import { Rooms, cleanName, cleanTape, placeAt, roomId } from "../src/rooms.ts";
 
 const KEY = "k".repeat(24), TAPE = "v=zd97MibJM_Q";
 const H = { dggId: "100", username: "Host" }, G = { dggId: "200", username: "G" };
-function world(banned = new Set<string>()) {
+function world(noHost = new Set<string>(), out = new Set<string>()) {
   let t = 1_000_000;
-  const rooms = new Rooms(() => t, (a) => banned.has(a));
+  const rooms = new Rooms(() => t, { mayHost: (a) => !!a && !noHost.has(a) && !out.has(a), mayJoin: (a, ip) => !(a && out.has(a)) && !out.has(ip) });
   const enter = (hello: object, user: { dggId: string; username: string } | null = null, ip = "1.1.1.1") => {
     const got: any[] = []; let closed = false;
     const c = rooms.join({ send: (m) => got.push(structuredClone(m)), close: () => { closed = true; } }, { ip, user });
@@ -116,12 +116,39 @@ test("only an account makes a room or hosts one, and a banned one doesn't", () =
   const banned = new Set<string>(), w = world(banned);
   assert.equal(w.enter({ key: KEY, tape: TAPE, name: "Typed" }).last("no").why, "signin");
   const h = host(w), t = w.enter({ room: roomId(KEY), name: "Typed" });
-  banned.add(H.dggId); w.rooms.unhost(H.dggId);
+  banned.add(H.dggId); w.rooms.enforce();
   assert.deepEqual(h.last("people").people.map((p: any) => [p.host, p.control]), [[false, false], [false, false]]); // nobody left who may
   h.c.message({ t: "play", at: 1, playing: false });
   assert.equal(t.last("play"), undefined);
   assert.equal(w.enter({ key: "z".repeat(24), tape: TAPE }, H).last("no").why, "banned");
   const g = w.enter({ room: roomId(KEY) }, G); w.rooms.sweep();
   assert.ok(g.last("people").people.at(-1).host);
-  assert.deepEqual(w.rooms.peek(roomId(KEY)), { tape: TAPE });
+  assert.deepEqual(w.rooms.peek(roomId(KEY)), { tape: TAPE, guests: "talk" });
+});
+
+test("the host decides what guests may do", () => {
+  const w = world(), h = host(w), g = w.enter({ room: roomId(KEY), name: "Guest" }), s = w.enter({ room: roomId(KEY) }, G);
+  g.c.message({ t: "guests", guests: "no" });
+  h.c.message({ t: "guests", guests: "watch" });
+  g.c.message({ t: "say", text: "hi" }); s.c.message({ t: "say", text: "hello" });
+  assert.deepEqual(h.got.filter((m) => m.t === "said").map((m) => m.said.text), ["hello"]);
+  assert.match(g.last("note").text, /signed in/);
+  h.c.message({ t: "guests", guests: "no" });
+  assert.equal(g.last("no").why, "members"); assert.ok(g.closed()); assert.equal(s.closed(), false);
+  assert.equal(w.enter({ room: roomId(KEY), name: "Guest" }).last("no").why, "members");
+  h.c.message({ t: "guests", guests: "talk" });
+  assert.ok(w.enter({ room: roomId(KEY), name: "Guest" }).last("welcome")); // it was no ban
+});
+
+test("kept out of every room: an account, or a connection", () => {
+  const out = new Set<string>(), w = world(new Set(), out), h = host(w), g = w.enter({ room: roomId(KEY), name: "Guest" }, null, "9.9.9.9");
+  const seen = w.rooms.list()[0]!;
+  assert.deepEqual(seen.people.map((p) => p.name), ["Host", "Guest"]);
+  assert.ok(!JSON.stringify(seen).includes("9.9.9.9"));
+  assert.equal(w.rooms.find(seen.id, g.me())!.ip, "9.9.9.9");
+  out.add("9.9.9.9"); w.rooms.enforce();
+  assert.equal(g.last("no").why, "out");
+  assert.equal(w.enter({ room: roomId(KEY), name: "Again" }, null, "9.9.9.9").last("no").why, "out");
+  out.add(H.dggId); w.rooms.enforce();
+  assert.ok(h.closed());
 });

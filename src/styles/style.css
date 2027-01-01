@@ -149,6 +149,9 @@ html.mini #room-bar, html.pop #room-bar, html.pop #ptab-room { display: none !im
 #room-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #room-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
 #room-leave { margin-left: auto; }
+#room-guests-box { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); color: #9a9fa6; font-size: 12px; }
+#room-guests { flex: 1; min-width: 0; height: 26px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); color-scheme: dark; }
+#room-talk { display: block; margin-top: 6px; padding: 6px; background: #ffc53d; color: #17130a; border-radius: 4px; text-align: center; text-decoration: none; }
 #room-people { list-style: none; margin: 0; padding: 4px 8px; max-height: 40%; overflow-y: auto; border-bottom: 1px solid var(--line); }
 #room-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
 #room-people .who { overflow-wrap: anywhere; margin-right: auto; }

@@ -13,11 +13,12 @@
 //   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts;  GET /room/<id>: what it's showing
 //   GET  /api/kick-video/<channel>/<id>  a Kick VOD's playlist, for a pasted kick.com link: signed in only,
 //                     KICK_PER_HOUR each; the home server asks Kick
-//   /api/room-bans[/remove]  who may not make or host rooms, for admins
+//   /api/rooms[/ban, /unban]  who's in the rooms, and who's kept from hosting or out of them, for admins (bans.ts)
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { SESSION_COOKIE, SESSION_TTL_MS, STATE_COOKIE, STATE_TTL_S, SignInError, endSession, finishSignIn, startSignIn, viewerFor, type Viewer } from "./auth.ts";
+import { Bans } from "./bans.ts";
 import type { Db } from "./db.ts";
 import { isAdmin, signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
@@ -26,7 +27,7 @@ import { adminPage, signInPage, signedInPage } from "./pages.ts";
 import type { Rooms } from "./rooms.ts";
 import { tagRoutes } from "./tag.ts";
 
-export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit; rooms?: Rooms }
+export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit; rooms?: Rooms; bans?: Bans }
 
 /** What a request under /dgg-dvr/data/said/ asks for: the Destiny-only search index, every stream's
  * (all/, admins only), or one stream's lines. */
@@ -49,7 +50,8 @@ export function ipOf(c: Context): string {
   return c.req.header("cf-connecting-ip")?.trim() || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour), rooms }: Deps) {
+export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour), rooms, bans }: Deps) {
+  const keep = bans ?? new Bans(db, now);
   const app = new Hono({ strict: false }).basePath(env.base); // /dgg-dvr/auth/ and /dgg-dvr/auth alike
   const viewer = (c: Context): Viewer | null => viewerFor(db, env, getCookie(c, SESSION_COOKIE), now());
   const noStore = (c: Context) => { c.header("Cache-Control", "no-store"); c.header("X-Robots-Tag", "noindex"); };
@@ -198,34 +200,50 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     return r ? c.json(r) : c.json({ error: "no such room" }, 404);
   });
 
-  app.get("/api/room-bans", (c) => {
+  app.get("/api/rooms", (c) => {
     if (!admin(c)) return c.json({ error: "admins only" }, 403);
-    return c.json({ rooms: rooms?.rooms.size ?? 0, list: db.prepare(`SELECT b.dgg_id AS dggId, b.username, u.username AS current, b.note, b.added_by AS addedBy, b.added_at AS addedAt
-      FROM room_bans b LEFT JOIN users u ON u.dgg_id = b.dgg_id ORDER BY b.added_at DESC`).all() });
+    return c.json({ rooms: rooms?.list() ?? [], ...keep.list() });
   });
 
-  app.post("/api/room-bans", async (c) => {
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  /** Bans: {username, level}, {room, person, what: "account" | "ip", level?}, or {ip, who}; note, and days for an IP. */
+  app.post("/api/rooms/ban", async (c) => {
     const v = admin(c);
     if (!v) return c.json({ error: "admins only" }, 403);
     if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
-    const body = (await c.req.json().catch(() => null)) as { username?: unknown; note?: unknown } | null;
-    const name = typeof body?.username === "string" ? body.username.trim().replace(/^@/, "") : "";
-    const note = typeof body?.note === "string" ? body.note.trim().slice(0, 200) : "";
-    // By account, so a rename doesn't get around it; only somebody who signed in here can host at all.
-    const u = db.prepare("SELECT dgg_id AS dggId, username FROM users WHERE lower(username) = ? ORDER BY last_seen DESC").get(name.toLowerCase()) as { dggId: string; username: string } | undefined;
-    if (!u) return c.json({ error: `Nobody called ${name || "that"} has signed in here.` }, 404);
-    db.prepare(`INSERT INTO room_bans (dgg_id, username, note, added_by, added_at) VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(dgg_id) DO UPDATE SET username = excluded.username, note = excluded.note`).run(u.dggId, u.username, note, v.username, now());
-    rooms?.unhost(u.dggId);
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    const note = text(b.note, 200), level = b.level === "host" ? "host" : "join";
+    const days = typeof b.days === "number" && b.days >= 1 && b.days <= 365 ? Math.round(b.days) : 30;
+    const account = (dggId: string) => {
+      const u = db.prepare("SELECT username FROM users WHERE dgg_id = ?").get(dggId) as { username: string } | undefined;
+      if (isAdmin(env, dggId, u?.username ?? "")) return "That's an admin.";
+      keep.banAccount(dggId, u?.username ?? dggId, level, note, v.username);
+      return "";
+    };
+    let error = "";
+    if (b.person !== undefined) {
+      const p = rooms?.find(text(b.room, 40), text(b.person, 40));
+      if (!p) return c.json({ error: "They're gone. Ban them by username or IP address instead." }, 404);
+      if (b.what === "ip") { if (!keep.banIp(p.ip, p.name, days, note, v.username)) error = "No address to ban."; }
+      else error = p.account ? account(p.account) : "They aren't signed in: ban their IP address.";
+    } else if (b.ip !== undefined) {
+      if (!keep.banIp(text(b.ip, 60), text(b.who, 60) || "typed in", days, note, v.username)) error = "That isn't an IP address.";
+    } else {
+      // By account, so a rename doesn't get around it.
+      const name = text(b.username, 60).replace(/^@/, "");
+      const u = db.prepare("SELECT dgg_id AS dggId FROM users WHERE lower(username) = ? ORDER BY last_seen DESC").get(name.toLowerCase()) as { dggId: string } | undefined;
+      error = u ? account(u.dggId) : `Nobody called ${name || "that"} has signed in here.`;
+    }
+    if (error) return c.json({ error }, 400);
+    rooms?.enforce();
     return c.json({ ok: true });
   });
 
-  app.post("/api/room-bans/remove", async (c) => {
+  app.post("/api/rooms/unban", async (c) => {
     if (!admin(c)) return c.json({ error: "admins only" }, 403);
     if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
-    const body = (await c.req.json().catch(() => null)) as { dggId?: unknown } | null;
-    if (typeof body?.dggId !== "string") return c.json({ error: "which one?" }, 400);
-    db.prepare("DELETE FROM room_bans WHERE dgg_id = ?").run(body.dggId);
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    keep.lift({ dggId: text(b.dggId, 40), hash: text(b.hash, 40) });
     return c.json({ ok: true });
   });
 

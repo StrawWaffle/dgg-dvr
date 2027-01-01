@@ -260,8 +260,9 @@ const channels = [
       <a id="room-signin" class="other" href="/dgg-dvr/auth/login">OR SIGN IN WITH DESTINY.GG</a>
       <p class="fine">A room is private: only people with its link get in. Nothing said in it is saved; it's gone when the room closes. <a href="/privacy/#dgg-dvr">Privacy</a></p></form>
     <div id="room-in" hidden><div id="room-head"><button type="button" id="room-count" aria-expanded="false" aria-controls="room-people" title="Who's here"></button><button type="button" id="room-invite" class="go" title="Copy the link that lets people in">INVITE</button><button type="button" id="room-split" aria-pressed="false" title="Show the stream's own chat above the room's">REPLAY CHAT</button><button type="button" id="room-leave">LEAVE</button></div>
+      <label id="room-guests-box" hidden>GUESTS <select id="room-guests" title="People who joined without signing in"><option value="talk">can join and talk</option><option value="watch">can join, only watch</option><option value="no">can't join</option></select></label>
       <ul id="room-people" hidden></ul><ol id="room-lines"></ol>
-      <form id="room-form" autocomplete="off"><input id="room-say" maxlength="500" placeholder="Talk to the room (Tab finishes emotes)" aria-label="Message to the room"></form></div></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
+      <form id="room-form" autocomplete="off"><input id="room-say" maxlength="500" placeholder="Talk to the room (Tab finishes emotes)" aria-label="Message to the room"><a id="room-talk" href="/dgg-dvr/auth/login" hidden>SIGN IN TO TALK</a></form></div></div><div id="user-menu" hidden></div><button id="resume" type="button" hidden>PAUSED · MORE BELOW</button></section>
   <!-- A stream's picture over the player at once, from the address alone (?v=: the YouTube id), until
        the player is ready (main.ts takes it away). After the deck: on phones it stands above the video,
        and a picture painted before the deck was read would jump down when it came. -->

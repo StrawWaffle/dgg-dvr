@@ -76,13 +76,23 @@ export function openDb(path: string): Db {
       created_at INTEGER NOT NULL,
       last_used INTEGER
     );
-    -- Accounts that may not make or host rooms (rooms.ts), by an admin's choice.
+    -- Accounts that may not make or host rooms, or not be in any (bans.ts), by an admin's choice.
     CREATE TABLE IF NOT EXISTS room_bans (
       dgg_id TEXT PRIMARY KEY,
       username TEXT NOT NULL,          -- as it was then, for showing
+      level TEXT NOT NULL,             -- 'host', or 'join': not in any room
       note TEXT NOT NULL DEFAULT '',
       added_by TEXT NOT NULL,
       added_at INTEGER NOT NULL
+    );
+    -- Connections kept out of rooms: a keyed hash of the IP address, never the address.
+    CREATE TABLE IF NOT EXISTS room_ip_bans (
+      hash TEXT PRIMARY KEY,
+      who TEXT NOT NULL,               -- the name they went by, or what the admin called it
+      note TEXT NOT NULL DEFAULT '',
+      added_by TEXT NOT NULL,
+      added_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
