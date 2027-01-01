@@ -10,12 +10,6 @@
  "ended": 1798780264,
  "embeds": [
   {
-   "channel": "chan-oz",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/fZfG6ul7gtQl/2027/1/1/8/50/wtvnD8b9GVMZ/media/hls/master.m3u8",
-   "start": 1798793459,
-   "title": "Bideyo Gaymz"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
    "start": 1798741972,
@@ -28,5 +22,5 @@
    "title": "\ud83d\udc4b hi hello hola bonjour ciao nihao konichiwa \ud83d\udc4b come hang out \ud83d\udc4b"
   }
  ],
- "checked": 1798799194
+ "checked": 1798807918
 }
