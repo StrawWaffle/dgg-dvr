@@ -20,6 +20,7 @@ class Events(unittest.TestCase):
         t, f = 1798756071, ["flair1", "subscriber"]
         self.assertEqual(events.row(ev("DONATION", user=USER, amount=500, audio=CLIP)), [t, "donation", "a", f, "hi", 500, CLIP[-45:-4].lstrip("/")])
         self.assertEqual(events.row(ev("DONATION", user=USER, amount=500, audio="https://elsewhere.example/x.mp3"))[-1], "")
+        self.assertEqual(events.row(ev("DONATION", user={**USER, "id": 0, "features": []}, amount=500, audio=CLIP))[-1], 1)
         self.assertEqual(events.row(ev("GIFTSUB", user=USER, tier=2, giftee="b")), [t, "gift", "a", f, "hi", 2, "b"])
         self.assertEqual(events.row(ev("MASSGIFT", user=USER, tier=1, quantity=3))[1:], ["gifts", "a", f, "hi", 1, 3])
         self.assertEqual(events.row(ev("SUBSCRIPTION", user=USER, tier=2, streak=7))[1:], ["sub", "a", f, "hi", 2, 7])

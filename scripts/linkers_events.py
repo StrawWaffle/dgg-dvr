@@ -6,7 +6,7 @@ with showing them. This writes every day up to 9 Nov 2026, when our own collecto
 them. Names have no flairs here, so they're shown without a colour.
 
 Donations' recordings come from the TTS archive (destiny.gg's public TTS pages, 27 Jul to 18 Dec 2026),
-matched by message, donor and time. A name is always the one chat showed, never the archive's.
+matched by message, donor and time; so does who wasn't signed in ("Anonymous" there). A name is always the one chat showed, never the archive's.
 
   python -I scripts/linkers_events.py <linkers.jsonl> <corpus.jsonl>
 
@@ -70,15 +70,18 @@ def add_clips(rows, corpus):
     for c in corpus:
         m = events.CLIP.match(c["audio_url"] or "")
         if m:
-            at[key(c["submitter"], c["message"])].append((eastern(c["submitted_at"]), eastern(c["played_at"]), m[1]))
+            at[key(c["submitter"], c["message"])].append((eastern(c["submitted_at"]), eastern(c["played_at"]), m[1], c["anonymous"]))
     used = set()
     for r in rows:
         if r[1] != "donation" or r[6]:
             continue
         near = [c for c in at[key(r[2], r[4])] if -120 <= r[0] - c[0] <= 7200 and c[2] not in used]
         if near:
-            r[6] = min(near, key=lambda c: abs(r[0] - c[1]))[2]
+            best = min(near, key=lambda c: abs(r[0] - c[1]))
+            r[6] = best[2]
             used.add(r[6])
+            if best[3]:
+                r.append(1)
 
 
 def missing(theirs, ours):

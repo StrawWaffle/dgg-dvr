@@ -157,7 +157,7 @@ export class Matrix {
   }
 }
 
-/** Pixel icons on a 12x12 grid ("#" lit), as inline SVG drawn at whole multiples only. */
+/** Pixel icons on a 12x12 grid (guest: 16x16) ("#" lit), as inline SVG drawn at whole multiples only. */
 const ICONS: Record<string, string[]> = {
   play: ["", "  #", "  ##", "  ###", "  ####", "  #####", "  #####", "  ####", "  ###", "  ##", "  #", ""],
   pause: ["", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##", ""],
@@ -177,12 +177,14 @@ const ICONS: Record<string, string[]> = {
   scissors: ["", " ##     #", "#  #   #", "#  #  #", " ####", "    ##", " ####", "#  #  #", "#  #   #", " ##     #", "", ""],
   nuke: ["", "  ##    ##", " ####  ####", " ####  ####", "#####  #####", "", "     ##", "     ##", "    ####", "   ######", "   ######", "    ####"],
   poll: ["", "", "  ##", "  ##", "  ##  ##", "  ##  ##", "  ##  ##", "  ##  ##  ##", "  ##  ##  ##", "  ##  ##  ##", "", ""],
+  guest: ["", "", "   ####    ###", "  ######  #   #", "  ######      #", "  ######     #", "   ####     #", "            #", "", "  ######    #", " ########", "##########", "##########", "##########", "", ""],
   clock: ["    ####", "  ##    ##", " #        #", " #   #    #", "#    #     #", "#    #     #", "#    ####  #", "#          #", " #        #", " #        #", "  ##    ##", "    ####"],
   pop: ["", "      #####", "         ##", "        # #", " ####  #  #", " #    #", " #   #", " #", " #       #", " #       #", " #########", ""],
   load: ["", "", "    ####", "   #    #", "  #      ", "  #      ", "  #    ###", "  #     #", "   #    #", "    ####", "", ""],
 };
 export function icon(name: string, size = 12): string {
   let d = "";
+  const n = ICONS[name]!.length;
   ICONS[name]!.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") d += `M${x} ${y}h1v1h-1z`; }));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
 }

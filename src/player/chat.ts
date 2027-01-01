@@ -7,8 +7,10 @@ import { prefZone, zoneParts } from "../lib/zones";
 import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chattext";
 import { $ } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
+import { icon } from "../ui/display";
 import { copy, status } from "./deck";
-import { EVENTS_FROM, amountStep, daysOf, dollars, isMod, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
+import { toast } from "./chapters";
+import { EVENTS_FROM, amountStep, daysOf, dollars, isGuest, isMod, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
 import { shareUrl } from "./main";
@@ -139,7 +141,7 @@ function piece(i: number): Promise<ChatMessage[]> {
   const map = state.pieces;
   const p = fetchPiece(i)
     .then((list) => {
-      if (state.pieces === map) { map.set(i, list); addToHeat(list); for (const m of list) nicks.add(m.nick.toLowerCase()); } // not if the tape changed since
+      if (state.pieces === map) { map.set(i, list); addToHeat(list); for (const m of list) if (!isGuest(m)) nicks.add(m.nick.toLowerCase()); } // not if the tape changed since
       return list;
     })
     .catch((e) => { if (map.get(i) === p) map.delete(i); throw e; });
@@ -248,7 +250,7 @@ function timeEl(m: ChatMessage, li: HTMLElement) {
 function line(m: ChatMessage) {
   const li = document.createElement("li");
   li.dataset.key = `${m.ts}-${m.nick}`;
-  li.dataset.username = m.nick.toLowerCase();
+  li.dataset.username = isGuest(m) ? `(guest) ${m.nick.toLowerCase()}` : m.nick.toLowerCase(); // a typed name is nobody's
   li.className = ["msg-chat", "msg-user", ...m.flairs.filter((f) => /^[\w-]+$/.test(f))].join(" ");
   if (li.dataset.username === "destiny") li.classList.add("msg-destiny");
   const tag = linkTag(m.text);
@@ -297,7 +299,7 @@ function eventLine(li: HTMLElement, m: ChatMessage) {
   if (e.kind === "death") { li.append(...nameOf(m), " ", renderText(m.text, m.ts)); return; }
   const top = document.createElement("div"), info = document.createElement("span");
   top.className = "event-top";
-  info.append(...nameOf(m), e.kind === "donation" ? ` donated ${dollars(e.cents)}`
+  info.append(...(isGuest(m) ? guestName(m) : nameOf(m)), e.kind === "donation" ? ` donated ${dollars(e.cents)}`
     : e.kind === "sub" ? ` is now a ${tierName(e.tier)} subscriber${e.streak ? `, ${e.streak} ${e.streak > 1 ? "months" : "month"} in a row` : ""}`
     : e.kind === "gifts" ? ` gifted ${e.count} ${tierName(e.tier)} ${e.count > 1 ? "subs" : "sub"} to the community` : " gifted ");
   if (e.kind === "gift") {
@@ -309,6 +311,16 @@ function eventLine(li: HTMLElement, m: ChatMessage) {
   li.append(top);
   if (e.kind === "donation") { li.dataset.amount = String(amountStep(e.cents)); if (e.clip) top.append(ttsKey(e.clip)); }
   if (m.text) { const p = document.createElement("div"); p.className = "event-text"; p.append(renderText(m.text, m.ts)); li.append(p); }
+}
+// A donor who wasn't signed in: a person with a question mark where the flairs go, and the name as
+// plain text, in no colour and linked to nobody. Hover says why; a tap does on phones.
+function guestName(m: ChatMessage): HTMLElement[] {
+  const why = `Not signed in: this donor typed the name "${m.nick}" themselves, so it may not be who it says.`;
+  const b = document.createElement("button"), name = document.createElement("span");
+  b.type = "button"; b.className = "guest"; b.title = why; b.setAttribute("aria-label", why); b.innerHTML = icon("guest", 16);
+  b.onclick = () => toast(why, null);
+  name.className = "guest-name"; name.textContent = m.nick; name.title = why;
+  return [b, name];
 }
 // A donation read out: destiny.gg keeps each recording, and its own chat has this key too. One at a time.
 let tts: HTMLAudioElement | null = null, ttsOff = () => {};

@@ -5,7 +5,8 @@ From the owner's dgg-archive (ARCHIVE_URL, GET /events?frame=true), since our ow
 9 Nov 2026. A row is [unix time, kind, nick, flairs, text, ...]:
 
   "death"     text: how
-  "donation"  text, cents, recording (r2cdn.destiny.gg/tts/clips/<it>.mp3, "" when it has none)
+  "donation"  text, cents, recording (r2cdn.destiny.gg/tts/clips/<it>.mp3, "" when it has none), and 1 when the donor wasn't
+              signed in and typed the name themselves
   "sub"       text, tier, months in a row
   "gift"      text, tier, who got it
   "gifts"     text, tier, how many
@@ -55,7 +56,8 @@ def row(e):
         return base(kind.lower()) if text.strip() else None
     if kind == "DONATION":
         m = CLIP.match(f.get("audio") or "")
-        return base("donation") + [int(f.get("amount") or 0), m[1] if m else ""]
+        guest = [1] if isinstance(f.get("user"), dict) and not f["user"].get("id") else []
+        return base("donation") + [int(f.get("amount") or 0), m[1] if m else ""] + guest
     if kind == "SUBSCRIPTION":
         return base("sub") + [int(f.get("tier") or 1), int(f.get("streak") or 0)]
     if kind == "GIFTSUB":

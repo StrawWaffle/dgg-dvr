@@ -321,6 +321,8 @@ video { zoom: calc(1 / var(--z)); }
 #lines .msg-donation[data-amount="100"] { --edge: #e62117; }
 #lines .event-top { display: flex; align-items: center; gap: 2px; padding: 4px 8px; color: #dedede; }
 #lines .event-top > span { flex: 1; min-width: 0; }
+#lines .guest { padding: 0; margin-right: 4px; background: none; border: 0; color: #ffc53d; vertical-align: -3px; line-height: 0; cursor: help; }
+#lines .guest-name { color: #b9bcc2; font-style: italic; cursor: help; }
 #lines .event-text { padding: 5px 8px; background: #0b0c0d; }
 #lines .tts { flex: none; margin-left: 6px; padding: 3px 8px; background: #2a2a2a; color: #dedede; border: 1px solid #43484e; border-radius: 4px; font: 11px/1.4 var(--mono); letter-spacing: .04em; text-decoration: none; cursor: pointer; }
 #lines .tts:hover, #lines .tts:focus-visible { border-color: #6ef2c9; }

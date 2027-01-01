@@ -20,11 +20,12 @@ class Linkers(unittest.TestCase):
         self.assertEqual(le.row(T, "MUTE", "Bot", "x muted by Bot", None), [N, "mute", "Bot", [], "x"])
 
     def test_clip(self):
-        clip = {"submitter": "A", "message": "[duke] L. L.", "submitted_at": "Sep 11, 2026 1:37:30 AM EDT", "played_at": "Sep 11, 2026 1:38:00 AM EDT",
+        clip = {"submitter": "A", "anonymous": True, "message": "[duke] L. L.", "submitted_at": "Sep 11, 2026 1:37:30 AM EDT", "played_at": "Sep 11, 2026 1:38:00 AM EDT",
                 "audio_url": "https://r2cdn.destiny.gg/tts/clips/22-ab.mp3"}
         mine, other, late = [N, "donation", "a", [], "L. L.", 500, ""], [N, "donation", "b", [], "L. L.", 500, ""], [N + 9000, "donation", "a", [], "L. L.", 500, ""]
         le.add_clips([other, late, mine], [clip])
         self.assertEqual([mine[6], other[6], late[6]], ["22-ab", "", ""])
+        self.assertEqual([mine[7:], other[7:]], [[1], []])
 
     def test_missing(self):
         ours = [[10, "mute", "Bot", ["bot"], "x"]]

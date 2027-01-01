@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountStep, daysOf, dollars, withEvents, type EventRow } from "../src/lib/events";
+import { amountStep, daysOf, dollars, isGuest, withEvents, type EventRow } from "../src/lib/events";
 import { nukesIn } from "../src/lib/moments";
 import type { ChatMessage } from "../src/lib/types";
 
@@ -21,6 +21,10 @@ describe("events among chat", () => {
     const m = withEvents([], [[1, "mute", "Bot", [], "x"], [2, "unmute", "System", [], "x"], [3, "unmute", "amod", [], "x"], [4, "unban", "amod", [], "x"], [5, "sub", "s", [], "", 1, 7]], 0, 9);
     expect(m.map((l) => l.text)).toEqual(["x muted by Bot.", "x has been unmuted.", "x unmuted by amod.", "x unbanned by amod.", ""]);
     expect(m[4]!.event).toEqual({ kind: "sub", tier: 1, streak: 7 });
+  });
+  it("knows a guest", () => {
+    const [g, d] = withEvents([], [[1, "donation", "Destiny", [], "", 500, "1-a", 1], [2, "donation", "Destiny", [], "", 500, "1-b"]], 0, 9);
+    expect([isGuest(g!), isGuest(d!)]).toEqual([true, false]);
   });
   it("is no nuke", () => {
     expect(nukesIn([{ ...say(1, 0, "Bot", "Dropping the NUKE on 5 victims"), event: { kind: "ban", who: "x" } }])).toEqual([]);

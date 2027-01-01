@@ -5,11 +5,11 @@
 import type { ChatMessage } from "./types";
 
 /** data/events/<day>.json: [time, kind, nick, flairs, text, ...]. */
-export type EventRow = [ts: number, kind: string, nick: string, flairs: string[], text: string, a?: number, b?: string | number];
+export type EventRow = [ts: number, kind: string, nick: string, flairs: string[], text: string, a?: number, b?: string | number, guest?: 1];
 
 export type ChatEvent =
   | { kind: "death" }
-  | { kind: "donation"; cents: number; clip: string }
+  | { kind: "donation"; cents: number; clip: string; guest?: true }
   | { kind: "sub"; tier: number; streak: number }
   | { kind: "gift"; tier: number; to: string }
   | { kind: "gifts"; tier: number; count: number }
@@ -29,9 +29,9 @@ export function daysOf(from: number, to: number): string[] {
   return out;
 }
 
-function eventOf([, kind, , , text, a, b]: EventRow): ChatEvent | null {
+function eventOf([, kind, , , text, a, b, guest]: EventRow): ChatEvent | null {
   if (kind === "death") return { kind };
-  if (kind === "donation") return { kind, cents: Number(a) || 0, clip: /^[\w-]+$/.test(String(b || "")) ? String(b) : "" };
+  if (kind === "donation") return { kind, cents: Number(a) || 0, clip: /^[\w-]+$/.test(String(b || "")) ? String(b) : "", ...(guest ? { guest: true as const } : {}) };
   if (kind === "sub") return { kind, tier: Number(a) || 1, streak: Number(b) || 0 };
   if (kind === "gift") return { kind, tier: Number(a) || 1, to: String(b || "") };
   if (kind === "gifts") return { kind, tier: Number(a) || 1, count: Number(b) || 1 };
@@ -58,6 +58,9 @@ export function withEvents(msgs: ChatMessage[], rows: EventRow[], from: number, 
 }
 
 const modText = (kind: ModKind, who: string, by: string) => (kind === "unmute" && by === "System" ? `${who} has been unmuted.` : `${who} ${MOD[kind]} by ${by}.`);
+
+/** A donation from somebody who wasn't signed in: the name is whatever they typed. */
+export const isGuest = (m: ChatMessage) => m.event?.kind === "donation" && !!m.event.guest;
 
 /** Where a donation's recording is: destiny.gg's own, which its chat plays too. */
 export const ttsUrl = (clip: string) => `https://r2cdn.destiny.gg/tts/clips/${clip}.mp3`;
