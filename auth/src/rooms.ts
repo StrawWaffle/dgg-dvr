@@ -33,7 +33,7 @@ interface Room { id: string; tape: string; play: Play; people: Map<string, Membe
 interface Bucket { left: number; at: number }
 
 const TAPE_KEYS: Record<string, RegExp> = {
-  v: /^[\w-]{11}$/, kick: /^https:\/\/stream\.kick\.com\/[\w./-]+\.m3u8$/, start: /^\d{9,11}$/, exp: /^\d{9,11}$/,
+  v: /^[\w-]{11}$/, kick: /^(?:[\w-]{12}|https:\/\/stream\.kick\.com\/[\w./-]+\.m3u8)$/, start: /^\d{9,11}$/, exp: /^\d{9,11}$/,
   chat: /^\d{9,11}$/, len: /^\d{2,6}$/, film: /^\d{1,6}$/, run: /^\d{1,6}$/, live: /^1$/, ch: /^[\w-]{1,40}$/, title: /^[^\u0000-\u001f]{1,200}$/,
 };
 /** A tape as a query of the player's own (watch.html?…), only the parts that say which tape; null if it names none. */
@@ -42,6 +42,11 @@ export function cleanTape(q: unknown): string | null {
   const out = new URLSearchParams();
   for (const [k, v] of new URLSearchParams(q)) if (TAPE_KEYS[k]?.test(v) && !out.has(k)) out.set(k, v);
   return out.has("v") || out.has("kick") || out.has("chat") ? out.toString() : null;
+}
+/** Which tape it is, whatever else its query says (its start time, its title). */
+function tapeKey(tape: string): string {
+  const q = new URLSearchParams(tape), kick = q.get("kick");
+  return kick ? /\/([\w-]+)\/media\//.exec(kick)?.[1] ?? kick : q.get("v") ?? `${q.get("chat")} ${q.get("len")}`;
 }
 /** A name somebody typed: letters, digits, _ and single spaces. */
 export function cleanName(s: unknown): string | null {
@@ -155,10 +160,11 @@ export class Rooms {
     } else if (m.t === "tape" && me.control) {
       const tape = cleanTape(m.tape);
       if (!tape || tape === room.tape) return;
+      const same = tapeKey(tape) === tapeKey(room.tape); // the same one, its start time known now
       room.tape = tape;
-      room.play = { at: num(m.at, 0, 1e6) ?? 0, playing: false, rate: 1, ts: this.now() };
+      if (!same) room.play = { at: num(m.at, 0, 1e6) ?? 0, playing: false, rate: 1, ts: this.now() };
       this.tell(room, { t: "tape", tape, play: room.play, by: me.id });
-      this.note(room, `${me.name} put on another stream`);
+      if (!same) this.note(room, `${me.name} put on something else`);
     } else if (me.host && other && other !== me) {
       if (m.t === "grant" && !other.host) {
         other.control = m.on === true;

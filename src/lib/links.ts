@@ -18,6 +18,12 @@ export function parseVideoLink(text: string): { id: string; t: string | null } |
   return { id, t: t && /^(\d+|(\d+h)?(\d+m)?(\d+s)?)$/.test(t) ? t : null };
 }
 
+/** A Kick VOD's page (kick.com/<channel>/videos/<id>, or the older /video/<id>'s with a channel), and its ?t=. */
+export function parseKickPage(text: string): { channel: string; id: string; t: number } | null {
+  const m = /^(?:https?:\/\/)?(?:www\.)?kick\.com\/([\w-]{1,30})\/videos\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?(?:[?#](.*))?$/i.exec(text.trim());
+  return m ? { channel: m[1]!.toLowerCase(), id: m[2]!.toLowerCase(), t: parseTime(new URLSearchParams(m[3] ?? "").get("t")) ?? 0 } : null;
+}
+
 // ---------- Kick recordings ----------
 // Kick's recordings are HLS playlists on stream.kick.com, which any site may load.
 export const isKickPlaylist = (u: string | null | undefined) => /^https:\/\/stream\.kick\.com\/.+\.m3u8(\?.*)?$/.test(u || "");
@@ -58,6 +64,35 @@ export function kickWatchUrl(rec: { src: string; start?: number | null; title?: 
 export function sheetRowUrl(ref: string): string | null {
   const m = /^([\w-]+)\/(\d+)\/(\d+)$/.exec(ref);
   return m ? `https://docs.google.com/spreadsheets/d/${m[1]}/edit#gid=${m[2]}&range=A${m[3]}` : null;
+}
+
+/** A recording's id alone (&kick=<id>): enough for the ones in data/kick-vods.json, which has the rest. */
+export const isKickId = (s: string | null | undefined) => /^[\w-]{12}$/.test(s || "");
+export const recordingId = (src: string) => kickId(src).slice("kick-".length);
+
+// ---------- short links ----------
+// strawwaffle.dev/v/<video>/<where> and /k/<Kick recording>/<where>. Where: a time (55m33s), a part
+// (1h0m0s-1h0m30s) or a message (m<unix time>-<nick>); nothing for the start. The web server sends
+// them on to watch.html?v=<video>&at=<where> (the workspace's infra/, Caddyfile), so they need no
+// list kept anywhere; dgg-archive's clip_backup.py reads them too.
+/** A player's address as a short link, or as it is when it says more than a short one can. */
+export function shortLink(url: string): string {
+  const u = new URL(url), q = u.searchParams, kind = q.has("v") ? "v" : "k", id = q.get("v") ?? q.get("kick");
+  const only = new Set([kind === "v" ? "v" : "kick", "t", "clip", "m"]);
+  if (!id || !(kind === "v" ? /^[\w-]{11}$/.test(id) : isKickId(id)) || [...q.keys()].some((k) => !only.has(k))) return url;
+  const clip = q.get("clip"), m = q.get("m"), t = q.get("t");
+  if (clip && m) return url;
+  const where = m ? `m${encodeURIComponent(m)}` : clip ?? (t === "0s" ? "" : t ?? "");
+  return `${u.origin}/${kind}/${id}${where ? "/" + where : ""}`;
+}
+/** The address of a short link's &at= as its own parameters; any other address as it is. */
+export function expandAt(q: URLSearchParams): URLSearchParams {
+  const at = q.get("at");
+  if (at === null) return q;
+  const out = new URLSearchParams(q);
+  out.delete("at");
+  if (at.startsWith("m") && at.length > 1) out.set("m", at.slice(1)); else if (at.includes("-")) out.set("clip", at); else if (at) out.set("t", at);
+  return out;
 }
 
 // ---------- a part of a tape ----------

@@ -10,6 +10,7 @@ describe("watching together", () => {
     expect(tapeKey("v=zd97MibJM_Q&t=5m")).toBe(tapeKey(tapeQuery("https://x/watch.html?t=1&v=zd97MibJM_Q&room=abc&clip=1s-2s")));
     expect(tapeQuery("https://x/watch.html?v=a&room=r&t=4&m=z")).toBe("v=a");
     expect(tapeKey("t=5")).toBe("");
+    expect(tapeKey("kick=Pu0ehppzuFRb")).toBe(tapeKey("kick=" + encodeURIComponent("https://stream.kick.com/x/ivs/v1/1/a/2027/1/1/6/19/Pu0ehppzuFRb/media/hls/master.m3u8") + "&start=1"));
   });
   it("sees what a person did, not what a player does by itself", () => {
     const a: Look = { t: 100, w: 0, on: true, rate: 1 }, after = (o: Partial<Look>) => touched(a, { t: 100.25, w: 250, on: true, rate: 1, ...o });

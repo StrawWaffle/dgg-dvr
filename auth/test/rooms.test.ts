@@ -54,6 +54,15 @@ test("only who has control moves the video; the host gives it, takes it and hand
   assert.deepEqual(h.last("people").people.map((p: any) => p.host), [false, true, false]);
 });
 
+test("another tape starts over; the same one with its start time known plays on", () => {
+  const w = world(), h = host(w), g = w.enter({ room: roomId(KEY), name: "T" });
+  w.tick(10_000);
+  h.c.message({ t: "tape", tape: TAPE + "&start=1798667059", at: 0 });
+  assert.equal(placeAt(g.last("tape").play, 1_010_000), 70);
+  h.c.message({ t: "tape", tape: "v=dQw4w9WgXcQ", at: 3 });
+  assert.deepEqual([g.last("tape").tape, g.last("tape").play.at, g.last("tape").play.playing], ["v=dQw4w9WgXcQ", 3, false]);
+});
+
 test("somebody removed stays out", () => {
   const w = world(), h = host(w), g = w.enter({ room: roomId(KEY), name: "G" }, null, "2.2.2.2");
   h.c.message({ t: "remove", id: g.me() });

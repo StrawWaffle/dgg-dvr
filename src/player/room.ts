@@ -8,7 +8,7 @@ import { complete, placeAt, tapeKey, tapeQuery, touched, type Look, type Person,
 import { $, store, stored } from "../ui/dom";
 import { go, route } from "../ui/nav";
 import { state } from "./state";
-import { emoteNames, feed } from "./chat";
+import { beginChat, emoteNames, feed } from "./chat";
 import { showSide, sideShown } from "./chapters";
 import { copy, osd } from "./deck";
 import { setClipSpan } from "./cliplink";
@@ -41,7 +41,7 @@ const send = (m: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSO
 const here = () => tapeQuery(shareUrl(0));
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 async function idOf(key: string) { // as the server's roomId
-  return b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`room:${key}`)))).slice(0, 16);
+  return b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`room:${key}`)))).slice(0, 12);
 }
 
 function connect() {
@@ -75,6 +75,7 @@ type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string
   | { t: "said"; said: Said } | { t: "note"; text: string } | { t: "no"; why: string } | { t: "pong"; c: number; now: number };
 const WHY: Record<string, string> = {
   gone: "That room isn't open. It opens again when its host comes back.", removed: "The host removed you from this room.", full: "That room is full.",
+  signin: "Sign in with destiny.gg to make a room.", banned: "This account can't make or host rooms. You can still join one.",
   name: "Type a name: letters, numbers, spaces and _, 24 at most.", tape: "This can't be watched together.",
 };
 function heard(m: Msg) {
@@ -107,7 +108,15 @@ function heard(m: Msg) {
   if (!room) return;
   if (m.t === "people") { room.people = m.people; draw(); }
   else if (m.t === "play") { room.play = m.play; if (m.by !== room.you && !apart) osd(m.play.playing ? "ROOM: PLAY" : "ROOM: PAUSE"); }
-  else if (m.t === "tape") { room.tape = m.tape; room.play = m.play; if (m.by !== room.you) { apart = false; toTape(); } draw(); }
+  else if (m.t === "tape") {
+    const start = new URLSearchParams(m.tape).get("start");
+    room.tape = m.tape; room.play = m.play;
+    if (m.by !== room.you) {
+      if (tapeKey(m.tape) !== (state.vod ? tapeKey(here()) : "")) { apart = false; toTape(); }
+      else if (start && state.vod && !state.vod.start) { state.vod.start = +start; state.vod.startFrom = "hand"; beginChat(state.ready ? state.player!.getCurrentTime() || 0 : 0); }
+    }
+    draw();
+  }
   else if (m.t === "said") {
     lines.add(m.said);
     if (sideShown() !== "room" && m.said.from !== room.you) { unread++; drawTab(); }
@@ -120,6 +129,13 @@ let apart = false;         // gone on by yourself, until REJOIN
 let moving = "", movingAt = 0; // the tape the room went to, while it opens here
 let arriving = false;      // just in: the room's tape counts, whatever is here
 let look: Look | null = null, quiet = 0, asked = 0, waiting = false;
+
+/** What a room is showing, for its invite link (/r/<room>); null when it isn't open. */
+export async function roomTape(id: string): Promise<string | null> {
+  if (!/^[\w-]{12}$/.test(id)) return null;
+  if (room?.id === id) return room.tape;
+  return fetch(`${SERVER}room/${id}`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ tape: string }>) : null)).then((r) => r?.tape ?? null).catch(() => null);
+}
 
 /** Opens the room's tape, unless it's the one here. */
 function toTape() {
@@ -142,6 +158,9 @@ export function roomTick(t: number): void {
     drawBar();
     return;
   }
+  // Its start time turned up here (typed, or from YouTube): the others' chat can play too.
+  const known = new URLSearchParams(here()).get("start");
+  if (known && control() && !new URLSearchParams(room.tape).get("start")) { room.tape = here(); send({ t: "tape", tape: room.tape, at: t }); }
   if (!state.ready) { drawBar(); return; }
   const p = state.player!, st = p.getPlayerState();
   const was = look, on = st === 1 ? true : st === 2 || st === 5 || st === 0 ? false : was?.on ?? false; // buffering: as it was
@@ -224,11 +243,15 @@ function draw() {
     $("room-go").textContent = invited ? "JOIN" : "START A ROOM";
     $("room-what").textContent = invited ? "Somebody sent you this link to watch with them: the same moment, and a chat of your own."
       : "Watch this with someone. You get a link to send; whoever opens it sees the same moment, and you talk in a chat of your own.";
-    $("room-name-box").hidden = !!account;
+    const mustSign = !invited && !account; // making one takes an account (the server checks)
+    $("room-go").hidden = mustSign;
+    $("room-signin").textContent = mustSign ? "SIGN IN WITH DESTINY.GG TO START A ROOM" : "OR SIGN IN WITH DESTINY.GG";
+    $("room-signin").classList.toggle("go", mustSign);
+    $("room-name-box").hidden = !!account || mustSign;
     $("room-as").hidden = !account; $("room-as").textContent = account ? `You join as ${account}.` : "";
     $("room-signin").hidden = !!account;
     const next = location.pathname + location.search;
-    $<HTMLAnchorElement>("room-signin").href = `${SERVER}login?next=${encodeURIComponent(next.length < 500 ? next : `${location.pathname}?room=${invited ?? ""}`)}`;
+    $<HTMLAnchorElement>("room-signin").href = `${SERVER}login?next=${encodeURIComponent(invited ? `${location.pathname}?room=${invited}` : next.length < 500 ? next : "/dgg-dvr/")}`;
     return;
   }
   const host = !!me()?.host;
@@ -243,7 +266,7 @@ function draw() {
     if (host && p.id !== room!.you) {
       const key = (text: string, title: string, m: object) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.title = title; b.onclick = () => send({ ...m, id: p.id }); li.append(b); };
       key(p.control ? "TAKE REMOTE" : "GIVE REMOTE", p.control ? "They follow the room again" : "They can play, pause and move the video too", { t: "grant", on: !p.control });
-      key("MAKE HOST", "Hand the room over: they decide who stays and who has the remote", { t: "host" });
+      if (!p.guest) key("MAKE HOST", "Hand the room over: they decide who stays and who has the remote", { t: "host" });
       key("REMOVE", "They leave, and can't come back", { t: "remove" });
     }
     return li;
@@ -282,7 +305,7 @@ function leave(tell = true) {
 
 /** From playerRoute: the address has a room in it. */
 export function roomRoute(id: string | null): void {
-  if (!id || !/^[\w-]{16}$/.test(id) || room?.id === id || ticket?.id === id) return;
+  if (!id || !/^[\w-]{12}$/.test(id) || room?.id === id || ticket?.id === id) return;
   if (room) leave();
   invited = id;
   let t: Ticket | null = null;
@@ -299,7 +322,7 @@ export function initRoom(): void {
   $("ptab-room").onclick = () => showSide("room");
   $<HTMLFormElement>("room-start").onsubmit = (e) => { e.preventDefault(); void enter(); };
   $("room-bar-key").onclick = () => { if (!room) { showSide("room"); if (account || $<HTMLInputElement>("room-name").value) void enter(); else $("room-name").focus(); } else rejoin(); };
-  $("room-invite").onclick = () => { const u = new URL(`watch.html?${room!.tape}`, location.href); u.searchParams.set("room", room!.id); void copy(u.toString(), "Invite copied"); };
+  $("room-invite").onclick = () => { void copy(`${location.origin}/r/${room!.id}`, "Invite copied"); };
   $("room-leave").onclick = () => leave();
   $("room-count").onclick = () => { const l = $("room-people"); l.hidden = !l.hidden; $("room-count").setAttribute("aria-expanded", String(!l.hidden)); };
   $("room-split").onclick = () => { split = !split; store("dvr:room-split", split); showSide("room"); draw(); };

@@ -117,6 +117,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
   the rooms for a moment: browsers reconnect, and the host's (which holds the room's key) opens the room again. The
   server's clock is the one everybody keeps to. The host gives and takes the remote, hands the room over, removes people.
   Names are typed (shown with the guest icon) or a destiny.gg account's.
+- Short links (`shortLink`, `expandAt` in `src/lib/links.ts`), what every COPY gives: `strawwaffle.dev/v/<video>/<where>` and
+  `/k/<Kick recording>/<where>`, where being a time, a part or a message. Caddy (the workspace's `infra/`) sends them on to
+  `watch.html?v=…&at=<where>`; nothing is stored. A listed Kick recording's address is `?kick=<its id>`, the rest comes from
+  `data/kick-vods.json`; others keep the whole playlist address. dgg-archive's `clip_backup.py` reads them too.
 - `src/player/cliplink.ts`: links to a part (`&clip=1h2m3s-1h2m33s`), for any tape: it opens at IN and
   stops at OUT. Everything is in the link.
 - `src/guide/`: the overview. `src/player/`: the player, one module per part

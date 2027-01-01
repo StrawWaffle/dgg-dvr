@@ -1,3 +1,4 @@
+import { shortLink } from "../lib/links";
 import { hmsRound as hms, readHms } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
 import { route } from "../ui/nav";
@@ -405,7 +406,7 @@ export function initClip(): void {
   $<HTMLInputElement>("clip-encode").checked = !!clipPrefs.encode;
   $("clip-q").onchange = draw;
   $("clip-make").onclick = make;
-  $("clip-share").onclick = () => void copy(clipUrl({ a: Math.floor(clip.a), b: clip.b }), "Clip link copied");
+  $("clip-share").onclick = () => void copy(shortLink(clipUrl({ a: Math.floor(clip.a), b: clip.b })), "Clip link copied");
   $("clip-save").onclick = () => {
     if (!clip.result || !clip.url) return;
     const a = document.createElement("a");

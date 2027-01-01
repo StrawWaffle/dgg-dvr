@@ -11,7 +11,8 @@ export const placeAt = (p: Play, serverNow: number) => (p.playing ? p.at + ((ser
 /** Which tape a query of the player's names, whatever else is in it: two links to one stream are the same. */
 export function tapeKey(query: string): string {
   const q = new URLSearchParams(query);
-  return q.get("kick") ? `kick ${q.get("kick")}` : q.get("chat") ? `chat ${q.get("chat")} ${q.get("len") ?? ""}` : q.get("v") ? `v ${q.get("v")}` : "";
+  const kick = q.get("kick");
+  return kick ? `kick ${/\/([\w-]+)\/media\//.exec(kick)?.[1] ?? kick}` : q.get("chat") ? `chat ${q.get("chat")} ${q.get("len") ?? ""}` : q.get("v") ? `v ${q.get("v")}` : "";
 }
 const SAYS_WHICH = ["v", "kick", "start", "exp", "live", "ch", "chat", "len", "film", "run", "title"];
 /** The parts of a player's address that say which tape it is. */

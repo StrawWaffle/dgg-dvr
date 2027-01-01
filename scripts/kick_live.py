@@ -5,6 +5,8 @@
     GET /kick/<channel>/rewind.m3u8 (and rewind/<rendition>.m3u8)  ->  Kick's recording so far, as a
         live playlist: players that can seek in live HLS (Nuvio, Stremio Web) rewind to the start
         and still follow the stream. Only the playlists pass through here, never the video.
+    GET /kick-video/<channel>/<id>  ->  a finished recording as {src, start, title, channel, exp}, for a
+        kick.com link pasted into the site, whose own page browsers can't read (kick_video below)
 
 Kick's live playlist needs a token that lasts about 10 minutes, so a static file can't hold it, and
 Kick's growing recording ends in #EXT-X-ENDLIST, so players stop where they caught up. This asks
@@ -24,8 +26,11 @@ import time
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import kick_vods
 import watch
 from common import ROOT
+
+SRC = re.compile(r"^https://stream\.kick\.com/[\w./-]+\.m3u8$")
 
 CACHE_S = float(os.environ.get("KICK_LIVE_CACHE_S", "120"))  # well inside the token's ~10 minutes
 PATH = re.compile(r"^/kick/([a-z0-9_-]{1,30})(?:\.(m3u8|jpg)|/rewind(?:/([a-z0-9]{1,16}))?\.m3u8)$")
@@ -104,6 +109,68 @@ def rewind_media(src, rendition):
             line = base + line
         out.append(line)
     return "\n".join(out) + "\n"
+
+
+# ---------- any recording, by its page's address ----------
+# Kick is asked for one page at a time, PACE apart (kick_vods), LOOKUPS_H an hour at most whoever asks, and
+# each answer is kept: a day when found, ten minutes when not.
+VIDEO = re.compile(r"^/kick-video/([a-z0-9_-]{1,30})/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$")
+LOOKUPS_H = int(os.environ.get("KICK_LOOKUPS_H", "60"))
+videos = {}  # id -> (when, answer or None)
+looked = []  # when Kick was asked, the past hour
+video_lock = threading.Lock()
+
+
+class Busy(Exception):
+    pass
+
+
+def video_of(html, channel):
+    """A recording from its page's VideoObject (what Kick tells search engines), or None."""
+    for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for d in [data] + list(data.get("@graph", []) if isinstance(data, dict) else []):
+            if not isinstance(d, dict) or d.get("@type") != "VideoObject" or not SRC.match(d.get("contentUrl") or ""):
+                continue
+            try:
+                start = kick_vods.unix(d["uploadDate"])
+            except (KeyError, ValueError, TypeError):
+                start = None
+            return {"src": d["contentUrl"], "start": start, "title": str(d.get("name") or "")[:200], "channel": channel,
+                    "exp": start + kick_vods.KEEP if start else None}
+    return None
+
+
+def kick_video(channel, vid, page=None):
+    hit = videos.get(vid)
+    if hit and time.time() - hit[0] < (86400 if hit[1] else 600):
+        return hit[1]
+    if not video_lock.acquire(timeout=10):
+        raise Busy
+    try:
+        hit = videos.get(vid)
+        if hit and time.time() - hit[0] < (86400 if hit[1] else 600):
+            return hit[1]
+        now = time.time()
+        looked[:] = [t for t in looked if now - t < 3600]
+        if len(looked) >= LOOKUPS_H:
+            raise Busy
+        looked.append(now)
+        try:
+            found = video_of((page or kick_vods.page)(f"https://kick.com/{channel}/videos/{vid}"), channel)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            found = None
+        videos[vid] = (time.time(), found)
+        for k in sorted(videos, key=lambda k: videos[k][0])[:-500]:
+            videos.pop(k, None)
+        return found
+    finally:
+        video_lock.release()
 
 
 def playback(channel):
@@ -200,6 +267,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.other(self.path.split("?")[0]):
             return
+        v = VIDEO.match(self.path.split("?")[0].lower())
+        if v:
+            try:
+                found = kick_video(v[1], v[2])
+            except Busy:
+                return self.json(429, {"error": "busy"})
+            except Exception as e:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "kick-video:", v[1], v[2], repr(e)[:200], flush=True)
+                return self.json(502, {"error": "Kick didn't answer"})
+            return self.json(200, found) if found else self.json(404, {"error": "no such recording"})
         m = PATH.match(self.path.split("?")[0].lower())
         if not m or m[1] not in allowed():
             return self.send(404, "not a channel this answers for\n")

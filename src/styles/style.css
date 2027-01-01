@@ -145,6 +145,7 @@ html.mini #room-bar, html.pop #room-bar, html.pop #ptab-room { display: none !im
 #room-panel button.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
 #room-panel #room-go { height: 36px; font-size: 14px; }
 #room-panel button[aria-pressed="true"] { color: #6ef2c9; border-color: #6ef2c9; }
+#room-start .other.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
 #room-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #room-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
 #room-leave { margin-left: auto; }
