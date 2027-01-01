@@ -54,6 +54,7 @@ export function drawHeat(t: number): void {
   if (state.said.id === v.id) for (const m of state.said.minutes) said.add(Math.floor((m * 60) / per));
   const head = Math.floor(t / per);
   const clip = clipSpan(); // a link to a part: the rest of the tape dims
+  const edges = clip ? [Math.floor(clip.a / per), Math.floor(clip.b / per)] : []; // IN and OUT: amber, top to bottom
   const out = (x: number) => !!clip && ((x + 1) * per < clip.a || x * per > clip.b);
   // Where Kick saved the stream in pieces and the upload joins them: a dotted column, top to bottom,
   // with the chat dots on each side left out.
@@ -63,6 +64,7 @@ export function drawHeat(t: number): void {
   const skipped = v.chapters.length ? level.map((_, x) => { const i = chapterAt((x + 0.5) * per); return i < 0 ? "" : isSkipped(i) ? "skip" : isFast(i) ? "fast" : ""; }) : [];
   paintDots(heat, HEAT_ROWS, HEAT_PITCH, (x, y) => {
     if (x === head) return VFD.head; // the playhead: red, the one dot that moves
+    if (edges.includes(x)) return VFD.amber;
     if (joins.has(x)) return y % 2 ? VFD.dim : VFD.mark;
     if (y > 0 && (joins.has(x - 1) || joins.has(x + 1))) return VFD.dim; // a dark column each side: a break
     if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : kinds[x] ?? VFD.markDim; // chapter starts: white

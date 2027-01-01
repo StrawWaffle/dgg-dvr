@@ -31,7 +31,7 @@ import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
 import { initMoments, momentsGone, momentsTick } from "./moments";
-import { clipSpan, clipTick, clipUrl, setClipSpan } from "./cliplink";
+import { clipSpan, clipTick, clipUrl, initClipLink, setClipSpan } from "./cliplink";
 export { miniTick };
 
 /** The picture the page put over the player before it started (Shell.astro), gone once it's ready. */
@@ -509,6 +509,7 @@ export async function playerRoute(u: URL): Promise<void> {
     if (said) openSaid(said);
     return;
   }
+  if (part) setClipSpan(part); // the bar at once; open() clears it, and it is set again once the tape is
   // A Kick link needs only hls.js; one of Destiny's streams may play from Kick's copy or YouTube.
   void loadHls().catch(() => {});
   if (!kick) void youTubeApi();
@@ -553,6 +554,7 @@ export function initPlayer(): void {
   initSaid();
   initQol();
   initClip();
+  initClipLink();
   initSearch();
   initChatters();
   initMini();
