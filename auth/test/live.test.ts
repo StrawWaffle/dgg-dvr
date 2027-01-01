@@ -105,7 +105,7 @@ test("tokens made before owner_id are tied to the account by name when the datab
   old.exec(`CREATE TABLE users (dgg_id TEXT PRIMARY KEY, username TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL);
             CREATE TABLE api_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
               owner TEXT NOT NULL, created_at INTEGER NOT NULL, last_used INTEGER);
-            INSERT INTO users VALUES ('1', 'Boss', 0, 0);
+            INSERT INTO users (dgg_id, username, first_seen, last_seen) VALUES ('1', 'Boss', 0, 0);
             INSERT INTO api_tokens (name, token_hash, owner, created_at) VALUES ('a', 'h1', 'boss', 0), ('b', 'h2', 'gone', 0);`);
   old.close();
   const db = openDb(path);

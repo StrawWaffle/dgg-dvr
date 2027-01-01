@@ -11,7 +11,7 @@ test("a pasted Kick VOD: signed in only, so many an hour each, the same one agai
   let t = 1000_000;
   const db = openDb(":memory:"), T = "i".repeat(40), asked: [string, string | null][] = [];
   for (const id of ["7", "8"]) {
-    db.prepare("INSERT INTO users VALUES (?, ?, 0, 0)").run(id, `u${id}`);
+    db.prepare("INSERT INTO users (dgg_id, username, first_seen, last_seen) VALUES (?, ?, 0, 0)").run(id, `u${id}`);
     db.prepare("INSERT INTO sessions VALUES (?, ?, 0, 1e15)").run(sha256hex(`t${id}`), id);
   }
   const src = (n: number) => `https://stream.kick.com/a/ivs/v1/1/b/2026/12/30/21/44/rec${String(n).padStart(9, "0")}/media/hls/master.m3u8`;

@@ -3,8 +3,8 @@
 
 /** Where the room's tape is: at `at` seconds at the server's time `ts` (ms), going at `rate` when playing. */
 export interface Play { at: number; playing: boolean; rate: number; ts: number }
-export interface Person { id: string; name: string; guest: boolean; host: boolean; control: boolean }
-export interface Said { id: number; from: string; name: string; guest: boolean; text: string; ts: number }
+export interface Person { id: string; name: string; guest: boolean; flairs?: string[]; host: boolean; control: boolean }
+export interface Said { id: number; from: string; name: string; guest: boolean; flairs?: string[]; text: string; ts: number }
 
 export const placeAt = (p: Play, serverNow: number) => (p.playing ? p.at + ((serverNow - p.ts) / 1000) * p.rate : p.at);
 
@@ -30,12 +30,4 @@ export function touched(a: Look, b: Look): boolean {
   if (a.on !== b.on || a.rate !== b.rate) return true;
   const gone = b.t - a.t, could = a.on ? ((b.w - a.w) / 1000) * a.rate : 0;
   return gone < -1 || gone > could + 1.5;
-}
-
-/** The last word of what's typed, finished: names of emotes and people, the next one at each try. */
-export function complete(text: string, words: string[], n: number): string | null {
-  const m = /(^|\s)(@?)(\S+)$/.exec(text);
-  if (!m) return null;
-  const low = m[3]!.toLowerCase(), hits = words.filter((w) => w.toLowerCase().startsWith(low)).sort((a, b) => a.length - b.length || a.localeCompare(b));
-  return hits.length ? text.slice(0, text.length - m[3]!.length) + hits[n % hits.length]! + " " : null;
 }

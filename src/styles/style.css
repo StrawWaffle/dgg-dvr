@@ -138,28 +138,17 @@ html.mini #room-bar, html.pop #room-bar, html.pop #ptab-room { display: none !im
 #room-start .fine { color: #9a9fa6; font-size: 12px; }
 #room-start a { color: #6ef2c9; }
 #room-start .other { text-align: center; text-decoration: none; border: 1px solid #43484e; border-radius: 4px; padding: 7px; }
-#room-panel input { height: 34px; padding: 0 10px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 14px Roboto, system-ui, sans-serif; }
-#room-panel input:focus { outline: none; border-color: #6ef2c9; }
-#room-panel button { height: 28px; padding: 0 8px; background: #212327; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); letter-spacing: .02em; cursor: pointer; }
-#room-panel button:hover { border-color: #888c95; }
-#room-panel button.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
+#room-start input { height: 34px; padding: 0 10px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 14px Roboto, system-ui, sans-serif; }
+#room-start input:focus { outline: none; border-color: #6ef2c9; }
+:is(#room-start, #room-head) button { height: 28px; padding: 0 8px; background: #212327; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); letter-spacing: .02em; cursor: pointer; }
+:is(#room-start, #room-head) button:hover { border-color: #888c95; }
+:is(#room-start, #room-head) button.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
 #room-panel #room-go { height: 36px; font-size: 14px; }
-#room-panel button[aria-pressed="true"] { color: #6ef2c9; border-color: #6ef2c9; }
+:is(#room-start, #room-head) button[aria-pressed="true"] { color: #6ef2c9; border-color: #6ef2c9; }
 #room-start .other.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
 #room-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #room-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
 #room-leave { margin-left: auto; }
-#room-guests-box { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); color: #9a9fa6; font-size: 12px; }
-#room-guests { flex: 1; min-width: 0; height: 26px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); color-scheme: dark; }
-#room-talk { display: block; margin-top: 6px; padding: 6px; background: #ffc53d; color: #17130a; border-radius: 4px; text-align: center; text-decoration: none; }
-#room-people { list-style: none; margin: 0; padding: 4px 8px; max-height: 40%; overflow-y: auto; border-bottom: 1px solid var(--line); }
-#room-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
-#room-people .who { overflow-wrap: anywhere; margin-right: auto; }
-#room-people .tag { color: #6ef2c9; font-size: 11px; }
-#room-people button { height: 24px; padding: 0 6px; font-size: 11px; }
-#room-lines { list-style: none; margin: 0; padding: 6px 0; flex: 1; min-height: 60px; overflow-y: auto; overflow-wrap: anywhere; font: 14px/1.45 Roboto, system-ui, sans-serif; }
-#room-form { padding: 8px; border-top: 1px solid var(--line); }
-#room-say { width: 100%; }
 /* Both chats: the replayed one above, the room's below. */
 #chat.split #lines { flex: 1 1 45%; }
 #chat.split #room-panel { flex: 1 1 55%; border-top: 2px solid var(--line-strong); }
@@ -359,7 +348,7 @@ html.mini #clip-bar, html.pop #clip-bar { display: none; }
 :is(#lines, #room-lines) li.hl { background: #2c2716; box-shadow: inset 2px 0 var(--amber); }
 :is(#lines, #room-lines) time { color: var(--muted); font: 11px var(--mono); margin-right: 6px; cursor: pointer; }
 :is(#lines, #room-lines) time:hover { color: var(--vfd); text-decoration: underline; }
-:is(#lines, #room-lines) .user { font-weight: 600; color: #dcdcdc; }
+#lines .user { font-weight: 600; color: #dcdcdc; }
 :is(#lines, #room-lines) .flair { height: 16px; vertical-align: -3px; margin-right: 3px; }
 /* As chat-gui: no vertical-align, so emotes.css's own margin-top/top for .msg-chat .emote.NAME lift
    tall emotes over the line above, as on the site. Its ::before/::after effects stay inside the emote. */
@@ -420,6 +409,96 @@ html.mini #clip-bar, html.pop #clip-bar { display: none; }
 @keyframes dvr-greyout { 0%, 75% { filter: grayscale(0); } 100% { filter: grayscale(1); } }
 @media (prefers-reduced-motion: reduce) { :is(#lines, #room-lines) .chat-combo, :is(#lines, #room-lines) .chat-combo i { animation: none !important; } }
 :is(#lines, #room-lines) .note { color: var(--muted); font-family: var(--mono); }
+
+/* ---------- the room's chat (roominput.ts, chat.ts's feed): destiny.gg's look, in rules of our own ---------- */
+#room-in { --dark: #080808; --field: #111; --edge: #222; --said: #b9b9b9; --bright: #dedede; --dim: #838383; --off: #6f6f6f; background: var(--dark); color: var(--said); }
+#room-chat, #room-form { font: 13px/1.65 "Chat Roboto", Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
+#room-chat { position: relative; flex: 1; min-height: 60px; display: flex; flex-direction: column; overflow: hidden; }
+#room-lines { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+#room-lines li { padding: .2em 1.2em .2em .6em; line-height: 1.65em; }
+#room-lines time { display: none; margin-right: .3em; color: var(--off); font: inherit; font-size: .8em; cursor: default; text-decoration: none; }
+#room-lines time:hover { color: var(--off); text-decoration: none; }
+#room-in.times #room-lines time { display: inline; }
+#room-lines .user { margin-left: .3em; font-weight: 500; cursor: pointer; }
+:where(#room-lines .user) { color: #dcdcdc; } /* weaker than the flairs' own colours */
+#room-lines .user:hover { text-decoration: underline; }
+#room-lines .features { display: inline-flex; vertical-align: text-top; align-items: center; margin-left: -.1em; }
+#room-lines .flair { margin: 0 0 0 .2em; vertical-align: baseline; background-repeat: no-repeat; }
+#room-lines .guest { margin: 0 .3em 0 .2em; }
+#room-lines .guest svg { width: 14px; height: 14px; }
+#room-lines .guest-name { color: #dcdcdc; font-weight: 500; font-style: normal; cursor: pointer; }
+#room-lines .mention { color: inherit; cursor: pointer; }
+#room-lines .mention:hover { color: var(--bright); }
+#room-lines a.externallink { color: #02c2ff; text-decoration: none; }
+#room-lines a.externallink:visited { color: #a66be5; }
+#room-lines a.externallink:hover { color: #0088cc; }
+#room-lines .msg-own { background: #151515; color: var(--bright); }
+#room-lines .msg-highlight { background: #06263e; color: var(--bright); }
+#room-lines .msg-me .text { font-style: italic; }
+#room-lines .msg-continue :is(.features, .user, .guest, .guest-name, .ctrl) { display: none; }
+#room-lines .msg-continue .text::before { content: "> "; color: var(--off); }
+#room-lines.focus li { opacity: .3; }
+#room-lines.focus li.in-focus { opacity: 1; }
+#room-lines .note { color: var(--bright); font-family: inherit; }
+#room-lines .note::before { content: "i"; display: inline-block; width: 1.15em; height: 1.15em; margin: 0 .5em 0 .3em; border-radius: 50%; background: #2b55c8; color: #fff; font-size: .85em; font-weight: 700; line-height: 1.15em; text-align: center; }
+#room-lines .note.bad::before { content: "!"; background: #b3261e; }
+#room-more { position: absolute; z-index: 2; left: .4em; right: .4em; bottom: -2.5em; padding: .25em 0; background: #1c1c1c; color: var(--dim); border: 0; border-radius: .25em; font: inherit; opacity: 0; visibility: hidden; cursor: pointer; transition: bottom .25s, opacity .25s, visibility .25s; }
+#room-in.up #room-more { bottom: 0; opacity: 1; visibility: visible; }
+#room-in.up:has(.suggests) #room-more { visibility: hidden; }
+#room-more:hover { color: var(--bright); }
+/* What opens over it: emotes on the left, people on the right. */
+.room-menu { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: min(20em, 85%); display: flex; flex-direction: column; background: #1c1c1c; }
+.room-menu.right { left: auto; right: 0; }
+.room-menu .top { display: flex; align-items: center; justify-content: space-between; padding: .4em .6em; border-bottom: 1px solid #2b2b2b; }
+.room-menu h3 { margin: 0; font-size: 1.1em; font-weight: 400; line-height: 1.25; }
+.room-menu .shut { padding: 0 .2em; background: none; border: 0; color: var(--dim); font: 1.5em/1 inherit; font-size: 1.5em; line-height: 1; cursor: pointer; }
+.room-menu .shut:hover { color: var(--bright); }
+.room-menu > input { padding: .8em; background: none; color: var(--bright); border: 0; border-top: 1px solid #2b2b2b; font: inherit; line-height: 1.2; }
+.room-menu > input::placeholder { color: #8a8a8a; }
+.room-menu > input:focus { outline: none; background: #161616; }
+#room-emote-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; padding: .6em; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+#room-emote-list button { margin: auto; padding: .3em; background: none; border: 0; border-radius: .25em; line-height: 0; cursor: pointer; }
+#room-emote-list button:hover { background: #2b2b2b; }
+:is(#room-emote-list, #room-auto) .emote { display: inline-block; position: relative; overflow: hidden; text-indent: -999em; }
+#room-people-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+#room-people-list h4 { margin: 1em 0 .3em; padding: 0 0 .2em 1em; border-bottom: 1px solid #555; font-size: 1em; font-weight: 500; }
+#room-people-list ul { list-style: none; margin: 0; padding: 0; }
+#room-people-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5em; padding: .1em .8em; }
+#room-people-list li:hover { background: #282828; }
+#room-people-list .who { flex: 1; min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+#room-people-list .who[aria-pressed="true"] { color: #fff; font-weight: 500; }
+#room-people-list .tag { color: #6ef2c9; font-size: .8em; }
+#room-people-list li div { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3em; padding-bottom: .3em; }
+#room-people-list .act { padding: .1em .5em; background: #111; color: var(--said); border: 1px solid #3a3a3a; border-radius: .25em; font: inherit; font-size: .8em; cursor: pointer; }
+#room-people-list .act:hover { color: #fff; border-color: #777; }
+#room-guests-box { display: flex; align-items: center; gap: .6em; padding: .5em .8em; border-bottom: 1px solid #2b2b2b; }
+#room-guests { flex: 1; min-width: 0; padding: .2em; background: #111; color: var(--bright); border: 1px solid #3a3a3a; border-radius: .25em; font: inherit; color-scheme: dark; }
+/* Writing: the box, the suggestions over it, the keys under it. */
+#room-form { position: relative; padding: .6em .6em 0; }
+#room-say { display: block; width: 100%; height: 53px; min-height: 53px; max-height: 140px; margin: 0; padding: .6em; resize: none; overflow-y: auto; background: var(--field); color: var(--said); border: 1px solid var(--edge); border-radius: .25em; font: inherit; line-height: 1.3; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+#room-say:focus { outline: none; border-color: #3d3d3d; }
+#room-say::placeholder { color: #7d7d7d; }
+#room-form.suggests #room-say { border-top-left-radius: 0; border-top-right-radius: 0; }
+#room-auto { position: absolute; z-index: 2; left: 0; right: 0; top: calc(-2em + .55em); height: 2em; padding: 0 .55em; overflow: hidden; font-size: 1.1em; line-height: 2em; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .75s cubic-bezier(0, .74, .1, .99); }
+.suggests #room-auto { opacity: 1; pointer-events: auto; }
+#room-auto ul { list-style: none; display: inline-flex; align-items: stretch; margin: 0; padding: 0; }
+#room-auto li { display: inline-flex; align-items: center; gap: .3em; height: 2em; padding: 0 .3em; background: rgb(3 3 3 / .75); color: var(--dim); cursor: pointer; }
+#room-auto li:hover { color: #b6b6b6; }
+#room-auto li.on { color: var(--bright); }
+#room-auto .pic { display: inline-flex; align-items: center; zoom: .75; }
+:is(#room-auto, #room-emote-list) .emote { margin: 0 !important; top: 0 !important; }
+#room-tools { display: flex; padding: .2em 0; }
+#room-tools button { display: grid; place-items: center; width: 2.4em; height: 2.4em; padding: 0; background: none; border: 0; color: #6a6a6a; cursor: pointer; }
+#room-tools button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--bright); }
+#room-times { margin-left: auto; }
+#room-talk { display: block; margin-top: .5em; padding: .4em; background: #ffc53d; color: #17130a; border-radius: .25em; text-align: center; text-decoration: none; }
+#room-in :is(button, a, select):focus-visible { outline: 2px solid #6ef2c9; outline-offset: -2px; }
+@media (pointer: coarse) { /* phones: fingers, and no zoom into the box (iOS, under 16px) */
+  #room-chat, #room-form { font-size: 14px; }
+  #room-say, .room-menu > input { font-size: 16px; }
+  #room-tools button { width: 40px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { #room-more, #room-auto { transition: none; } }
 /* The side panel's tabs, and the chapter list. */
 #side-tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
 #side-tabs .tabs { display: contents; } /* the tabs alone in their tablist (⚙ isn't one); laid out as before */

@@ -26,7 +26,7 @@ const modulePreload = {
         for (const m of code.matchAll(/(?:^|[;}\s])(?:import|export)\s*(?:[^"'()]*?from\s*)?["'](\.\/[^"']+\.js)["']/g))
           await importsOf(path.replace(/[^/]+$/, "") + m[1].slice(2), seen);
       };
-      const fonts = (await readdir(join(out, "_astro"))).filter((f) => /-latin-400-normal\.[\w-]+\.woff2$/.test(f))
+      const fonts = (await readdir(join(out, "_astro"))).filter((f) => /^(?!roboto).*-latin-400-normal\.[\w-]+\.woff2$/.test(f))
         .map((f) => `<link rel="preload" href="${base}/_astro/${f}" as="font" type="font/woff2" crossorigin>`).join("");
       for (const file of (await readdir(out)).filter((f) => f.endsWith(".html"))) {
         let html = await readFile(join(out, file), "utf8");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complete, placeAt, tapeKey, tapeQuery, touched, type Look } from "../src/lib/rooms";
+import { placeAt, tapeKey, tapeQuery, touched, type Look } from "../src/lib/rooms";
 
 describe("watching together", () => {
   it("knows where the room is", () => {
@@ -17,9 +17,5 @@ describe("watching together", () => {
     expect([after({}), after({ t: 100 }), after({ t: 101, w: 1000 })]).toEqual([false, false, false]); // plays, waits for data, a slow tab
     expect([after({ t: 110 }), after({ t: 90 }), after({ on: false }), after({ rate: 2 })]).toEqual([true, true, true, true]);
     expect(touched({ ...a, on: false }, { t: 130, w: 250, on: false, rate: 1 })).toBe(true); // moved while paused
-  });
-  it("finishes words", () => {
-    const w = ["OMEGALUL", "OMG", "Mitch"];
-    expect([complete("lol om", w, 0), complete("lol om", w, 1), complete("@mi", w, 0), complete("zz", w, 0), complete("", w, 0)]).toEqual(["lol OMG ", "lol OMEGALUL ", "@Mitch ", null, null]);
   });
 });

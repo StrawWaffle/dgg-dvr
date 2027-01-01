@@ -31,7 +31,7 @@ function setup(perHour = 3, admins: Record<string, string> = { ADMIN_DGG_USER_ID
       return Response.json({ access_token: tok });
     }
     const [userId, username] = tokens.get(u.searchParams.get("token")!)!.split(":");
-    return Response.json({ userId: Number(userId), username });
+    return Response.json({ userId: Number(userId), username, features: ["flair13", "protected"] });
   }) as typeof fetch;
   const app = createApp({ db, env, http, now: () => t, limit: new StreamLimit(perHour) });
   const req = (path: string, init: RequestInit & { cookie?: string } = {}) => {

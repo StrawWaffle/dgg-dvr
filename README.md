@@ -116,7 +116,13 @@ The pages are Astro 7 and TypeScript, no UI framework:
   service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops
   the rooms for a moment: browsers reconnect, and the host's (which holds the room's key) opens the room again. The
   server's clock is the one everybody keeps to. The host gives and takes the remote, hands the room over, removes people.
-  Names are typed (shown with the guest icon) or a destiny.gg account's.
+  Names are typed (shown with the guest icon) or a destiny.gg account's, with the flairs it had at its last sign-in
+  (`users.flairs`).
+- The room's chat looks and behaves like destiny.gg's: `feed` in `chat.ts` draws it (own lines, lines with your name,
+  somebody talking on, focus on a name, `/me`), `src/player/roominput.ts` is the box under it, `src/lib/chatwords.ts` the
+  rules for suggestions (Tab, `@`, Shift), the arrow keys and who said your name. chat-gui's stylesheets and images may
+  not be changed and republished (CC BY-NC-ND), so the styles are our own, made to match; its behaviour was read
+  (`autocomplete.js`, `history.js`) and written anew. No whispers, polls, moderation or favourite emotes.
 - Short links (`shortLink`, `expandAt` in `src/lib/links.ts`), what every COPY gives: `strawwaffle.dev/v/<video>/<where>` and
   `/k/<Kick recording>/<where>`, where being a time, a part or a message. Caddy (the workspace's `infra/`) sends them on to
   `watch.html?v=…&at=<where>`; nothing is stored. A listed Kick recording's address is `?kick=<its id>`, the rest comes from

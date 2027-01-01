@@ -72,14 +72,14 @@ export async function finishSignIn(db: Db, env: Env, code: string, state: string
   const infoUrl = new URL("/api/userinfo", env.dggOrigin);
   infoUrl.searchParams.set("token", tok.access_token);
   const infoRes = await http(infoUrl, { signal: AbortSignal.timeout(8_000) });
-  const info = (await infoRes.json().catch(() => null)) as { username?: unknown; userId?: unknown } | null;
+  const info = (await infoRes.json().catch(() => null)) as { username?: unknown; userId?: unknown; features?: unknown } | null;
   const username = typeof info?.username === "string" ? info.username.trim() : "";
   const dggId = typeof info?.userId === "number" || typeof info?.userId === "string" ? String(info.userId) : "";
   if (!infoRes.ok || !username || !dggId) throw new SignInError("destiny.gg sent back a profile this site can't read.");
 
-  db.prepare(`INSERT INTO users (dgg_id, username, first_seen, last_seen) VALUES (?, ?, ?, ?)
-              ON CONFLICT(dgg_id) DO UPDATE SET username = excluded.username, last_seen = excluded.last_seen`)
-    .run(dggId, username, now, now);
+  db.prepare(`INSERT INTO users (dgg_id, username, first_seen, last_seen, flairs) VALUES (?, ?, ?, ?, ?)
+              ON CONFLICT(dgg_id) DO UPDATE SET username = excluded.username, last_seen = excluded.last_seen, flairs = excluded.flairs`)
+    .run(dggId, username, now, now, cleanFlairs(info?.features).join(" "));
   const sessionToken = token();
   db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
   db.prepare("INSERT INTO sessions (token_hash, dgg_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
@@ -91,6 +91,10 @@ export async function finishSignIn(db: Db, env: Env, code: string, state: string
   return { sessionToken, next: pending.next, username };
 }
 
+/** What chat shows beside a name, from destiny.gg's features: its flairs and roles, nothing else it might send. */
+export const cleanFlairs = (features: unknown): string[] =>
+  [...new Set((Array.isArray(features) ? features : []).filter((f): f is string => typeof f === "string" && /^(flair\d{1,4}|admin|moderator|vip|bot|subscriber)$/.test(f)))].slice(0, 40);
+
 /** A whitelist entry added by this name and not yet bound to an account: bound to this one. */
 function bind(db: Db, dggId: string, username: string): void {
   if (db.prepare("SELECT 1 FROM whitelist WHERE dgg_id = ?").get(dggId)) return;
@@ -100,20 +104,20 @@ function bind(db: Db, dggId: string, username: string): void {
 }
 
 /** allowed: the transcript search (Destiny's streams). editor: also the tagging page (tag.ts). */
-export interface Viewer { dggId: string; username: string; allowed: boolean; editor: boolean; admin: boolean }
+export interface Viewer { dggId: string; username: string; flairs: string[]; allowed: boolean; editor: boolean; admin: boolean }
 
 /** Who a session belongs to and what they may do, right now (a removal counts at once). */
 export function viewerFor(db: Db, env: Env, sessionToken: string | undefined, now = Date.now()): Viewer | null {
   if (!sessionToken) return null;
-  const row = db.prepare(`SELECT u.dgg_id AS dggId, u.username AS username FROM sessions s JOIN users u ON u.dgg_id = s.dgg_id
+  const row = db.prepare(`SELECT u.dgg_id AS dggId, u.username AS username, u.flairs AS flairs FROM sessions s JOIN users u ON u.dgg_id = s.dgg_id
                           WHERE s.token_hash = ? AND s.expires_at > ?`).get(sha256hex(sessionToken), now) as
-    { dggId: string; username: string } | undefined;
+    { dggId: string; username: string; flairs: string } | undefined;
   if (!row) return null;
   const admin = isAdmin(env, row.dggId, row.username);
   // Added to the list after signing in: bind now rather than at the next sign-in.
   bind(db, row.dggId, row.username);
   const listed = db.prepare("SELECT role FROM whitelist WHERE dgg_id = ?").get(row.dggId) as { role: string } | undefined;
-  return { ...row, admin, allowed: admin || !!listed, editor: admin || listed?.role === "editor" };
+  return { ...row, flairs: row.flairs.split(" ").filter(Boolean), admin, allowed: admin || !!listed, editor: admin || listed?.role === "editor" };
 }
 
 export function endSession(db: Db, sessionToken: string | undefined): void {

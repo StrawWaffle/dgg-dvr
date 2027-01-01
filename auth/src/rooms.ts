@@ -25,10 +25,11 @@ export const roomId = (key: string) => createHash("sha256").update(`room:${key}`
 
 /** Somebody's connection, as the room needs it. */
 export interface Line { send(m: object): void; close(): void }
-export interface Person { id: string; name: string; guest: boolean; host: boolean; control: boolean }
+export interface User { dggId: string; username: string; flairs?: string[] }
+export interface Person { id: string; name: string; guest: boolean; flairs: string[]; host: boolean; control: boolean }
 /** Where the tape is: at `at` seconds at the server's time `ts`, going at `rate` when playing. */
 export interface Play { at: number; playing: boolean; rate: number; ts: number }
-interface Said { id: number; from: string; name: string; guest: boolean; text: string; ts: number }
+interface Said { id: number; from: string; name: string; guest: boolean; flairs: string[]; text: string; ts: number }
 interface Member extends Person { line: Line; back: string; ip: string; account: string | null; say: Bucket; act: Bucket }
 /** What somebody who isn't signed in may do in a room. */
 export type Guests = "talk" | "watch" | "no";
@@ -103,7 +104,7 @@ export class Rooms {
   }
 
   /** Somebody new: the first message has to be hello. */
-  join(line: Line, who: { ip: string; user: { dggId: string; username: string } | null }): { message(m: unknown): void; gone(): void } {
+  join(line: Line, who: { ip: string; user: User | null }): { message(m: unknown): void; gone(): void } {
     let me: Member | null = null, room: Room | null = null;
     const refuse = (why: string) => { line.send({ t: "no", why }); line.close(); };
     return {
@@ -123,7 +124,7 @@ export class Rooms {
     };
   }
 
-  private hello(line: Line, who: { ip: string; user: { dggId: string; username: string } | null }, m: Record<string, unknown>): [Room, Member] | string {
+  private hello(line: Line, who: { ip: string; user: User | null }, m: Record<string, unknown>): [Room, Member] | string {
     this.sweep();
     if (!this.keeper.mayJoin(who.user?.dggId ?? null, who.ip)) return "out";
     const key = typeof m.key === "string" && /^[\w-]{20,80}$/.test(m.key) ? m.key : null;
@@ -157,7 +158,7 @@ export class Rooms {
     const taken = new Set([...room.people.values()].map((p) => p.name.toLowerCase()));
     let shown = name;
     if (!who.user) for (let i = 2; taken.has(shown.toLowerCase()); i++) shown = `${name} ${i}`;
-    const me: Member = { id: was?.id ?? randomBytes(6).toString("base64url"), name: shown, guest: !who.user, host, control: host || (!!was?.control && !was.host),
+    const me: Member = { id: was?.id ?? randomBytes(6).toString("base64url"), name: shown, guest: !who.user, flairs: who.user?.flairs ?? [], host, control: host || (!!was?.control && !was.host),
       line, back: back && was ? back : randomBytes(18).toString("base64url"), ip: who.ip, account, say: { left: SAY_BURST, at: this.now() }, act: { left: ACT_BURST, at: this.now() } };
     room.people.set(me.id, me);
     room.empty = 0;
@@ -174,7 +175,7 @@ export class Rooms {
       if (!text) return;
       if (me.guest && room.guests !== "talk") { me.line.send({ t: "note", text: "Only people signed in with destiny.gg can talk in this room." }); return; }
       if (!this.take(me.say, SAY_BURST, SAY_PER_MS)) { me.line.send({ t: "note", text: "Slow down a little: that wasn't sent." }); return; }
-      const said: Said = { id: ++room.n, from: me.id, name: me.name, guest: me.guest, text, ts: this.now() };
+      const said: Said = { id: ++room.n, from: me.id, name: me.name, guest: me.guest, flairs: me.flairs, text, ts: this.now() };
       room.said.push(said);
       if (room.said.length > SAID_KEPT) room.said.shift();
       this.tell(room, { t: "said", said });
@@ -248,7 +249,7 @@ export class Rooms {
     }
   }
 
-  private people = (room: Room): Person[] => [...room.people.values()].map(({ id, name, guest, host, control }) => ({ id, name, guest, host, control }));
+  private people = (room: Room): Person[] => [...room.people.values()].map(({ id, name, guest, flairs, host, control }) => ({ id, name, guest, flairs, host, control }));
   private tell(room: Room, m: object, but?: Member): void { for (const p of room.people.values()) if (p !== but) p.line.send(m); }
   private note(room: Room, text: string, but?: Member): void { this.tell(room, { t: "note", text }, but); }
   private take(b: Bucket, burst: number, per: number): boolean {

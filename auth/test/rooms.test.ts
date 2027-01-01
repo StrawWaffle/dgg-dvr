@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cleanFlairs } from "../src/auth.ts";
 import { Rooms, cleanName, cleanTape, placeAt, roomId } from "../src/rooms.ts";
 
 const KEY = "k".repeat(24), TAPE = "v=zd97MibJM_Q";
@@ -151,4 +152,13 @@ test("kept out of every room: an account, or a connection", () => {
   assert.equal(w.enter({ room: roomId(KEY), name: "Again" }, null, "9.9.9.9").last("no").why, "out");
   out.add(H.dggId); w.rooms.enforce();
   assert.ok(h.closed());
+});
+
+test("flairs: the ones chat shows, for who signed in; a guest has none", () => {
+  assert.deepEqual(cleanFlairs(["flair13", "flair13", "admin", "protected", "<b>", 5, "flair42 x"]), ["flair13", "admin"]);
+  assert.deepEqual([cleanFlairs(null), cleanFlairs("flair1")], [[], []]);
+  const w = world(), h = w.enter({ key: KEY, tape: TAPE, play: {} }, { ...H, flairs: ["flair13"] }), g = w.enter({ room: roomId(KEY), name: "Guest", flairs: ["admin"] });
+  h.c.message({ t: "say", text: "hi" }); g.c.message({ t: "say", text: "hello", flairs: ["admin"] });
+  assert.deepEqual(h.got.filter((m) => m.t === "said").map((m) => m.said.flairs), [["flair13"], []]);
+  assert.deepEqual(h.last("people").people.map((p: any) => p.flairs), [["flair13"], []]);
 });

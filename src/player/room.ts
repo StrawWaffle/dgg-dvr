@@ -4,11 +4,13 @@
 //
 // Who has control moves the video for everyone; anybody else who touches it goes on by themselves
 // until REJOIN. The ROOM tab has the chat, with the replayed chat above it if wanted.
-import { complete, placeAt, tapeKey, tapeQuery, touched, type Look, type Person, type Play, type Said } from "../lib/rooms";
-import { $, store, stored } from "../ui/dom";
+import { placeAt, tapeKey, tapeQuery, touched, type Look, type Person, type Play, type Said } from "../lib/rooms";
+import { $, store, stored, storedText } from "../ui/dom";
 import { go, route } from "../ui/nav";
 import { state } from "./state";
 import { beginChat, emoteNames, feed } from "./chat";
+import { says } from "../lib/chatwords";
+import { calledYou, emotesAre, focusBox, initInput, openMenu, peopleHere, talked } from "./roominput";
 import { showSide, sideShown } from "./chapters";
 import { copy, osd } from "./deck";
 import { setClipSpan } from "./cliplink";
@@ -66,7 +68,7 @@ function connect() {
     ws = null;
     if (!ticket) return;
     tries++;
-    say("Connection lost. Coming back…");
+    lines.note("Connection lost. Coming back…", true);
     draw();
     retry = setTimeout(connect, Math.min(15000, 500 * 2 ** tries));
   };
@@ -101,7 +103,9 @@ function heard(m: Msg) {
     ticket = { ...ticket!, id: m.room, back: m.back };
     try { sessionStorage.setItem("dvr:room", JSON.stringify(ticket)); } catch { /* storage off: a reload asks again */ }
     lines.clear();
-    for (const s of m.said) lines.add(s);
+    peopleHere(m.people.map((p) => p.name));
+    for (const s of m.said) heardSaid(s);
+    void lines.look().then(() => emotesAre(emoteNames()));
     if (!again) { joined = false; apart = false; setClipSpan(null); say(control() ? "The room is open. INVITE copies its link." : "You're in. The video follows the room."); }
     look = null;
     showSide("room");
@@ -111,7 +115,7 @@ function heard(m: Msg) {
     return;
   }
   if (!room) return;
-  if (m.t === "people") { room.people = m.people; if (m.guests) room.guests = m.guests; draw(); }
+  if (m.t === "people") { room.people = m.people; peopleHere(m.people.map((p) => p.name)); if (m.guests) room.guests = m.guests; draw(); }
   else if (m.t === "play") { room.play = m.play; if (m.by !== room.you && !apart) osd(m.play.playing ? "ROOM: PLAY" : "ROOM: PAUSE"); }
   else if (m.t === "tape") {
     const start = new URLSearchParams(m.tape).get("start");
@@ -123,9 +127,16 @@ function heard(m: Msg) {
     draw();
   }
   else if (m.t === "said") {
-    lines.add(m.said);
+    heardSaid(m.said);
     if (sideShown() !== "room" && m.said.from !== room.you) { unread++; drawTab(); }
   } else if (m.t === "note") say(m.text);
+}
+
+function heardSaid(s: Said) {
+  lines.add(s);
+  if (room!.people.some((p) => p.name === s.name)) talked(s.name, s.ts);
+  const you = me();
+  if (you && s.from !== you.id && says(s.text, you.name)) calledYou(s.name);
 }
 
 // ---------- the video ----------
@@ -260,25 +271,43 @@ function draw() {
     return;
   }
   const host = !!me()?.host;
-  $("room-count").textContent = `${room.people.length} HERE`;
   $("room-split").setAttribute("aria-pressed", String(split));
-  const say = $<HTMLInputElement>("room-say"), mute = !!me()?.guest && room.guests !== "talk";
-  say.disabled = !ws || mute; say.placeholder = mute ? "Only signed-in people can talk here" : "Talk to the room (Tab finishes emotes)";
+  const say = $<HTMLTextAreaElement>("room-say"), mute = !!me()?.guest && room.guests !== "talk";
+  say.disabled = mute; say.placeholder = mute ? "Only signed-in people can talk here" : `Write something ${me()?.name ?? ""} ...`;
   $("room-talk").hidden = !mute;
   $<HTMLAnchorElement>("room-talk").href = `${SERVER}login?next=${encodeURIComponent(`${location.pathname}?room=${room.id}`)}`;
   $("room-guests-box").hidden = !host; $<HTMLSelectElement>("room-guests").value = room.guests;
-  $("room-people").replaceChildren(...[...room.people].sort((a, b) => +b.host - +a.host || +b.control - +a.control || a.name.localeCompare(b.name)).map((p) => {
-    const li = document.createElement("li"), name = document.createElement("span");
-    name.textContent = p.name + (p.id === room!.you ? " (you)" : ""); name.className = "who";
-    li.append(name);
-    for (const t of [p.host ? "HOST" : p.control ? "REMOTE" : "", p.guest ? "GUEST" : ""]) if (t) { const s = document.createElement("span"); s.className = "tag"; s.textContent = t; li.append(s); }
-    if (host && p.id !== room!.you) {
-      const key = (text: string, title: string, m: object) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.title = title; b.onclick = () => send({ ...m, id: p.id }); li.append(b); };
-      key(p.control ? "TAKE REMOTE" : "GIVE REMOTE", p.control ? "They follow the room again" : "They can play, pause and move the video too", { t: "grant", on: !p.control });
-      if (!p.guest) key("MAKE HOST", "Hand the room over: they decide who stays and who has the remote", { t: "host" });
-      key("REMOVE", "They leave, and can't come back", { t: "remove" });
-    }
-    return li;
+  drawPeople();
+}
+/** Who's here, in destiny.gg's sections: who has the room, who's signed in, guests. */
+function drawPeople() {
+  if (!room) return;
+  const host = !!me()?.host, all = room.people, find = $<HTMLInputElement>("room-people-find").value.trim().toLowerCase();
+  const found = all.filter((p) => p.name.toLowerCase().includes(find)).sort((a, b) => +b.control - +a.control || a.name.localeCompare(b.name));
+  $("room-count").textContent = find ? `Users (${found.length} out of ${all.length})` : `Users (${all.length})`;
+  const sections: [string, Person[]][] = [["Host", found.filter((p) => p.host)], ["User", found.filter((p) => !p.host && !p.guest)], ["Guest", found.filter((p) => !p.host && p.guest)]];
+  $("room-people-list").replaceChildren(...sections.filter(([, l]) => l.length).map(([title, l]) => {
+    const box = document.createElement("section"), h = document.createElement("h4"), ul = document.createElement("ul");
+    h.textContent = `${l.length} ${title}${l.length === 1 ? "" : "s"}`;
+    ul.append(...l.map((p) => {
+      const li = document.createElement("li"), name = document.createElement("button");
+      const key = (text: string, title: string, go: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "act"; b.textContent = text; b.title = title; b.onclick = go; return b; };
+      name.type = "button"; name.className = "who"; name.textContent = p.name + (p.id === room!.you ? " (you)" : "");
+      name.title = "Show only their messages"; name.setAttribute("aria-pressed", String(lines.focused(p.name)));
+      name.onclick = () => { lines.focus(p.name); drawPeople(); };
+      li.append(name);
+      if (p.control && !p.host) { const s = document.createElement("span"); s.className = "tag"; s.textContent = "REMOTE"; s.title = "Can play, pause and move the video"; li.append(s); }
+      if (host && p.id !== room!.you) {
+        const acts = document.createElement("div");
+        acts.append(key(p.control ? "TAKE REMOTE" : "GIVE REMOTE", p.control ? "They follow the room again" : "They can play, pause and move the video too", () => send({ t: "grant", on: !p.control, id: p.id })));
+        if (!p.guest) acts.append(key("MAKE HOST", "Hand the room over: they decide who stays and who has the remote", () => send({ t: "host", id: p.id })));
+        acts.append(key("REMOVE", "They leave, and can't come back", () => send({ t: "remove", id: p.id })));
+        li.append(acts);
+      }
+      return li;
+    }));
+    box.append(h, ul);
+    return box;
   }));
 }
 
@@ -304,6 +333,7 @@ function leave(tell = true) {
   ticket = null; clearTimeout(retry);
   const s = ws; ws = null; s?.close();
   const was = room;
+  openMenu(null);
   room = null; apart = joined = waiting = false; moving = ""; look = null;
   try { sessionStorage.removeItem("dvr:room"); } catch { /* storage off */ }
   if (tell) { invited = null; if (was) osd("LEFT THE ROOM"); }
@@ -325,27 +355,29 @@ export function roomRoute(id: string | null): void {
 }
 
 export function initRoom(): void {
-  lines = feed($("room-lines"));
+  lines = feed($("room-lines"), {
+    you: () => me() ?? null,
+    names: () => new Set(room?.people.map((p) => p.name.toLowerCase())),
+  }, (end) => $("room-in").classList.toggle("up", !end));
+  const times = (on: boolean) => { $("room-in").classList.toggle("times", on); $("room-times").setAttribute("aria-pressed", String(on)); };
+  times(stored("dvr:room-times", false));
+  $("room-times").onclick = () => { const on = !$("room-in").classList.contains("times"); store("dvr:room-times", on); times(on); focusBox(); };
+  $("room-more").onclick = () => { lines.toEnd(); focusBox(); };
+  $("room-people-find").oninput = drawPeople;
   split = stored("dvr:room-split", false);
-  $<HTMLInputElement>("room-name").value = stored("dvr:room-name", "");
+  $<HTMLInputElement>("room-name").value = storedText("dvr:room-name", "");
   $("ptab-room").onclick = () => showSide("room");
   $<HTMLFormElement>("room-start").onsubmit = (e) => { e.preventDefault(); void enter(); };
   $("room-bar-key").onclick = () => { if (!room) { showSide("room"); if (account || $<HTMLInputElement>("room-name").value) void enter(); else $("room-name").focus(); } else rejoin(); };
   $("room-invite").onclick = () => { void copy(`${location.origin}/r/${room!.id}`, "Invite copied"); };
   $<HTMLSelectElement>("room-guests").onchange = (e) => { const v = (e.target as HTMLSelectElement).value; store("dvr:room-guests", JSON.stringify(v)); send({ t: "guests", guests: v }); };
   $("room-leave").onclick = () => leave();
-  $("room-count").onclick = () => { const l = $("room-people"); l.hidden = !l.hidden; $("room-count").setAttribute("aria-expanded", String(!l.hidden)); };
   $("room-split").onclick = () => { split = !split; store("dvr:room-split", split); showSide("room"); draw(); };
-  const input = $<HTMLInputElement>("room-say");
-  let typed = "", nth = 0;
-  input.oninput = () => { typed = ""; };
-  input.onkeydown = (e) => {
-    if (e.key !== "Tab" || e.shiftKey || !input.value) return;
-    if (!typed) { typed = input.value; nth = 0; } else nth++;
-    const done = complete(typed, [...(room?.people.map((p) => p.name) ?? []), ...emoteNames()], nth);
-    if (done) { e.preventDefault(); input.value = done; }
-  };
-  $<HTMLFormElement>("room-form").onsubmit = (e) => { e.preventDefault(); const text = input.value.trim(); if (text && ws) { send({ t: "say", text }); input.value = ""; typed = ""; lines.toEnd(); } };
+  initInput((text) => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) { lines.note("Not connected right now: your message is still in the box.", true); return false; }
+    send({ t: "say", text }); lines.toEnd();
+    return true;
+  });
   setInterval(() => { if (room) send({ t: "ping", c: Date.now() }); bestPing += 50; }, 20000);
   draw();
 }

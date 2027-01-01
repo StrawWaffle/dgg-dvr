@@ -5,6 +5,7 @@ import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib
 import { shortLink } from "../lib/links";
 import { fmt, iso, pad2 } from "../lib/time";
 import { prefZone, zoneParts } from "../lib/zones";
+import { says } from "../lib/chatwords";
 import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chattext";
 import { $ } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
@@ -204,27 +205,27 @@ export function emoteEl(name: string) {
 // A message saying NSFW, NSFL or SPOILERS marks its links (chat-gui's nsfw-link etc.: a dashed
 // underline in red, yellow or pink); ||text|| is hidden until clicked.
 const TAG_TITLE: Record<string, string> = { nsfw: "Marked NSFW", nsfl: "Marked NSFL", spoilers: "Marked as spoilers" };
-function renderText(text: string, ts: number) {
+function renderText(text: string, ts: number, who = nicks) {
   const outer = document.createElement("span");
   outer.className = "text";
   let el = outer;
   if (text.startsWith(">")) { el = document.createElement("span"); el.className = "greentext"; outer.append(el); }
   const tag = linkTag(text);
   spoilerParts(text).forEach((part, i) => {
-    if (!(i % 2)) { words(el, part, ts, tag); return; }
+    if (!(i % 2)) { words(el, part, ts, tag, who); return; }
     const sp = document.createElement("span");
     sp.className = "spoiler"; sp.title = "Spoiler: click to show";
-    words(sp, part, ts, tag);
+    words(sp, part, ts, tag, who);
     el.append(sp);
   });
   return outer;
 }
-function words(el: HTMLElement, text: string, ts: number, tag: LinkTag) {
+function words(el: HTMLElement, text: string, ts: number, tag: LinkTag, who: Set<string>) {
   for (const [i, word] of text.split(/(\s+)/).entries()) {
     if (i % 2) { el.append(word); continue; }
     const em = emoteAt(word, ts), nm = em ? null : /^@?([A-Za-z0-9_]{3,})[^A-Za-z0-9_]*$/.exec(word);
     if (em) el.append(emoteEl(em));
-    else if (nm && nicks.has(nm[1]!.toLowerCase())) {
+    else if (nm && who.has(nm[1]!.toLowerCase())) {
       const a = document.createElement("a");
       a.className = "mention"; a.dataset.nick = nm[1]!.toLowerCase(); a.textContent = word;
       a.title = `Show the conversation with ${nm[1]}`;
@@ -372,52 +373,89 @@ function endCombo() { if (combo && !combo.done) { combo.done = true; drawCombo(c
 // ---------- another chat drawn the same way (the room's, room.ts) ----------
 /** Emotes there are now, for finishing a word. */
 export const emoteNames = (): string[] => { const t = Date.now() / 1000; return hist ? [...hist.names.keys()].filter((e) => hist!.emoteAt(e, t)) : []; };
-// A room talks with today's emotes, while the page's stylesheet is the replayed moment's: today's
-// own sheet, for the room's list only (@scope).
-let today: Promise<void> | null = null;
-function todaysEmotes(box: string): Promise<void> {
+// A room talks with today's emotes and flairs, while the page's stylesheets are the replayed moment's:
+// today's own sheets, for the room only (@scope).
+let today: Promise<Map<string, Flair>> | null = null;
+function todaysLook(): Promise<Map<string, Flair>> {
   today ??= loadHistory().then(async () => {
-    const v = hist!.inForce("emotes/emotes.css", Date.now() / 1000);
-    if (!v) return;
-    const css = await fetch(HIST + v.file).then((r) => (r.ok ? r.text() : ""));
-    const dir = new URL(HIST + v.file, location.href), s = document.createElement("style");
-    s.textContent = `@scope (#${box}) {\n${css.replace(/url\((["']?)(?!data:|https?:)([^"')]+)\1\)/g, (_, _q, path: string) => `url("${new URL(path, dir).href}")`)}\n}`;
-    document.head.append(s);
-  }).catch(() => { today = null; });
+    const [emotes, css, list] = STYLE_KEYS.map((k) => hist!.inForce(k, Date.now() / 1000));
+    for (const v of [emotes, css]) if (v) {
+      const text = await fetch(HIST + v.file).then((r) => (r.ok ? r.text() : ""));
+      const dir = new URL(HIST + v.file, location.href), s = document.createElement("style");
+      s.textContent = `@scope (#room-in) {\n${text.replace(/:root\b/g, ":scope").replace(/url\((["']?)(?!data:|https?:)([^"')]+)\1\)/g, (_, _q, path: string) => `url("${new URL(path, dir).href}")`)}\n}`;
+      document.head.append(s);
+    }
+    const flairs = list ? await fetch(HIST + list.file).then((r) => (r.ok ? (r.json() as Promise<Flair[]>) : [])) : [];
+    return new Map(flairs.map((f) => [f.name, f] as const));
+  }).catch(() => { today = null; return new Map<string, Flair>(); });
   return today;
 }
-export interface FeedLine { name: string; guest: boolean; text: string; ts: number }
-/** A list of chat of its own in `ol`, with combos, emotes and greentext as the replay draws them. */
-export function feed(ol: HTMLElement) {
-  let run: Combo | null = null, lone: { emote: string; li: HTMLElement } | null = null, stuck = true;
-  ol.addEventListener("scroll", () => { stuck = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 40; });
+export interface FeedLine { from: string; name: string; guest: boolean; flairs?: string[]; text: string; ts: number }
+/** Whose list it is, and the names in the room (lower case). */
+export interface FeedFor { you(): { id: string; name: string } | null; names(): Set<string> }
+/** A chat of its own in `ol`, as destiny.gg's: own messages and ones with your name stand out, somebody
+ * talking on loses the name, a click on a name fades the others. ended: whether it follows the newest line. */
+export function feed(ol: HTMLElement, who: FeedFor, ended: (end: boolean) => void) {
+  let run: Combo | null = null, lone: { emote: string; li: HTMLElement } | null = null, stuck = true, last = "";
+  let flairMap = new Map<string, Flair>();
+  const focus = new Set<string>();
+  const stick = (on: boolean) => { if (stuck !== on) { stuck = on; ended(on); } };
+  ol.addEventListener("scroll", () => stick(ol.scrollHeight - ol.scrollTop - ol.clientHeight < 40));
+  new ResizeObserver(() => { if (stuck) ol.scrollTop = ol.scrollHeight; }).observe(ol);
+  const fade = () => { ol.classList.toggle("focus", focus.size > 0); for (const li of ol.children as HTMLCollectionOf<HTMLElement>) li.classList.toggle("in-focus", focus.has(li.dataset.username ?? "")); };
+  const toggle = (name: string, only = false) => { const n = name.toLowerCase(); if (!focus.has(n)) focus.add(n); else if (!only) focus.delete(n); fade(); };
+  ol.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement, sp = t.closest(".spoiler");
+    if (sp && !t.closest("a[href]")) sp.classList.toggle("shown");
+    else if (t.matches(".mention")) { toggle(t.closest("li")!.dataset.username ?? "", true); toggle(t.dataset.nick!); }
+    else if (t.matches(".user, .guest-name")) toggle(t.textContent!);
+    else if (focus.size && !t.closest("a, button")) { focus.clear(); fade(); }
+  });
   const end = () => { if (run) { run.done = true; drawCombo(run); run = null; } };
-  const put = (li: HTMLElement) => { ol.append(li); while (ol.children.length > KEEP) ol.firstElementChild!.remove(); if (stuck) ol.scrollTop = ol.scrollHeight; };
+  const put = (li: HTMLElement) => {
+    ol.append(li);
+    if (focus.has(li.dataset.username ?? "")) li.classList.add("in-focus");
+    if (stuck) { while (ol.children.length > KEEP) ol.firstElementChild!.remove(); ol.scrollTop = ol.scrollHeight; }
+  };
+  const nameIn = (m: FeedLine): HTMLElement[] => {
+    if (m.guest) return guestName({ ts: 0, n: 0, nick: m.name, text: "", flairs: [] }, `Not signed in: "${m.name}" is a name they typed themselves.`);
+    const have = (m.flairs ?? []).map((f) => flairMap.get(f)).filter((f) => !!f), features = document.createElement("span"), user = document.createElement("a");
+    features.className = "features";
+    for (const f of have) if (!f.hidden) { const i = document.createElement("i"); i.className = `flair ${f.name}`; i.title = f.label ?? ""; features.append(i); }
+    const colour = have.filter((f) => f.color).sort((a, b) => a.priority - b.priority)[0];
+    user.className = `user ${colour?.name ?? ""}`; user.textContent = m.name;
+    return features.children.length ? [features, user] : [user];
+  };
   const draw = (m: FeedLine) => {
-    const ts = Date.now() / 1000, w = m.text.trim(), e = /\s/.test(w) ? null : emoteAt(w, ts);
-    if (e && run?.emote === e) { run.count++; drawCombo(run); return; }
-    if (e && lone?.emote === e) { run = { emote: e, li: lone.li, time: lone.li.querySelector("time"), count: 2, done: false }; drawCombo(run); lone = null; return; }
+    const ts = Date.now() / 1000, w = m.text.trim(), e = /\s/.test(w) ? null : emoteAt(w, ts), you = who.you();
+    if (e && run?.emote === e) { run.count++; drawCombo(run); last = ""; put(run.li); return; }
+    if (e && lone?.emote === e) { run = { emote: e, li: lone.li, time: lone.li.querySelector("time"), count: 2, done: false }; drawCombo(run); delete lone.li.dataset.username; lone = null; last = ""; put(run.li); return; }
     end();
+    const me = /^\/me\s+(?=\S)/i.exec(m.text), text = me ? m.text.slice(me[0].length) : m.text;
     const li = document.createElement("li"), t = document.createElement("time"), ctrl = document.createElement("span");
-    li.className = "msg-chat msg-user";
-    t.className = "time"; t.textContent = new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    ctrl.className = "ctrl"; ctrl.textContent = ": ";
-    const name = m.guest ? guestName({ ts, n: 0, nick: m.name, text: "", flairs: [] }, `Not signed in: "${m.name}" is a name they typed themselves.`) : [Object.assign(document.createElement("span"), { className: "user", textContent: m.name })];
-    li.append(t, ...name, ctrl, renderText(m.text, ts));
-    lone = e ? { emote: e, li } : null;
+    li.className = "msg-chat msg-user"; li.dataset.username = m.name.toLowerCase();
+    if (me) li.classList.add("msg-me");
+    if (last === m.from) li.classList.add("msg-continue");
+    if (m.from === you?.id) li.classList.add("msg-own");
+    else if (you && says(text, you.name)) li.classList.add("msg-highlight");
+    t.className = "time"; t.textContent = new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    ctrl.className = "ctrl"; ctrl.textContent = me ? " " : ": ";
+    li.append(t, ...nameIn(m), ctrl, renderText(text, ts, who.names()));
+    lone = e ? { emote: e, li } : null; last = m.from;
     put(li);
   };
-  let waiting: FeedLine[] | null = null; // until the emotes are known
+  let waiting: FeedLine[] | null = null, ready = false; // until the emotes and flairs are known
+  const start = () => { if (!ready) void todaysLook().then((f) => { flairMap = f; ready = true; const w = waiting ?? []; waiting = null; w.forEach(draw); }); };
   return {
-    add(m: FeedLine) {
-      if (emotesKnown() && !waiting) { draw(m); return; }
-      if (waiting) { waiting.push(m); return; }
-      waiting = [m];
-      void todaysEmotes(ol.id).finally(() => { const w = waiting ?? []; waiting = null; w.forEach(draw); });
-    },
-    note(text: string) { end(); lone = null; const li = document.createElement("li"); li.className = "note"; li.textContent = text; put(li); },
-    clear() { ol.textContent = ""; run = null; lone = null; stuck = true; void todaysEmotes(ol.id); },
-    toEnd() { stuck = true; ol.scrollTop = ol.scrollHeight; },
+    add(m: FeedLine) { if (ready) { draw(m); return; } (waiting ??= []).push(m); start(); },
+    note(text: string, bad = false) { end(); lone = null; last = ""; const li = document.createElement("li"); li.className = bad ? "note bad" : "note"; li.textContent = text; put(li); },
+    clear() { ol.textContent = ""; run = null; lone = null; last = ""; waiting = null; focus.clear(); fade(); stick(true); start(); },
+    toEnd() { stick(true); ol.scrollTop = ol.scrollHeight; },
+    /** Only this person's messages stand out; again: everyone's. */
+    focus: (name: string) => toggle(name),
+    focused: (name: string) => focus.has(name.toLowerCase()),
+    /** Everything the look needs is in. */
+    look: todaysLook,
   };
 }
 

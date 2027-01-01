@@ -120,5 +120,6 @@ export function openDb(path: string): Db {
   };
   add("whitelist", "role", "TEXT NOT NULL DEFAULT 'search'");
   add("live_lines", "w", "TEXT");
+  add("users", "flairs", "TEXT NOT NULL DEFAULT ''"); // as destiny.gg names them (flair13 …), at the last sign-in: a room's chat shows them
   return db;
 }

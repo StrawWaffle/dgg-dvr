@@ -30,7 +30,7 @@ export function serveRooms(server: Server, { db, env }: { db: Db; env: Env }, ro
       const v = viewerFor(db, env, cookie(req, SESSION_COOKIE));
       const conn = rooms.join(
         { send: (m) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); }, close: () => ws.close() },
-        { ip, user: v && { dggId: v.dggId, username: v.username } });
+        { ip, user: v && { dggId: v.dggId, username: v.username, flairs: v.flairs } });
       let alive = true;
       const beat = setInterval(() => { if (!alive) { ws.terminate(); return; } alive = false; ws.ping(); }, 30_000);
       ws.on("pong", () => { alive = true; });
