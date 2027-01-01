@@ -10,12 +10,6 @@
  "ended": 1798780264,
  "embeds": [
   {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2027/1/1/6/19/Pu0ehppzuFRb/media/hls/master.m3u8",
-   "start": 1798784357,
-   "title": "Last Snark of the Year"
-  },
-  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
    "start": 1798741972,
@@ -28,5 +22,5 @@
    "title": "pre firework show and new watch"
   }
  ],
- "checked": 1798793240
+ "checked": 1798793305
 }
