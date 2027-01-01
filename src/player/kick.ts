@@ -105,23 +105,27 @@ export class KickPlayer implements Player {
   }
   /** Set while one recording is swapped for the next: the pause and speed reset that come with it aren't the viewer's. */
   private switching = false;
+  /** What holds until the next has loaded, when the <video> itself says 0: where it goes, its length, speed, and whether it plays. */
+  private swap = { k: 0, duration: 0, rate: 1, play: false };
   /** Only the sound is playing. */
   get sound() { return quiet && !!this.hls; }
   setSound(on: boolean) {
     if (on === quiet || !this.hls) return;
     quiet = on;
     if (on && document.pictureInPictureElement === this.v) void document.exitPictureInPicture();
-    this.load(this.part, this.v.currentTime || 0, !this.v.paused);
+    this.load(this.part, this.switching ? this.swap.k : this.v.currentTime || 0, this.switching ? this.swap.play : !this.v.paused);
   }
   /** Plays part i of the recording from its time k (in it), going on playing if `play`. */
   private load(i: number, k: number, play: boolean) {
-    const v = this.v, src = this.parts[i]!, live = this.live, rate = v.playbackRate, again = this.readied;
+    const v = this.v, src = this.parts[i]!, live = this.live, again = this.readied;
     this.part = i;
-    if (again) this.switching = true;
+    if (again) { this.swap = { k: Math.max(0, k), duration: this.getDuration(), rate: this.getPlaybackRate(), play }; this.switching = true; }
     this.hls?.destroy(); this.hls = null;
     v.addEventListener("loadedmetadata", () => {
-      if (k > 0) v.currentTime = k;
-      if (again) { v.playbackRate = rate; this.switching = false; if (play) v.play().catch(() => {}); }
+      const s = this.swap, to = again ? s.k : k;
+      if (again && !this.switching) return; // two swaps in a row: done already
+      if (to > 0) v.currentTime = to;
+      if (again) { v.playbackRate = s.rate; this.switching = false; if (s.play) v.play().catch(() => {}); }
       if (!this.readied) { this.readied = true; this.events.onReady?.({ target: this }); }
     }, { once: true });
     const failed = (why: string) => this.events.onError?.({ data: why, target: this });
@@ -170,19 +174,23 @@ export class KickPlayer implements Player {
   partAt(t: number) { return this.map ? this.map.at(t).i : 0; }
   get playingPart() { return this.part; }
   get partCount() { return this.parts.length; }
-  getCurrentTime() { const k = this.v.currentTime || 0; return this.map ? this.map.outer(k, this.part) : k; }
+  getCurrentTime() { const k = this.switching ? this.swap.k : this.v.currentTime || 0; return this.map ? this.map.outer(k, this.part) : k; }
   seekTo(s: number) {
+    if (this.switching && (!this.map || this.map.at(Math.max(0, s)).i === this.part)) { this.swap.k = this.inner(Math.max(0, s)); return; } // once it has loaded
     if (!this.map) { this.v.currentTime = Math.max(0, s); return; }
     const { i, k } = this.map.at(Math.max(0, s));
-    if (i !== this.part) this.load(i, k, !this.v.paused);
+    if (i !== this.part) this.load(i, k, this.switching ? this.swap.play : !this.v.paused);
     else this.v.currentTime = k;
   }
-  playVideo() { this.v.play().catch(() => {}); }
-  pauseVideo() { this.v.pause(); }
+  playVideo() { if (this.switching) this.swap.play = true; else this.v.play().catch(() => {}); }
+  pauseVideo() {
+    if (this.switching) { this.swap.play = false; this.state = 2; this.events.onStateChange?.({ data: 2, target: this }); }
+    this.v.pause();
+  }
   getPlayerState() { return this.state; }
-  getDuration() { if (this.map) return this.map.duration; return Number.isFinite(this.v.duration) ? this.v.duration : 0; }
-  getPlaybackRate() { return this.v.playbackRate; }
-  setPlaybackRate(r: number) { this.v.playbackRate = r; }
+  getDuration() { if (this.map) return this.map.duration; if (this.switching) return this.swap.duration; return Number.isFinite(this.v.duration) ? this.v.duration : 0; }
+  getPlaybackRate() { return this.switching ? this.swap.rate : this.v.playbackRate; }
+  setPlaybackRate(r: number) { if (this.switching) this.swap.rate = r; this.v.playbackRate = r; }
   getAvailablePlaybackRates() { return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]; }
   getVolume() { return Math.round(this.v.volume * 100); }
   setVolume(n: number) { this.v.volume = Math.max(0, Math.min(1, n / 100)); }
