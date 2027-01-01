@@ -111,6 +111,10 @@ The pages are Astro 7 and TypeScript, no UI framework:
   on N victims", each later catch, `!aegis`), emote moments from how many people used an emote in 15 s
   against how often this stream uses it, polls from `data/polls`. EMOTES on the deck makes the strip
   count the people using the emotes picked.
+- Short links (`shortLink`, `expandAt` in `src/lib/links.ts`), what every COPY gives: `strawwaffle.dev/v/<video>/<where>` and
+  `/k/<Kick recording>/<where>`, where being a time, a part or a message. Caddy (the workspace's `infra/`) sends them on to
+  `watch.html?v=…&at=<where>`; nothing is stored. A listed Kick recording's address is `?kick=<its id>`, the rest comes from
+  `data/kick-vods.json`; others keep the whole playlist address. dgg-archive's `clip_backup.py` reads them too.
 - `src/player/cliplink.ts`: links to a part (`&clip=1h2m3s-1h2m33s`), for any tape: it opens at IN and
   stops at OUT. Everything is in the link.
 - `src/guide/`: the overview. `src/player/`: the player, one module per part

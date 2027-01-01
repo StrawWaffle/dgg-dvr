@@ -2,7 +2,7 @@
 // Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json
 // (the player reads its copy without chapters, data/tapes.json; lib/tapes.ts).
 import type { Chapter, KickRecord, Vod, VodRecord } from "../lib/types";
-import { isKickPlaylist, kickId, kickPathStart, parseClip } from "../lib/links";
+import { isKickPlaylist, expandAt, isKickId, kickId, kickPathStart, parseClip, recordingId, shortLink } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
 import { cleanTitle, linkTime, parseTime } from "../lib/time";
@@ -51,7 +51,9 @@ export function shareUrl(t: number, msg?: string | null): string {
     if (popped()) for (const k of ["pop", "follow"]) { const x = new URLSearchParams(location.search).get(k); if (x) u.searchParams.set(k, x); }
     return u.toString();
   }
-  if (v.kick) { // a Kick recording travels as its playlist, go-live time and title
+  const listed = !!v.kick && !v.live && v.startFrom !== "hand" && state.kickRecs.some((r) => r[4] === v.kick);
+  if (listed) u.searchParams.set("kick", recordingId(v.kick!)); // the list has the rest
+  else if (v.kick) { // any other Kick recording travels as its playlist, go-live time and title
     u.searchParams.set("kick", v.kick);
     if (v.title) u.searchParams.set("title", v.title);
     if (v.expGiven && v.exp) u.searchParams.set("exp", String(v.exp)); // when Kick deletes it, if the link said
@@ -59,7 +61,7 @@ export function shareUrl(t: number, msg?: string | null): string {
   if (v.live) u.searchParams.set("live", "1");
   if (v.live && v.channel) u.searchParams.set("ch", v.channel);
   u.searchParams.set("t", linkTime(t));
-  if (v.custom && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
+  if (v.custom && !listed && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
 }
@@ -308,7 +310,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
 function wire() {
   $("back").onclick = () => skip(-10); $("fwd").onclick = () => skip(10); $("play").onclick = toggle;
   $("delay-down").onclick = earlier; $("delay-up").onclick = later; $("delay-val").onclick = inSync;
-  $("copy").onclick = () => state.ready && copy(shareUrl(now()), "Link copied");
+  $("copy").onclick = () => state.ready && copy(shortLink(shareUrl(now())), "Link copied");
   $("vod").onchange = () => open($<HTMLSelectElement>("vod").value, 0, null);
   const brand = $<HTMLAnchorElement>("brand");
   for (const ev of ["pointerdown", "focus", "click", "contextmenu"]) brand.addEventListener(ev, () => { brand.href = overviewHref(); });
@@ -324,7 +326,7 @@ function wire() {
   const alt = (id: string, fn: () => void) => $(id).addEventListener("contextmenu", (e) => { e.preventDefault(); if (!state.ready) return; press(id); fn(); });
   alt("back", () => skip(-60)); alt("fwd", () => skip(60));
   alt("delay-down", () => setDelay(state.delay - 5)); alt("delay-up", () => setDelay(state.delay + 5));
-  alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); void copy(u.toString(), "Link to the stream copied"); });
+  alt("copy", () => { const u = new URL(shareUrl(0)); u.searchParams.delete("t"); void copy(shortLink(u.toString()), "Link to the stream copied"); });
   alt("ch-prev", () => stream(-1)); alt("ch-next", () => stream(1));
 
   const step = $<HTMLSelectElement>("arrow-step");
@@ -475,9 +477,20 @@ function tapeTitle() {
 }
 
 export async function playerRoute(u: URL): Promise<void> {
-  const q = u.searchParams;
+  const q = expandAt(u.searchParams);
   const msg = q.get("m"), part = parseClip(q.get("clip"));
   let t = part ? part.a : parseTime(q.get("t"));
+  if (isKickId(q.get("kick"))) { // a recording by its id alone: the rest is in the list
+    await loadLists();
+    const r = state.kickRecs.find((x) => recordingId(x[4]) === q.get("kick"));
+    if (!r) {
+      closePlayer();
+      note("This Kick recording is gone: Kick deletes them after about 30 days. Pick another stream above.");
+      return;
+    }
+    q.set("kick", r[4]);
+    for (const [k, v] of [["start", String(r[1])], ["title", `${r[0]}: ${r[5]}`], ["exp", String(r[3])]] as const) if (!q.has(k)) q.set(k, v);
+  }
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
   // A live stream (the overview's LIVE block and badge): &live=1, and whose it is (&ch=, a Kick channel).

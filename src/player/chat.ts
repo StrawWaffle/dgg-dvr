@@ -2,6 +2,7 @@
 // drawn the way destiny.gg's chat draws it, with the emotes and flairs of the moment watched.
 import type { ChatMessage } from "../lib/types";
 import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib/emotes";
+import { shortLink } from "../lib/links";
 import { fmt, iso, pad2 } from "../lib/time";
 import { prefZone, zoneParts } from "../lib/zones";
 import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chattext";
@@ -244,7 +245,7 @@ function timeEl(m: ChatMessage, li: HTMLElement) {
   // Chat alone: the time of day it was said (the chosen zone), as the clock shows; otherwise the video's time.
   t.className = "time"; t.textContent = vod().clock ? dayTime(m.ts) : fmt(vt);
   t.title = "Copy a link to this message";
-  t.onclick = () => copy(shareUrl(Math.ceil(vt), li.dataset.key), "Message link copied");
+  t.onclick = () => copy(shortLink(shareUrl(Math.ceil(vt), li.dataset.key)), "Message link copied");
   return t;
 }
 function line(m: ChatMessage) {
