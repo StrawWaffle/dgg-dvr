@@ -1,6 +1,6 @@
 // Watching together (src/player/room.ts is the browser's side): a room is a tape, where it is and
 // whether it plays, the people in it and what they've said. Everything is in memory and goes with the
-// room: when it has been empty for EMPTY_MS, or when this service restarts.
+// room: when it has been empty for EMPTY_MS, without a host for HOSTLESS_MS, or when this service restarts.
 //
 // A room's id is the hash of its host's key (roomId), so the host's browser can open the same room
 // again after a restart, and nobody else can: the link gives away the id, never the key.
@@ -16,6 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 export const ROOM_MAX = 200;      // people; a limit for the server's sake, not for the room's
 const ROOMS_MAX = 500;
 const EMPTY_MS = 10 * 60_000;
+const HOSTLESS_MS = 60 * 60_000;  // only guests left in it
 const SAID_KEPT = 150;            // messages somebody joining sees
 const SAID_LENGTH = 500;
 const SAY_BURST = 6, SAY_PER_MS = 1500; // six at once, then one every 1.5 s
@@ -37,7 +38,7 @@ const isGuests = (v: unknown): v is Guests => v === "talk" || v === "watch" || v
 /** Who the admin keeps from hosting, or out (bans.ts). */
 export interface Keeper { mayHost(account: string | null): boolean; mayJoin(account: string | null, ip: string): boolean }
 /** from: where they began on this tape, for who comes later and wants to see it all; at: when that was. */
-interface Room { id: string; guests: Guests; tape: string; play: Play; from: number; fromAt: number; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; name: string; ip: string; account: string | null; control: boolean; host: boolean; at: number }>; empty: number; n: number }
+interface Room { id: string; guests: Guests; tape: string; play: Play; from: number; fromAt: number; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; name: string; ip: string; account: string | null; control: boolean; host: boolean; at: number }>; empty: number; hostless: number; n: number }
 interface Bucket { left: number; at: number }
 
 const TAPE_KEYS: Record<string, RegExp> = {
@@ -139,7 +140,7 @@ export class Rooms {
       if (!tape) return "tape";
       if (this.rooms.size >= ROOMS_MAX) return "full";
       const p = obj(m.play);
-      room = { id, tape, guests: isGuests(m.guests) ? m.guests : "talk", people: new Map(), said: [], removed: new Set(), left: new Map(), empty: 0, n: 0, from: num(p.at, 0, 1e7) ?? 0, fromAt: this.now(),
+      room = { id, tape, guests: isGuests(m.guests) ? m.guests : "talk", people: new Map(), said: [], removed: new Set(), left: new Map(), empty: 0, hostless: 0, n: 0, from: num(p.at, 0, 1e7) ?? 0, fromAt: this.now(),
         play: { at: num(p.at, 0, 1e7) ?? 0, playing: p.playing === true, rate: num(p.rate, .25, 4) ?? 1, ts: this.now() } };
       this.rooms.set(id, room);
     }
@@ -238,16 +239,27 @@ export class Rooms {
   }
 
   /** Every few seconds: a host gone for half a minute gives the room to somebody signed in, one with
-   * control first. With nobody signed in there, it goes on without a host until one comes back. */
+   * control first. With nobody signed in there, it goes on without a host for an hour, then closes. */
   sweep(): void {
     const t = this.now();
     for (const room of this.rooms.values()) {
       if (!room.people.size) { if (t - room.empty > EMPTY_MS) this.rooms.delete(room.id); continue; }
       for (const [k, l] of room.left) if (t - l.at > EMPTY_MS) room.left.delete(k);
       const all = [...room.people.values()];
-      if (all.some((p) => p.host) || [...room.left.values()].some((l) => l.host && t - l.at < 30_000)) continue;
+      if (all.some((p) => p.host)) { room.hostless = 0; continue; }
+      if ([...room.left.values()].some((l) => l.host && t - l.at < 30_000)) continue;
       const can = all.filter((p) => this.keeper.mayHost(p.account)), next = can.find((p) => p.control) ?? can[0];
-      if (!next) continue;
+      if (!next) {
+        if (!room.hostless) {
+          room.hostless = t;
+          this.note(room, "The host is gone. This room closes in an hour unless they come back or somebody signed in joins.");
+        } else if (t - room.hostless > HOSTLESS_MS) {
+          for (const p of all) this.out(room, p, "hostless");
+          this.rooms.delete(room.id);
+        }
+        continue;
+      }
+      room.hostless = 0;
       for (const l of room.left.values()) l.host = false;
       next.host = next.control = true;
       this.note(room, `${next.name} is the host now`);

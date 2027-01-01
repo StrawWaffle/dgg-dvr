@@ -80,7 +80,7 @@ type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string
   | { t: "people"; people: Person[]; guests?: Guests } | { t: "play"; play: Play; from?: number; by: string } | { t: "tape"; tape: string; play: Play; by: string }
   | { t: "said"; said: Said } | { t: "note"; text: string } | { t: "no"; why: string } | { t: "pong"; c: number; now: number };
 const WHY: Record<string, string> = {
-  gone: "That room isn't open. It opens again when its host comes back.", removed: "The host removed you from this room.", out: "You can't join rooms here: this account or connection is banned from them.",
+  gone: "That room isn't open. It opens again when its host comes back.", hostless: "This room closed: it had no host for an hour.", removed: "The host removed you from this room.", out: "You can't join rooms here: this account or connection is banned from them.",
   members: "This room is only for people signed in with destiny.gg.", full: "That room is full.",
   signin: "Sign in with destiny.gg to make a room.", banned: "This account can't make or host rooms. You can still join one.",
   name: "Type a name: letters, numbers, spaces and _, 24 at most.", tape: "This can't be watched together.",

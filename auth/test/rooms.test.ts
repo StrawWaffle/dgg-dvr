@@ -113,6 +113,22 @@ test("a host who is gone passes the room on; an empty room waits, then goes", ()
   assert.ok(host(w).last("welcome")); // and its host can open it again
 });
 
+test("a room with only guests in it closes after an hour without a host", () => {
+  const w = world(), h = host(w), t = w.enter({ room: roomId(KEY), name: "Typed" });
+  h.c.gone(); w.tick(31_000); w.rooms.sweep();
+  assert.match(t.last("note").text, /closes in an hour/);
+  w.tick(50 * 60_000); w.rooms.sweep();
+  const g = w.enter({ room: roomId(KEY) }, G); w.rooms.sweep(); // somebody signed in: the hour starts over
+  assert.ok(g.last("people").people.at(-1).host);
+  g.c.gone(); w.tick(31_000); w.rooms.sweep();
+  w.tick(50 * 60_000); w.rooms.sweep();
+  assert.equal(t.closed(), false);
+  w.tick(11 * 60_000); w.rooms.sweep();
+  assert.equal(t.last("no").why, "hostless"); assert.ok(t.closed());
+  assert.equal(w.rooms.rooms.size, 0);
+  assert.ok(host(w).last("welcome"));
+});
+
 test("only an account makes a room or hosts one, and a banned one doesn't", () => {
   const banned = new Set<string>(), w = world(banned);
   assert.equal(w.enter({ key: KEY, tape: TAPE, name: "Typed" }).last("no").why, "signin");

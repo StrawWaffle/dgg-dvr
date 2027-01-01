@@ -116,6 +116,7 @@ The pages are Astro 7 and TypeScript, no UI framework:
   service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops
   the rooms for a moment: browsers reconnect, and the host's (which holds the room's key) opens the room again. The
   server's clock is the one everybody keeps to. The host gives and takes the remote, hands the room over, removes people.
+  An empty room goes after 10 minutes; one with only guests left closes after an hour without a host.
   Names are typed (shown with the guest icon) or a destiny.gg account's, with the flairs it had at its last sign-in
   (`users.flairs`).
 - The room's chat looks and behaves like destiny.gg's: `feed` in `chat.ts` draws it (own lines, lines with your name,
