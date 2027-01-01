@@ -26,7 +26,7 @@ import { ClockPlayer } from "./clock";
 import { drawBar, initPopped, popOut, popped, sayWhere } from "./popout";
 import { stamp } from "../lib/zones";
 import { LEAD, filmChapters, filmOpensAt, filmParams, filmSpan, type FilmSpan } from "../lib/films";
-import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
+import { KickPlayer, pip, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened, kickQuality, kickTick, kickTools, noKickTools, sourceKey, sourcePref } from "./kick";
 import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
@@ -371,6 +371,7 @@ function wire() {
       "[": earlier, "]": later, "\\": inSync,
       c: () => $("copy").click(),
       s: () => { if (!$("shot").hidden) { press("shot"); void shot(false); } },
+      p: () => { if (!$("pip").hidden) { press("pip"); void pip(); } },
       f: () => { press("full"); fullScreen(); },
       t: () => { press("theatre"); toggleTheatre(); },
       m: () => { const p: Player = state.player!; if (p.isMuted()) { p.unMute(); osd("SOUND ON"); } else { p.mute(); osd("MUTED"); } },

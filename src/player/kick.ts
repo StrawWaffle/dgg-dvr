@@ -44,6 +44,21 @@ function growingPlaylists(H: typeof Hls) {
   } as unknown as typeof H.DefaultConfig.pLoader;
 }
 
+/** hls.js's buffers without the picture. Kick has no sound-only version, so its smallest is fetched and
+ * only the sound handed to the browser: that plays as audio, which phones let run with the screen off. */
+function soundOnly(H: typeof Hls) {
+  type Part = { type: string; frag?: { elementaryStreams: { video: unknown } } };
+  const Base = H.DefaultConfig.bufferController as unknown as new (...a: unknown[]) => {
+    onBufferCodecs(e: unknown, d: never): void; onBufferAppending(e: unknown, d: never): void; onFragParsed(e: unknown, d: never): void };
+  return class extends Base {
+    override onBufferCodecs(e: unknown, d: never) { const { video: _, ...sound } = d as { video?: unknown }; super.onBufferCodecs(e, sound as never); }
+    override onBufferAppending(e: unknown, d: never) { if ((d as Part).type !== "video") super.onBufferAppending(e, d); }
+    override onFragParsed(e: unknown, d: never) { const f = (d as Part).frag; if (f) f.elementaryStreams.video = null; super.onFragParsed(e, d); }
+  } as unknown as typeof H.DefaultConfig.bufferController;
+}
+/** AUDIO ONLY, kept from tape to tape until the page goes. */
+let quiet = false;
+
 export class KickPlayer implements Player {
   readonly isKick = true;
   readonly v: HTMLVideoElement;
@@ -90,6 +105,14 @@ export class KickPlayer implements Player {
   }
   /** Set while one recording is swapped for the next: the pause and speed reset that come with it aren't the viewer's. */
   private switching = false;
+  /** Only the sound is playing. */
+  get sound() { return quiet && !!this.hls; }
+  setSound(on: boolean) {
+    if (on === quiet || !this.hls) return;
+    quiet = on;
+    if (on && document.pictureInPictureElement === this.v) void document.exitPictureInPicture();
+    this.load(this.part, this.v.currentTime || 0, !this.v.paused);
+  }
   /** Plays part i of the recording from its time k (in it), going on playing if `play`. */
   private load(i: number, k: number, play: boolean) {
     const v = this.v, src = this.parts[i]!, live = this.live, rate = v.playbackRate, again = this.readied;
@@ -127,11 +150,12 @@ export class KickPlayer implements Player {
         startPosition: live ? Math.max(0, k) : k || -1, workerPath: hlsWorker, capLevelToPlayerSize: true,
         maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 20e6,
         ...(live ? { pLoader: growingPlaylists(H) } : {}),
+        ...(quiet ? { bufferController: soundOnly(H) } : {}),
       });
       hls.on(H.Events.ERROR, (_, d) => { if (d.fatal) failed(`Kick: ${d.details}`); });
       // The quality picked last time (its height), or the nearest one this recording has.
       hls.on(H.Events.MANIFEST_PARSED, () => {
-        const q = closestLevel(hls.levels, savedQuality());
+        const q = quiet ? closestLevel(hls.levels, 1) : closestLevel(hls.levels, savedQuality());
         if (q >= 0) hls.loadLevel = q;
         this.events.onLevels?.();
       });
@@ -210,22 +234,29 @@ function drawQuality() {
   const player = qualityPlayer;
   if (!player) return;
   const wrap = $("quality-wrap"), key = $("quality"), menu = $("quality-menu");
-  const levels = player.getLevels(), sel = player.getLevel(), on = player.playingLevel();
-  wrap.hidden = !levels.length;
-  if (!levels.length) return;
-  key.querySelector(".lbl")!.textContent = sel >= 0 && levels[sel] ? levels[sel].label : "AUTO";
-  key.title = `Video quality${sel < 0 && levels[on] ? ` (automatic, playing ${levels[on].label})` : ""}`;
+  const levels = player.getLevels(), sound = player.sound, sel = sound ? -2 : player.getLevel(), on = player.playingLevel();
+  if (!levels.length) return; // loading
+  wrap.hidden = false;
+  $("audio-face").hidden = !sound;
+  key.querySelector(".lbl")!.textContent = sound ? "AUDIO" : sel >= 0 && levels[sel] ? levels[sel].label : "AUTO";
+  key.title = sound ? "Only the sound is playing. Click for the picture" : `Video quality${sel < 0 && levels[on] ? ` (automatic, playing ${levels[on].label})` : ""}`;
   menu.textContent = "";
   const h = document.createElement("p"); h.className = "h"; h.textContent = "QUALITY"; menu.append(h);
-  const rows: [number, string][] = [[-1, "AUTO"], ...levels.map((l, i) => [i, l.label] as [number, string]).sort((a, b) => levels[b[0]]!.height - levels[a[0]]!.height)];
+  const rows: [number, string][] = [[-1, "AUTO"], ...levels.map((l, i) => [i, l.label] as [number, string]).sort((a, b) => levels[b[0]]!.height - levels[a[0]]!.height), [-2, "AUDIO ONLY"]];
   for (const [i, label] of rows) {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = label + (i < 0 && levels[on] && sel < 0 ? ` · ${levels[on].label}` : "");
+    b.type = "button"; b.textContent = label + (i === -1 && levels[on] && sel === -1 ? ` · ${levels[on].label}` : "");
     b.setAttribute("aria-pressed", String(i === sel));
     b.onclick = () => {
+      menu.hidden = true; key.setAttribute("aria-expanded", "false");
+      if (i === -2) { player.setSound(true); osd("AUDIO ONLY"); drawQuality(); return; }
+      if (sound) { // its picture again, at this quality once it's loaded
+        if (i < 0) unstore(QUALITY_KEY); else store(QUALITY_KEY, String(levels[i]!.height));
+        showPicture();
+        return;
+      }
       player.setLevel(i);
       if (i < 0) unstore(QUALITY_KEY); else store(QUALITY_KEY, String(levels[i]!.height));
-      menu.hidden = true; key.setAttribute("aria-expanded", "false");
       osd(i < 0 ? "QUALITY AUTO" : `QUALITY ${levels[i]!.label}`);
       drawQuality();
     };
@@ -233,14 +264,33 @@ function drawQuality() {
   }
 }
 
+/** From AUDIO ONLY back to the video. */
+function showPicture() { kickPlayer()?.setSound(false); osd("VIDEO ON"); drawQuality(); }
+
+// ---------- picture in picture ----------
+// The browser's own small window over everything, for a Kick recording; YouTube's frame can't be told to.
+// iPhones and iPads have Safari's older way of asking for it.
+type ApplePip = HTMLVideoElement & { webkitSupportsPresentationMode?: (m: string) => boolean; webkitSetPresentationMode?: (m: string) => void; webkitPresentationMode?: string };
+export const canPip = (): boolean => !!document.pictureInPictureEnabled || !!(document.createElement("video") as ApplePip).webkitSupportsPresentationMode?.("picture-in-picture");
+export async function pip(): Promise<void> {
+  const p = kickPlayer(), v = p?.v as ApplePip | undefined;
+  if (!p || !v || !canPip()) return;
+  if (p.sound) { osd("AUDIO ONLY: NO PICTURE"); return; }
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else if (document.pictureInPictureEnabled) await v.requestPictureInPicture();
+    else v.webkitSetPresentationMode?.(v.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture");
+  } catch { osd("NO PICTURE YET"); }
+}
+
 // ---------- expiry and the recently opened list ----------
 // Kick deletes a recording 30 days after it went live, unless the link says otherwise (&exp=).
 const KICK_KEEP = 30 * 86400;
 // Our own <video>: its frames can be copied, and its pieces cut into clips.
-export function kickTools(): void { $("shot").hidden = false; $("clip-wrap").hidden = false; }
+export function kickTools(): void { $("shot").hidden = false; $("pip").hidden = !canPip(); $("clip-wrap").hidden = false; }
 /** YouTube's player again: no frames, clips or quality. */
 export function noKickTools(): void {
-  $("shot").hidden = $("clip-wrap").hidden = $("quality-wrap").hidden = $("quality-menu").hidden = true;
+  $("shot").hidden = $("pip").hidden = $("audio-face").hidden = $("clip-wrap").hidden = $("quality-wrap").hidden = $("quality-menu").hidden = true;
   qualityPlayer = null;
 }
 export interface RecentKick { src: string; start: number | null; title: string; exp: number | null; at: number }
@@ -362,5 +412,8 @@ export function kickTick(t: number): void {
 export function initKick(): void {
   const key = $("quality"), menu = $("quality-menu");
   key.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; key.setAttribute("aria-expanded", String(!menu.hidden)); };
+  $("pip").onclick = () => void pip();
+  $("pip").classList.toggle("none", !canPip());
+  $("audio-off").onclick = showPicture;
   closeOnOutside(menu, "#quality-menu", () => key.setAttribute("aria-expanded", "false"));
 }

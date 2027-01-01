@@ -87,11 +87,23 @@ function sleepTick() {
   showSleep();
 }
 
+// ---------- the screen ----------
+// Stays on while a tape plays: a Kick recording (not every browser sees to it for those itself), or chat
+// without video, where nothing else would. With only the sound it may go dark, as for music.
+let awake: WakeLockSentinel | null = null, asking = false;
+function awakeTick() {
+  const p = state.player, want = !document.hidden && playing() && (!!p?.isClock || (!!p?.isKick && !kickPlayer()!.sound));
+  if (want === (!!awake && !awake.released) || asking || !navigator.wakeLock) return;
+  if (!want) { void awake!.release(); awake = null; return; }
+  asking = true;
+  navigator.wakeLock.request("screen").then((l) => { awake = l; }, () => { /* low battery: the phone says no */ }).finally(() => { asking = false; });
+}
+
 // ---------- chat options: timestamps, flairs, text size, which side ----------
 // From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
 const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true],
   ["nsfw", "MESSAGES MARKED NSFW", true], ["nsfl", "MESSAGES MARKED NSFL", true],
-  ["moments", "POLLS AND NUKES", true], ["events", "DEATHS, SUBS, DONATIONS", true], ["mods", "MUTES AND BANS", true]] as const; // off: those messages hide (chat.ts marks them)
+  ["moments", "POLLS, NUKES, TTS CARDS", true], ["events", "DEATHS, SUBS, DONATIONS", true], ["mods", "MUTES AND BANS", true]] as const; // off: those messages hide (chat.ts marks them)
 let chatOpts: Record<string, unknown> & { size?: string; side?: string } = {};
 function applyChatOpts() {
   const lines = $("lines");
@@ -133,8 +145,8 @@ function save(blob: Blob) {
 }
 export async function shot(toFile: boolean): Promise<void> {
   if (!state.ready) return;
-  const v = kickPlayer()?.v;
-  if (!v || !v.videoWidth) { osd("NO FRAME YET"); return; }
+  const k = kickPlayer(), v = k?.v;
+  if (!v || !v.videoWidth || k.sound) { osd(k?.sound ? "AUDIO ONLY: NO PICTURE" : "NO FRAME YET"); return; }
   const blob = frameBlob(); // handed to the clipboard unfinished: Safari wants it within the click
   try {
     if (toFile || !window.ClipboardItem || !navigator.clipboard?.write) { save(await blob); return; }
@@ -164,7 +176,7 @@ export function initQol(): void {
   document.addEventListener("click", (e) => { if (!speedMenu.hidden && !(e.target as Element).closest("#speed-menu")) closeSpeedMenu(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !speedMenu.hidden) { closeSpeedMenu(); speed.focus(); } });
 
-  setInterval(sleepTick, 1000);
+  setInterval(() => { sleepTick(); awakeTick(); }, 1000);
   const sleepKey = $("sleep"), sleepMenu = $<HTMLFormElement>("sleep-menu"), sleepMin = $<HTMLInputElement>("sleep-min");
   sleepKey.onclick = () => {
     press("sleep");

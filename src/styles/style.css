@@ -210,17 +210,28 @@ html.mini #clip-bar, html.pop #clip-bar { display: none; }
 #tip .pic { width: 180px; height: 101px; margin: 4px auto 3px; background: #000 no-repeat; border-radius: 2px; }
 #keys-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 8px; }
 #keys-row .tools { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-left: auto; }
-/* A phone's row of tools: tighter, so all eight fit on one line at 390 px (and wrap, not overflow, below). */
+/* The icon keys are narrow, so the whole row stays on one line in a 1440 px window. */
+@media (min-width: 901px) { #keys-row .tools > button:not(#source), #keys-row #clip-key, #keys-row #sleep:not(.on) { min-width: 34px; padding: 0 9px; } }
+/* A phone's row of tools: tighter, so all nine fit on one line at 390 px (and wrap, not overflow, below). */
 @media (max-width: 440px) {
   #keys-row .tools { gap: 4px; }
-  #keys-row .tools button:not(#source):not(#quality) { min-width: 30px; padding: 0 7px; }
+  #keys-row .tools > button, #keys-row .tools > .skip-wrap > button:not(#quality) { min-width: 0; padding: 0 2px; }
 }
 /* The chapter keys and the Kick recordings' keys keep their place while hidden (a tape without
    chapters, a YouTube tape, or before the page knows), so nothing in the row moves when they come. */
 #keys-row > #ch-prev[hidden], #keys-row > #ch-next[hidden],
 #keys-row .tools > #source[hidden], #keys-row .tools > #quality-wrap[hidden], #keys-row .tools > #clip-wrap[hidden],
-#keys-row .tools > #shot[hidden] { display: inline-flex; visibility: hidden; }
+#keys-row .tools > #shot[hidden], #keys-row .tools > #pip[hidden]:not(.none) { display: inline-flex; visibility: hidden; }
 #player-wrap > .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* AUDIO ONLY (player/kick.ts): over the <video>, whose own controls stay in reach. */
+#audio-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: #000000a6; color: #6ef2c9; font: 13px/1 var(--mono); letter-spacing: .06em; pointer-events: none;
+}
+#audio-face[hidden], .mini #audio-face button { display: none; }
+#audio-face p { margin: 0; }
+#audio-face button { height: 30px; padding: 0 12px; background: #18191b; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: inherit; cursor: pointer; pointer-events: auto; }
+#audio-face button:hover, #audio-face button:focus-visible { border-color: #6ef2c9; }
 /* Chat replay without video (player/clock.ts): the moment's time where the video would be. A screen,
    so the night colours in both themes; sized to the frame (the miniplayer's too). */
 #player.clock-face {
@@ -755,6 +766,11 @@ body.resizing iframe { pointer-events: none; }
 #moment-card .opt.top { border-color: #6ef2c9; }
 #moment-card .x { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; background: none; border: 0; color: #9a9fa6; font: 18px/1 var(--mono); cursor: pointer; }
 #moment-card .x:hover { color: #edeef0; }
+/* A donation being read out: small, its words on two lines at most. */
+#moment-card.tts { padding: 6px 34px 7px 10px; }
+#moment-card.tts .h { color: #ffc53d; }
+#moment-card.tts .h span { min-width: 0; color: #edeef0; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#moment-card.tts .q { margin: 2px 0 0; color: #c9cdd3; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #moment-card.nuke { border-color: #ffc53d; }
 #moment-card.nuke .h { color: #ffc53d; }
 #moment-card .count { color: #ffc53d; font: 34px/1 var(--display); }

@@ -82,6 +82,9 @@ replays screen opens. `site/data/app.json` says which format they're in:
   r2cdn.destiny.gg), subs and gifts, pins, mutes and bans, from the archive's `/events?frame=true`. The archive has a
   day after its nightly job, so they come a day late. Before that, from 6 Jan 2026,
   they're Linkers' (`linkers_events.py`, run once; pizza's OK): no deaths or pins, and TTS from 27 Jul on. `src/lib/events.ts` puts them among the chat's lines.
+- `tts.py`: `site/data/tts/<month>.json`, when each donation was read out on stream (often long after chat showed it), for the
+  small TTS card over chat. From the archive's `/tts`, its live recorder's log of destiny.gg's TTS player since 1 Jan 2027, pauses
+  included; before that, from 27 Jul 2026, from destiny.gg's TTS pages (`tts.py <corpus.jsonl>`, run once), which don't know pauses.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -109,8 +112,11 @@ The pages are Astro 7 and TypeScript, no UI framework:
 - `src/lib/moments.ts` and `src/player/moments.ts`: the marks over the activity strip and the card over
   chat. Nukes are read from the chat loaded (a moderator's `!nuke`/`!meganuke`, Bot's "Dropping the NUKE
   on N victims", each later catch, `!aegis`), emote moments from how many people used an emote in 15 s
-  against how often this stream uses it, polls from `data/polls`. EMOTES on the deck makes the strip
+  against how often this stream uses it, polls from `data/polls`, donations read out from `data/tts`. EMOTES on the deck makes the strip
   count the people using the emotes picked.
+- `src/player/kick.ts` also has AUDIO ONLY (in the quality menu) and picture in picture (`p`). Kick has no sound-only version, so the
+  smallest one is fetched and `soundOnly` keeps the picture from the browser, which then treats it as audio. `qol.ts` keeps the
+  screen on while a Kick recording or chat without video plays; not with only the sound.
 - `src/player/room.ts` (`src/lib/rooms.ts`): watching together, the ROOM tab. A room is a link (`&room=<id>`): play, pause, seeks,
   speed and the stream itself are shared, and people talk in a chat drawn by `chat.ts`'s `feed`. The server is the sign-in
   service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops

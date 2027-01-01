@@ -161,6 +161,19 @@ export function pollAt(list: PollRow[], ts: number): { poll: PollRow; left: numb
   return poll ? { poll, left: Math.max(0, Math.ceil(poll[0] + poll[1] - ts)) } : null;
 }
 
+// ---------- TTS ----------
+/** data/tts/<month>.json: a donation being read out on stream: [unix start, seconds, donor ("" when chat didn't show it), cents, text, 1: not signed in]. */
+export type TtsRow = [start: number, secs: number, nick: string, cents: number, text: string, guest?: 1];
+const TTS_MIN = 3; // the shortest ones stay up long enough to read
+
+/** The donation being read out at ts. */
+export const ttsAt = (list: TtsRow[], ts: number): TtsRow | null => {
+  const r = list.findLast(([a]) => a <= ts);
+  return r && ts < r[0] + Math.max(r[1], TTS_MIN) ? r : null;
+};
+/** Its words, without the [voices] and <sounds>, unless there's nothing else. */
+export const ttsWords = (text: string): string => text.replace(/\[[^\]\n]{1,40}\]|<[^>\n]{1,40}>/g, " ").replace(/\s+/g, " ").trim() || text.trim();
+
 /** The months (UTC, "2026-12") between two moments. */
 export function monthsOf(from: number, to: number): string[] {
   const out: string[] = [], d = new Date(from * 1000);

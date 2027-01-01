@@ -1,10 +1,11 @@
 // What chat did, shown with the tape (lib/moments.ts reads it): a row of marks over the activity
 // strip (nukes, polls, the moments an emote took over), the EMOTES key, which makes the strip count
 // the people using the emotes picked instead of messages, and a card over chat while a poll or a
-// nuke is on. Nukes and emotes come from the chat already loaded, so marks turn up as it loads;
-// polls from data/polls/<month>.json (scripts/polls.py), once per month asked for.
+// nuke is on, or a small one while a donation is read out. Nukes and emotes come from the chat already loaded, so marks turn up as it loads;
+// polls from data/polls/<month>.json (scripts/polls.py) and read-outs from data/tts (scripts/tts.py), once per month asked for.
 import type { ChatMessage } from "../lib/types";
-import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, usersOf, type Nuke, type Peak, type PollRow, type Tally } from "../lib/moments";
+import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, ttsAt, ttsWords, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
+import { dollars } from "../lib/events";
 import { $ } from "../ui/dom";
 import { icon } from "../ui/display";
 import { playing, shown, state, video, vod, wall } from "./state";
@@ -15,35 +16,40 @@ const MARK = 24;      // px a mark takes
 const LEAD = 15;      // an emote's moment plays from this long before it
 const PICKS = 5;      // emotes counted together at most
 
-let tally: Tally = new Map(), nukes: Nuke[] = [], polls: PollRow[] = [], best: Peak[] = [];
+let tally: Tally = new Map(), nukes: Nuke[] = [], polls: PollRow[] = [], reads: TtsRow[] = [], best: Peak[] = [];
 let pieces: typeof state.pieces | null = null, read = new WeakSet<ChatMessage[]>(), lastLook = 0;
 let picked: string[] = [], drawnFor = "", dismissed: unknown = null;
 let pollsFor = "";
 
-// ---------- polls ----------
+// ---------- polls and read-outs ----------
 const get = <T>(path: string, none: T): Promise<T> => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : none)).catch(() => none);
-let months: Promise<string[]> | null = null;
-const files = new Map<string, Promise<PollRow[]>>();
+/** data/<what>/<month>.json of these months, those there are; each fetched once. */
+const files = new Map<string, Promise<unknown>>();
+function once<T>(path: string, none: T): Promise<T> {
+  if (!files.has(path)) files.set(path, get(path, none));
+  return files.get(path) as Promise<T>;
+}
+async function monthly<T>(what: string, months: string[]): Promise<T[]> {
+  const have = await once<string[]>(`data/${what}/months.json`, []);
+  return (await Promise.all(months.filter((m) => have.includes(m)).map((m) => once<T[]>(`data/${what}/${m}.json`, [])))).flat();
+}
 async function loadPolls() {
   const v = vod(), key = `${v.id}|${v.start}|${Math.ceil(v.duration / 3600)}`;
   if (key === pollsFor) return;
   pollsFor = key;
   const from = wall(0), to = wall(v.duration);
-  months ??= get<string[]>("data/polls/months.json", []);
-  const have = await months;
-  const got = await Promise.all(monthsOf(from - 3600, to).filter((m) => have.includes(m)).map((m) => {
-    if (!files.has(m)) files.set(m, get<PollRow[]>(`data/polls/${m}.json`, []));
-    return files.get(m)!;
-  }));
+  const months = monthsOf(from - 3600, to);
+  const [p, r] = await Promise.all([monthly<PollRow>("polls", months), monthly<TtsRow>("tts", months)]);
   if (key !== pollsFor) return; // another tape since
-  polls = got.flat().filter(([a]) => a >= from && a <= to);
+  polls = p.filter(([a]) => a >= from && a <= to);
+  reads = r.filter(([a]) => a >= from - 300 && a <= to);
   drawnFor = "";
 }
 
 // ---------- reading the chat loaded so far ----------
 function look() {
   if (state.pieces !== pieces) { // another tape
-    pieces = state.pieces; read = new WeakSet(); tally = new Map(); nukes = []; best = []; polls = []; pollsFor = "";
+    pieces = state.pieces; read = new WeakSet(); tally = new Map(); nukes = []; best = []; polls = []; reads = []; pollsFor = "";
     dismissed = null; drawnFor = "";
     if (picked.length) pick([]);
   }
@@ -163,16 +169,16 @@ function openMenu(open: boolean) {
 let cardFor = "", lastAt = 0;
 function drawCard(ts: number) {
   const card = $("moment-card");
-  const n = nukeAt(nukes, ts), p = n ? null : pollAt(polls, ts), what = n ?? p?.poll ?? null;
+  const n = nukeAt(nukes, ts), p = n ? null : pollAt(polls, ts), r = n || p ? null : ttsAt(reads, ts), what = n ?? p?.poll ?? r;
   const jumped = ts < lastAt || ts > lastAt + 5;
   lastAt = ts;
   if (!what || what === dismissed) { if (!card.hidden) { card.hidden = true; cardFor = ""; } return; }
   const off = !!n?.lifted && ts >= n.lifted.ts;
-  const key = n ? `n${n.ts}|${off}|${hitBy(n, ts)}` : `p${p!.poll[0]}|${p!.left}`;
+  const key = n ? `n${n.ts}|${off}|${hitBy(n, ts)}` : p ? `p${p.poll[0]}|${p.left}` : `t${r![0]}|`;
   if (key === cardFor) return;
   const fresh = !cardFor.startsWith(key.split("|")[0]! + "|");
   cardFor = key;
-  card.className = n ? "nuke" : "poll";
+  card.className = n ? "nuke" : p ? "poll" : "tts";
   const line = (cls: string, text: string) => { const el = document.createElement("p"); el.className = cls; el.textContent = text; return el; };
   const body: HTMLElement[] = [];
   if (n) {
@@ -183,11 +189,11 @@ function drawCard(ts: number) {
     body.push(head, ...(n.phrase ? [line("q", n.phrase)] : []),
       line("count", off ? `${n.lifted!.users} UNMUTED` : `${hit} VICTIM${hit === 1 ? "" : "S"}`),
       line("fine", [hit > n.victims && !off ? `${hit - n.victims} caught saying it after` : "", n.by ? `dropped by ${n.by}` : ""].filter(Boolean).join(" · ")));
-  } else {
-    const [, , q, options, votes, weighted, by] = p!.poll, total = votes.reduce((a, b) => a + b, 0), top = Math.max(...votes), done = !p!.left;
+  } else if (p) {
+    const [, , q, options, votes, weighted, by] = p.poll, total = votes.reduce((a, b) => a + b, 0), top = Math.max(...votes), done = !p.left;
     const head = line("h", "");
     head.innerHTML = icon("poll");
-    head.append(done ? "POLL · RESULT" : `POLL · ${p!.left} S LEFT`);
+    head.append(done ? "POLL · RESULT" : `POLL · ${p.left} S LEFT`);
     body.push(head, line("q", q));
     options.forEach((o, i) => {
       const pct = total ? Math.round((votes[i]! / total) * 100) : 0;
@@ -198,6 +204,11 @@ function drawCard(ts: number) {
       body.push(row);
     });
     body.push(line("fine", [done ? `${total} votes${weighted ? ", weighted by sub tier" : ""}` : "", by ? `started by ${by}` : ""].filter(Boolean).join(" · ")));
+  } else {
+    const [, , nick, cents, text, guest] = r!, head = line("h", "TTS"), who = document.createElement("span");
+    who.textContent = [nick && guest ? `${nick} (not signed in)` : nick, cents ? dollars(cents) : ""].filter(Boolean).join(" · ");
+    head.append(who);
+    body.push(head, line("q", ttsWords(text)));
   }
   const x = document.createElement("button");
   x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
