@@ -1,13 +1,10 @@
 {
- "live": false,
- "start": 1798748404,
- "kick_start": 1798748404,
- "youtube": "_rxpWfnTuyU",
- "youtube_start": 1798748408,
- "title": "VIBE CODE: SESSION 3",
- "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2026/12/31/20/19/qBm1xfseNCkP/media/hls/master.m3u8",
- "kick_id": "01a2cdc2-7920-7bba-9d4e-30e0e7404f60",
- "ended": 1798780264,
+ "live": true,
+ "start": 1798839428,
+ "kick_start": 1798839428,
+ "youtube": null,
+ "youtube_start": null,
+ "title": "bing chillin' | Vibe Codin' Session 4",
  "embeds": [
   {
    "channel": "dggjams",
@@ -28,5 +25,5 @@
    "title": "\ud83d\udd34 insomnia mode"
   }
  ],
- "checked": 1798834568
+ "checked": 1798839452
 }
