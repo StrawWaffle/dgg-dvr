@@ -58,6 +58,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   live?: boolean;
   /** Chapters from the LWOD sheet as it's being written (player/live.ts): may still change. */
   draftChapters?: boolean;
+  /** Just the video: no chat replay beside it, though its start may be known. */
+  noChat?: boolean;
   /** Whose live stream (a Kick channel; "destiny" for his), for the caught-up toast's bigscreen link. */
   channel?: string;
   /** Where a custom tape's start came from: "kick", "kick-path", "youtube", "hand". */

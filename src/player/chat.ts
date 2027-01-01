@@ -173,6 +173,7 @@ export function loadedPieces(): { have: number; of: number; all: ChatMessage[] }
 // Everything, one piece at a time, for the activity strip.
 async function loadAll(gen: number) {
   const n = Math.ceil(vod().duration / PIECE) + 1;
+  if (vod().duration > 2 * 86400) return; // a stream that never ends: only the chat around where it plays
   for (let i = 0; i < n && gen === state.loadGen; i++) {
     if (loaded(i)) continue;
     try { await piece(i); } catch { /* retried when playback reaches it */ }
@@ -489,6 +490,12 @@ export function note(text: string): void {
   const li = document.createElement("li");
   li.className = "note"; li.textContent = text;
   lines.append(li);
+}
+/** Just the video: no chat here, and why. */
+export function noChat(): void {
+  state.pieces = new Map(); state.last = null; state.loadGen++;
+  clearChat(); resetHeat();
+  note("No chat replay for this video. ADD CHAT under it brings destiny.gg's, by the time it went live.");
 }
 export function clearChat(): void { ttsOff(); lines.textContent = ""; }
 

@@ -160,7 +160,7 @@ const channels = [
 <main id="pmain">
   <section id="video">
     <div id="player-wrap"><div id="player"></div><div id="toast" role="status" hidden></div><div id="tosd" aria-hidden="true" hidden></div><div id="endcard" hidden></div><div id="mini-bar"><button type="button" id="mini-open" title="Back to the player (i)"><span id="mini-title"></span></button><button type="button" id="mini-play" title="Play or pause"></button><button type="button" id="mini-close" title="Close the player" aria-label="Close the player"></button></div></div>
-    <div id="room-bar" role="status" hidden><span id="room-bar-what"></span><button type="button" id="room-bar-key" hidden></button></div>
+    <div id="room-bar" role="status" hidden><span id="room-bar-what"></span><button type="button" id="room-bar-also" hidden></button><button type="button" id="room-bar-key" hidden></button></div>
     <div id="clip-bar" hidden><Fragment set:html={icon("scissors")} /><span id="clip-bar-what"></span><span id="clip-bar-track" aria-hidden="true"><span id="clip-bar-done"></span></span><span id="clip-bar-time"></span><button type="button" id="clip-bar-again" hidden>REPLAY</button><button type="button" id="clip-bar-all" title="Carry on past the clip, as an ordinary stream">WATCH THE WHOLE STREAM</button></div>
     <div id="lwod" title="" hidden><div class="segs"></div><div class="shade"></div><div class="head"></div><div id="lwod-tip" hidden></div></div>
     <div id="deck">
@@ -281,11 +281,11 @@ const channels = [
 </main>
 <dialog id="when" class="ask" aria-labelledby="when-h">
   <form id="when-form" method="dialog">
-    <h2 id="when-h">WHEN DID THIS STREAM START?</h2>
+    <h2 id="when-h">REPLAY CHAT BESIDE THIS?</h2>
     <p id="when-note"></p>
     <label>Went live at <input id="when-at" type="datetime-local" step="1" required></label>
     <p class="when-tz" id="when-tz"></p>
-    <div class="when-keys"><button type="button" id="when-cancel">CANCEL</button><button type="submit" id="when-ok">REPLAY CHAT</button></div>
+    <div class="when-keys"><button type="button" id="when-none">NO CHAT, JUST THE VIDEO</button><button type="submit" id="when-ok">REPLAY CHAT</button></div>
   </form>
 </dialog>
 <dialog id="help" aria-labelledby="help-h">

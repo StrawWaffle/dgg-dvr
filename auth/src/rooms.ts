@@ -36,12 +36,13 @@ export type Guests = "talk" | "watch" | "no";
 const isGuests = (v: unknown): v is Guests => v === "talk" || v === "watch" || v === "no";
 /** Who the admin keeps from hosting, or out (bans.ts). */
 export interface Keeper { mayHost(account: string | null): boolean; mayJoin(account: string | null, ip: string): boolean }
-interface Room { id: string; guests: Guests; tape: string; play: Play; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; name: string; ip: string; account: string | null; control: boolean; host: boolean; at: number }>; empty: number; n: number }
+/** from: where they began on this tape, for who comes later and wants to see it all; at: when that was. */
+interface Room { id: string; guests: Guests; tape: string; play: Play; from: number; fromAt: number; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; name: string; ip: string; account: string | null; control: boolean; host: boolean; at: number }>; empty: number; n: number }
 interface Bucket { left: number; at: number }
 
 const TAPE_KEYS: Record<string, RegExp> = {
   v: /^[\w-]{11}$/, kick: /^(?:[\w-]{12}|https:\/\/stream\.kick\.com\/[\w./-]+\.m3u8)$/, start: /^\d{9,11}$/, exp: /^\d{9,11}$/,
-  chat: /^\d{9,11}$/, len: /^\d{2,6}$/, film: /^\d{1,6}$/, run: /^\d{1,6}$/, live: /^1$/, ch: /^[\w-]{1,40}$/, title: /^[^\u0000-\u001f]{1,200}$/,
+  chat: /^\d{9,11}$/, len: /^\d{2,6}$/, film: /^\d{1,6}$/, run: /^\d{1,6}$/, live: /^1$/, nochat: /^1$/, ch: /^[\w-]{1,40}$/, title: /^[^\u0000-\u001f]{1,200}$/,
 };
 /** A tape as a query of the player's own (watch.html?…), only the parts that say which tape; null if it names none. */
 export function cleanTape(q: unknown): string | null {
@@ -138,8 +139,8 @@ export class Rooms {
       if (!tape) return "tape";
       if (this.rooms.size >= ROOMS_MAX) return "full";
       const p = obj(m.play);
-      room = { id, tape, guests: isGuests(m.guests) ? m.guests : "talk", people: new Map(), said: [], removed: new Set(), left: new Map(), empty: 0, n: 0,
-        play: { at: num(p.at, 0, 1e6) ?? 0, playing: p.playing === true, rate: num(p.rate, .25, 4) ?? 1, ts: this.now() } };
+      room = { id, tape, guests: isGuests(m.guests) ? m.guests : "talk", people: new Map(), said: [], removed: new Set(), left: new Map(), empty: 0, n: 0, from: num(p.at, 0, 1e7) ?? 0, fromAt: this.now(),
+        play: { at: num(p.at, 0, 1e7) ?? 0, playing: p.playing === true, rate: num(p.rate, .25, 4) ?? 1, ts: this.now() } };
       this.rooms.set(id, room);
     }
     const account = who.user?.dggId ?? null;
@@ -162,7 +163,7 @@ export class Rooms {
       line, back: back && was ? back : randomBytes(18).toString("base64url"), ip: who.ip, account, say: { left: SAY_BURST, at: this.now() }, act: { left: ACT_BURST, at: this.now() } };
     room.people.set(me.id, me);
     room.empty = 0;
-    line.send({ t: "welcome", room: room.id, you: me.id, back: me.back, tape: room.tape, play: room.play, said: room.said, guests: room.guests, people: this.people(room), now: this.now() });
+    line.send({ t: "welcome", room: room.id, you: me.id, back: me.back, tape: room.tape, play: room.play, from: room.from, said: room.said, guests: room.guests, people: this.people(room), now: this.now() });
     if (!was) this.note(room, `${shown} joined`, me);
     this.tell(room, { t: "people", people: this.people(room) }, me);
     return [room, me];
@@ -183,16 +184,21 @@ export class Rooms {
     }
     if (!this.take(me.act, ACT_BURST, ACT_PER_MS)) return;
     if (m.t === "play" && me.control) {
-      const at = num(m.at, 0, 1e6);
+      const at = num(m.at, 0, 1e7), t = this.now();
       if (at === null) return;
+      // Going back before it moves it; so does skipping ahead in the first two minutes (an intro), or by half a day (a live stream's edge).
+      if (at < room.from || (at - placeAt(room.play, t) > 60 && (t - room.fromAt < 120_000 || at - room.from > 43_200))) room.from = at;
       room.play = { at, playing: m.playing === true, rate: num(m.rate, .25, 4) ?? 1, ts: this.now() };
-      this.tell(room, { t: "play", play: room.play, by: me.id });
+      this.tell(room, { t: "play", play: room.play, from: room.from, by: me.id });
     } else if (m.t === "tape" && me.control) {
       const tape = cleanTape(m.tape);
       if (!tape || tape === room.tape) return;
       const same = tapeKey(tape) === tapeKey(room.tape); // the same one, its start time known now
       room.tape = tape;
-      if (!same) room.play = { at: num(m.at, 0, 1e6) ?? 0, playing: false, rate: 1, ts: this.now() };
+      if (!same) {
+        room.play = { at: num(m.at, 0, 1e7) ?? 0, playing: false, rate: 1, ts: this.now() };
+        room.from = room.play.at; room.fromAt = this.now();
+      }
       this.tell(room, { t: "tape", tape, play: room.play, by: me.id });
       if (!same) this.note(room, `${me.name} put on something else`);
     } else if (m.t === "guests" && me.host && isGuests(m.guests) && m.guests !== room.guests) {

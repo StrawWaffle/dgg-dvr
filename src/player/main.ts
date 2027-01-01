@@ -10,10 +10,10 @@ import { $, store, stored, typing, unstore } from "../ui/dom";
 import { route } from "../ui/nav";
 import { pasteBox } from "../ui/paste";
 import type { Player, PlayerEvents } from "./state";
-import { now, playing, state, vod, video } from "./state";
+import { now, onAir, playing, state, vod, video } from "./state";
 import { copy, drawDisplay, initDeck, osd, press, status } from "./deck";
 import { initMedia, mediaTick } from "./media";
-import { beginChat, chatTick, clearChat, initChat, loadHistory, note } from "./chat";
+import { beginChat, chatTick, clearChat, initChat, loadHistory, noChat, note } from "./chat";
 import { drawHeat, initHeat, resetHeat } from "./heat";
 import { drawTheatre, initTheatre, toggleTheatre } from "./theatre";
 import { chaptersChanged, chapterTick, chaptersOpened, initChapters, onPlayerState, rateChanged, stepRate } from "./chapters";
@@ -61,7 +61,9 @@ export function shareUrl(t: number, msg?: string | null): string {
   } else u.searchParams.set("v", v.id);
   if (v.live) u.searchParams.set("live", "1");
   if (v.live && v.channel) u.searchParams.set("ch", v.channel);
-  u.searchParams.set("t", linkTime(t));
+  if (v.noChat) u.searchParams.set("nochat", "1");
+  const live = onAir();
+  if (!live || live.to - t > 60) u.searchParams.set("t", linkTime(t)); // at a live stream's newest moment: no time, so it opens live
   if (v.custom && !listed && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
@@ -183,9 +185,8 @@ async function tick() {
     const d = Math.floor(state.player.getDuration() || 0);
     if (d > v.duration + 5) v.duration = d;
   }
-  if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
-  chatTick(t);
-  momentsTick(t);
+  if ((!state.vod.start && !state.vod.noChat) || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
+  if (!v.noChat) { chatTick(t); momentsTick(t); }
   drawHeat(t);
   drawTheatre(t);
   drawDisplay(t);
@@ -234,7 +235,7 @@ let opening = 0; // counts open() calls: only the last one picked goes on
 /** Opens a tape: one of the list's streams, any YouTube video, or a Kick recording. */
 export async function open(id: string, t: number, msg: string | null, start?: number | null,
   kick?: { src: string; title: string; exp: number | null; live?: boolean; channel?: string | undefined } | null,
-  live?: { channel?: string | undefined } | null, clock?: ClockTape | null): Promise<void> {
+  live?: { channel?: string | undefined } | null, clock?: ClockTape | null, plain = false): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
   const gen = ++opening;
   setClipSpan(null); $("toast").hidden = true;
@@ -259,6 +260,8 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
     addTapeOption(id, "Pasted video");
   }
   const tape = v;
+  if (tape.custom && !tape.clock) tape.noChat = plain;
+  momentsGone();
   tape.viaKick = viaKick ? rec : null;
   sourceKey(rec, viaKick);
   state.vod = tape; state.focus = msg; state.pieces = new Map(); state.last = null; state.openAt = t || 0;
@@ -271,7 +274,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   resetHeat();
   setAddress(shareUrl(t || 0, msg));
   // Chat, and the emotes and flairs of the moment, load while the player starts.
-  if (!tape.custom || tape.clock) beginChat(t);
+  if (tape.noChat) noChat(); else if (!tape.custom || tape.clock) beginChat(t);
   const events: PlayerEvents = {
     onReady: () => { state.ready = true; noPoster(); if (tape.custom && !tape.clock) fillPasted(t); },
     onStateChange: (e) => onPlayerState(e.data),
@@ -508,7 +511,7 @@ export async function playerRoute(u: URL): Promise<void> {
   const live = q.get("live") === "1", channel = /^[\w-]{1,40}$/.test(q.get("ch") || "") ? q.get("ch")!.toLowerCase() : undefined;
   const kick = kickSrc ? { src: kickSrc, title: (q.get("title") || "").slice(0, 200), exp, live, channel } : null;
   const start = /^\d{9,11}$/.test(q.get("start") || "") ? +q.get("start")! : null;
-  const clock = clockFrom(q);
+  const clock = clockFrom(q), plain = q.get("nochat") === "1"; // just the video
   const asked = clock ? clockId(clock) : kick ? kickId(kick.src) : q.get("v");
   const said = (q.get("said") || "").slice(0, 200); // from the overview's SAID results: that search, open
   // The tape already here (back from the miniplayer, or a link to it): it plays on, moved only
@@ -552,13 +555,13 @@ export async function playerRoute(u: URL): Promise<void> {
   if (kick) {
     // A Kick recording needs nothing from the lists: it plays while they load.
     atMessage(kickId(kick.src), undefined);
-    await open(kickId(kick.src), t || 0, msg, start, kick);
+    await open(kickId(kick.src), t || 0, msg, start, kick, null, null, plain);
     await listed;
   } else {
     await listed;
     const id = asked || state.vods[0]!.id;
     atMessage(id, state.vods.find((v) => v.id === id));
-    await open(id, t || 0, msg, start, null, live ? { channel } : null);
+    await open(id, t || 0, msg, start, null, live ? { channel } : null, null, plain);
   }
   if (part) setClipSpan(part);
   if (said) openSaid(said);

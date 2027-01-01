@@ -174,6 +174,8 @@ export function rateChanged(r: number): void {
   osd(`SPEED ${r}×`);
   showRate();
 }
+/** A speed the room asks for (room.ts), not the viewer's choice. */
+export function rateFor(r: number): void { ourRate = r; state.player!.setPlaybackRate(r); }
 function showRate() {
   const r = state.ready ? state.player!.getPlaybackRate() : 1;
   $("rate-read").textContent = fastI >= 0 ? `FAST ${r}×` : r !== 1 ? `SPEED ${r}×` : "";

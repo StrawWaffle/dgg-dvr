@@ -4,14 +4,15 @@
 //
 // Who has control moves the video for everyone; anybody else who touches it goes on by themselves
 // until REJOIN. The ROOM tab has the chat, with the replayed chat above it if wanted.
-import { placeAt, tapeKey, tapeQuery, touched, type Look, type Person, type Play, type Said } from "../lib/rooms";
+import { about, keepUp, madeUpIn, placeAt, speedFor, tapeKey, tapeQuery, touched, type Look, type Person, type Play, type Said } from "../lib/rooms";
 import { $, store, stored, storedText } from "../ui/dom";
 import { go, route } from "../ui/nav";
-import { state } from "./state";
-import { beginChat, emoteNames, feed } from "./chat";
+import { onAir, state } from "./state";
+import { setChat } from "./pasted";
+import { emoteNames, feed } from "./chat";
 import { says } from "../lib/chatwords";
 import { calledYou, emotesAre, focusBox, initInput, openMenu, peopleHere, talked } from "./roominput";
-import { showSide, sideShown } from "./chapters";
+import { rateFor, showSide, sideShown } from "./chapters";
 import { copy, osd } from "./deck";
 import { setClipSpan } from "./cliplink";
 import { setAddress, shareUrl } from "./main";
@@ -34,11 +35,12 @@ const me = () => room?.people.find((p) => p.id === room!.you);
 const control = () => !!me()?.control;
 /** In a room without control of the video: nothing here may move it (chapter skipping). */
 export const roomLeads = (): boolean => !!room && !control() && !apart;
-export const inRoom = (): boolean => !!room;
+/** Whoever answers for this tape (when it went live, chat or not): in a room, those with the remote. */
+export const roomAsks = (): boolean => !room || control();
 /** The room for the address bar, so a reload comes back to it. */
 export const roomId = (): string | null => room?.id ?? invited;
 /** The replayed chat shows above the room's. */
-export const roomSplit = (): boolean => !!room && split;
+export const roomSplit = (): boolean => !!room && split && !state.vod?.noChat;
 
 // ---------- the connection ----------
 const send = (m: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
@@ -74,8 +76,8 @@ function connect() {
   };
 }
 
-type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string; play: Play; said: Said[]; guests: Guests; people: Person[]; now: number }
-  | { t: "people"; people: Person[]; guests?: Guests } | { t: "play"; play: Play; by: string } | { t: "tape"; tape: string; play: Play; by: string }
+type Msg = { t: "welcome"; room: string; you: string; back: string; tape: string; play: Play; from?: number; said: Said[]; guests: Guests; people: Person[]; now: number }
+  | { t: "people"; people: Person[]; guests?: Guests } | { t: "play"; play: Play; from?: number; by: string } | { t: "tape"; tape: string; play: Play; by: string }
   | { t: "said"; said: Said } | { t: "note"; text: string } | { t: "no"; why: string } | { t: "pong"; c: number; now: number };
 const WHY: Record<string, string> = {
   gone: "That room isn't open. It opens again when its host comes back.", removed: "The host removed you from this room.", out: "You can't join rooms here: this account or connection is banned from them.",
@@ -106,7 +108,7 @@ function heard(m: Msg) {
     peopleHere(m.people.map((p) => p.name));
     for (const s of m.said) heardSaid(s);
     void lines.look().then(() => emotesAre(emoteNames()));
-    if (!again) { joined = false; apart = false; setClipSpan(null); say(control() ? "The room is open. INVITE copies its link." : "You're in. The video follows the room."); }
+    if (!again) { joined = false; apart = false; catching = 0; began = control() ? null : m.from ?? null; offerUntil = Date.now() + OFFER_MS; setClipSpan(null); say(control() ? "The room is open. INVITE copies its link." : "You're in. The video follows the room."); }
     look = null;
     showSide("room");
     arriving = true; // the page's own tape may still be loading (a reload): roomTick goes to the room's
@@ -116,14 +118,12 @@ function heard(m: Msg) {
   }
   if (!room) return;
   if (m.t === "people") { room.people = m.people; peopleHere(m.people.map((p) => p.name)); if (m.guests) room.guests = m.guests; draw(); }
-  else if (m.t === "play") { room.play = m.play; if (m.by !== room.you && !apart) osd(m.play.playing ? "ROOM: PLAY" : "ROOM: PAUSE"); }
+  else if (m.t === "play") { if (m.by !== room.you) othersAt = Date.now(); room.play = m.play; if (began !== null) began = m.from ?? began; if (m.by !== room.you && !apart) osd(m.play.playing ? "ROOM: PLAY" : "ROOM: PAUSE"); }
   else if (m.t === "tape") {
-    const start = new URLSearchParams(m.tape).get("start");
+    const q = new URLSearchParams(m.tape), start = q.get("start");
     room.tape = m.tape; room.play = m.play;
-    if (m.by !== room.you) {
-      if (tapeKey(m.tape) !== (state.vod ? tapeKey(here()) : "")) { apart = false; toTape(); }
-      else if (start && state.vod && !state.vod.start) { state.vod.start = +start; state.vod.startFrom = "hand"; beginChat(state.ready ? state.player!.getCurrentTime() || 0 : 0); }
-    }
+    if (tapeKey(m.tape) === (state.vod ? tapeKey(here()) : "")) setChat(start ? +start : null, q.get("nochat") === "1"); // one of ours coming back too: the last one counts for all
+    else if (m.by !== room.you) { apart = false; catching = 0; began = null; toTape(); }
     draw();
   }
   else if (m.t === "said") {
@@ -142,8 +142,13 @@ function heardSaid(s: Said) {
 // ---------- the video ----------
 let joined = false;        // the player has played here: browsers want a click first
 let apart = false;         // gone on by yourself, until REJOIN
+let catching = 0;          // making up what was missed, at this speed (apart meanwhile)
+let began: number | null = null, offerUntil = 0; // where the room began this tape: offered to who comes later
+let rateSet = 0, rateAt = 0; // the speed we gave the player for the room's sake, and when
+const OFFER_MS = 3 * 60_000, SPEEDS = [1.25, 1.5, 1.75, 2];
 let moving = "", movingAt = 0; // the tape the room went to, while it opens here
 let arriving = false;      // just in: the room's tape counts, whatever is here
+let othersAt = 0;          // when somebody else last played, paused or moved it
 let look: Look | null = null, quiet = 0, asked = 0, waiting = false;
 
 /** What a room is showing, for its invite link (/r/<room>); null when it isn't open. */
@@ -174,14 +179,20 @@ export function roomTick(t: number): void {
     drawBar();
     return;
   }
-  // Its start time turned up here (typed, or from YouTube): the others' chat can play too.
-  const known = new URLSearchParams(here()).get("start");
-  if (known && control() && !new URLSearchParams(room.tape).get("start")) { room.tape = here(); send({ t: "tape", tape: room.tape, at: t }); }
+  // Its start time turned up here, or chat was turned off or on: the same for the others.
+  const ours = new URLSearchParams(here()), theirs = new URLSearchParams(room.tape);
+  if (control() && (ours.get("nochat") !== theirs.get("nochat") || (ours.get("start") && ours.get("start") !== theirs.get("start")))) { room.tape = here(); send({ t: "tape", tape: room.tape, at: t }); }
   if (!state.ready) { drawBar(); return; }
   const p = state.player!, st = p.getPlayerState();
   const was = look, on = st === 1 ? true : st === 2 || st === 5 || st === 0 ? false : was?.on ?? false; // buffering: as it was
-  look = { t, w, on, rate: p.getPlaybackRate() };
-  const did = !!was && w > quiet && touched(was, look);
+  const speed = p.getPlaybackRate(), forRoom = rateSet > 0 && (speed === rateSet || w - rateAt < 1500);
+  if (rateSet === room.play.rate && speed === rateSet && w - rateAt > 1500) rateSet = 0;
+  look = { t, w, on, rate: forRoom ? room.play.rate : speed };
+  // Starting or stopping as the room does is the room's doing, however long the player took over it.
+  const obeyed = !!was && was.on !== on && on === room.play.playing;
+  // With the remote: playing while the room doesn't (or the other way) is this person's doing, unless somebody else just changed it.
+  const mineNow = control() && joined && !!was && st !== 3 && on !== room.play.playing && w - othersAt > 4000;
+  const did = !!was && w > quiet && !obeyed && (mineNow || touched(was, look));
   if (did && on && !joined) { joined = true; if (room.play.playing) quiet = 0; else if (control()) tellPlay(look); }
   else if (did && !apart) {
     // A phone that went to sleep pauses its own video, not everybody's.
@@ -189,16 +200,29 @@ export function roomTick(t: number): void {
   }
   if (on) joined = true;
   waiting = false;
-  if (!apart && w > quiet) {
-    const want = Math.min(placeAt(room.play, w + clock), Math.max(0, (p.getDuration() || Infinity) - 1));
+  if (apart && !catching && rateSet && rateSet !== room.play.rate) setRate(room.play.rate);
+  // Not past the end. A live stream's is the newest moment: YouTube's figure for it lags a few seconds.
+  const live = onAir(), at = placeAt(room.play, w + clock), want = live ? (at > Math.max(live.to, t) ? Math.max(live.to - 1, t) : at) : Math.min(at, Math.max(0, (p.getDuration() || Infinity) - 1));
+  behind = want - t;
+  // A live stream keeps only its last hours, and has no place at all before it's known to be live.
+  const lost = !!live && want < live.from - 5;
+  if (lost && control()) { tellPlay(look); drawBar(); return; }
+  if (catching && w > quiet) {
+    if (behind < .8 || (live?.head && behind > 0)) { catching = 0; apart = false; began = null; setRate(room.play.rate); quiet = w + 1000; osd("CAUGHT UP WITH THE ROOM"); }
+    else if (!forRoom && rateSet) { rateSet = 0; catching = speed > room.play.rate ? (rateSet = speed) : 0; } // another speed was picked
+    else { const r = speedFor(p.getAvailablePlaybackRates(), room.play.rate, catching); if (r) setRate(r); else { catching = 0; osd("NO FASTER SPEED HERE"); } }
+  } else if (!apart && w > quiet) {
     if (room.play.playing !== on && st !== 3 && st !== 0) {
       if (room.play.playing) {
         waiting = true;
         if (w - asked > 3000) { asked = w; p.playVideo(); if (joined) quiet = w + 1000; }
       } else { p.pauseVideo(); quiet = w + 800; }
     }
-    if (p.getPlaybackRate() !== room.play.rate && p.getAvailablePlaybackRates().includes(room.play.rate)) { p.setPlaybackRate(room.play.rate); quiet = w + 800; }
-    if (Math.abs(t - want) > (on ? 1.2 : .6) && st !== 3 && (on || joined)) { p.seekTo(want, true); quiet = w + 2500; }
+    // Everyone at a live stream's edge is as near as YouTube lets them.
+    const step = lost || (live?.head && behind > 0) ? 1 : !on ? (Math.abs(behind) > (control() ? 2 : .6) ? "jump" : 1) : keepUp(behind, rateSet > 0 && rateSet !== room.play.rate);
+    const rates = p.getAvailablePlaybackRates(), r = step === "jump" ? null : speedFor(rates, room.play.rate, room.play.rate * step);
+    if (r && rates.includes(r) && speed !== r) setRate(r);
+    if ((step === "jump" || r === null) && st !== 3 && (on || joined)) { p.seekTo(want, true); quiet = w + 2500; if (rateSet) setRate(room.play.rate); }
     if (quiet > w) look = null;
   }
   drawBar();
@@ -207,8 +231,35 @@ function tellPlay(l: Look) {
   room!.play = { at: l.t, playing: l.on, rate: l.rate, ts: Date.now() + clock };
   send({ t: "play", at: l.t, playing: l.on, rate: l.rate });
 }
+let behind = 0; // seconds the room is ahead of here
+function setRate(r: number) {
+  if (rateSet === r && (Date.now() - rateAt < 1500 || state.player!.getPlaybackRate() === r)) return;
+  if (!rateSet && state.player!.getPlaybackRate() === r) return;
+  rateSet = r; rateAt = Date.now(); look = null;
+  rateFor(r);
+}
+/** Plays faster until it's where the room is: from here, or from where the room began. */
+function catchUp(from: number | null) {
+  if (!room || !state.ready) return;
+  const p = state.player!, base = room.play.rate, want = Math.max(stored("dvr:room-catch", 1.5), base + .25);
+  apart = true; joined = true; look = null; quiet = Date.now() + 2500;
+  catching = speedFor(p.getAvailablePlaybackRates(), base, want) ?? 0;
+  if (from !== null) { behind = placeAt(room.play, Date.now() + clock) - from; p.seekTo(from, true); }
+  began = null;
+  if (catching) setRate(catching); else osd("NO FASTER SPEED HERE");
+  p.playVideo();
+  drawBar();
+}
+/** The next catching-up speed there is, round and round. */
+function faster() {
+  const can = SPEEDS.filter((r) => r > room!.play.rate && state.player!.getAvailablePlaybackRates().includes(r));
+  if (!can.length) return;
+  catching = can.find((r) => r > catching) ?? can[0]!;
+  store("dvr:room-catch", catching);
+  setRate(catching); drawBar();
+}
 function rejoin() {
-  apart = false; look = null; quiet = 0; asked = 0;
+  apart = false; catching = 0; look = null; quiet = 0; asked = 0;
   toTape();
   if (state.ready && room?.play.playing) state.player!.playVideo(); // within the click, which browsers want
   drawBar();
@@ -219,20 +270,28 @@ let lines: ReturnType<typeof feed>;
 const say = (text: string) => lines.note(text);
 
 let barFor = "";
+type Key = [text: string, press: () => void, title?: string];
 function drawBar() {
   const n = room?.people.length ?? 0;
-  const [what, key] = invited && !room ? ["YOU'RE INVITED TO WATCH TOGETHER", "JOIN"]
-    : !room ? ["", ""]
-    : !ws ? ["WATCHING TOGETHER · RECONNECTING…", ""]
-    : apart ? ["YOU'RE ON YOUR OWN, NOT WITH THE ROOM", "REJOIN"]
-    : waiting ? ["THE ROOM IS PLAYING WITHOUT YOU", "PLAY"]
-    : [`WATCHING TOGETHER · ${n} ${n === 1 ? "PERSON" : "PEOPLE"}${control() ? "" : ` · ${room.people.find((p) => p.host)?.name.toUpperCase() ?? "THE HOST"} HAS THE REMOTE`}`, ""];
-  if (what + key === barFor) return;
-  barFor = what + key;
+  const late = room && began !== null && Date.now() < offerUntil && began >= (onAir()?.from ?? 0) && placeAt(room.play, Date.now() + clock) - began > 60 ? placeAt(room.play, Date.now() + clock) - began : 0;
+  const first: Key = ["CATCH UP FROM THE START", () => catchUp(began), "Starts where the room started, and plays faster until you're where they are"];
+  const join: Key = ["JOIN", () => { showSide("room"); if (account || $<HTMLInputElement>("room-name").value) void enter(); else $("room-name").focus(); }];
+  const [what, key, also]: [string, Key?, Key?] = invited && !room ? ["YOU'RE INVITED TO WATCH TOGETHER", join]
+    : !room ? [""]
+    : !ws ? ["WATCHING TOGETHER · RECONNECTING…"]
+    : catching ? [`CATCHING UP · ${about(behind)} BEHIND, THERE IN ${about(madeUpIn(behind, catching, room.play.playing ? room.play.rate : 0))}`, ["JUMP TO THEM", rejoin], [`${catching}×`, faster, "Another speed"]]
+    : apart ? behind > 10 ? [`YOU'RE ON YOUR OWN, ${about(behind)} BEHIND THE ROOM`, ["REJOIN", rejoin, "Jump to where they are"], ["CATCH UP", () => catchUp(null), "Play faster until you're where they are"]]
+      : ["YOU'RE ON YOUR OWN, NOT WITH THE ROOM", ["REJOIN", rejoin]]
+    : waiting ? [late ? `THE ROOM IS PLAYING, ${about(late)} IN` : "THE ROOM IS PLAYING WITHOUT YOU", ["PLAY", rejoin], late ? first : undefined]
+    : late ? [`YOU'RE WITH THE ROOM, ${about(late)} IN`, first]
+    : [`WATCHING TOGETHER · ${n} ${n === 1 ? "PERSON" : "PEOPLE"}${control() ? "" : ` · ${room.people.find((p) => p.host)?.name.toUpperCase() ?? "THE HOST"} HAS THE REMOTE`}`];
+  const sig = [what, key?.[0], also?.[0]].join("|");
+  if (sig === barFor) return;
+  barFor = sig;
   $("room-bar").hidden = !what;
-  $("room-bar").classList.toggle("call", !!key);
+  $("room-bar").classList.toggle("call", !!key && !catching && !(late && !waiting && !apart));
   $("room-bar-what").textContent = what;
-  $("room-bar-key").textContent = key; $("room-bar-key").hidden = !key;
+  for (const [id, k] of [["room-bar-key", key], ["room-bar-also", also]] as const) { const b = $(id); b.hidden = !k; b.textContent = k?.[0] ?? ""; b.title = k?.[2] ?? ""; b.onclick = k?.[1] ?? null; }
 }
 function drawTab() {
   $("ptab-room").textContent = unread ? `ROOM ${unread > 99 ? "99+" : unread}` : "ROOM";
@@ -271,7 +330,7 @@ function draw() {
     return;
   }
   const host = !!me()?.host;
-  $("room-split").setAttribute("aria-pressed", String(split));
+  $("room-split").setAttribute("aria-pressed", String(split)); $("room-split").hidden = !!state.vod?.noChat;
   const say = $<HTMLTextAreaElement>("room-say"), mute = !!me()?.guest && room.guests !== "talk";
   say.disabled = mute; say.placeholder = mute ? "Only signed-in people can talk here" : `Write something ${me()?.name ?? ""} ...`;
   $("room-talk").hidden = !mute;
@@ -334,7 +393,8 @@ function leave(tell = true) {
   const s = ws; ws = null; s?.close();
   const was = room;
   openMenu(null);
-  room = null; apart = joined = waiting = false; moving = ""; look = null;
+  if (rateSet && state.ready) setRate(was?.play.rate ?? 1);
+  room = null; apart = joined = waiting = false; catching = rateSet = 0; began = null; moving = ""; look = null;
   try { sessionStorage.removeItem("dvr:room"); } catch { /* storage off */ }
   if (tell) { invited = null; if (was) osd("LEFT THE ROOM"); }
   draw();
@@ -368,7 +428,6 @@ export function initRoom(): void {
   $<HTMLInputElement>("room-name").value = storedText("dvr:room-name", "");
   $("ptab-room").onclick = () => showSide("room");
   $<HTMLFormElement>("room-start").onsubmit = (e) => { e.preventDefault(); void enter(); };
-  $("room-bar-key").onclick = () => { if (!room) { showSide("room"); if (account || $<HTMLInputElement>("room-name").value) void enter(); else $("room-name").focus(); } else rejoin(); };
   $("room-invite").onclick = () => { void copy(`${location.origin}/r/${room!.id}`, "Invite copied"); };
   $<HTMLSelectElement>("room-guests").onchange = (e) => { const v = (e.target as HTMLSelectElement).value; store("dvr:room-guests", JSON.stringify(v)); send({ t: "guests", guests: v }); };
   $("room-leave").onclick = () => leave();

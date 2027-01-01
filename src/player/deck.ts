@@ -5,7 +5,7 @@ import { Matrix, VFD, icon } from "../ui/display";
 import { cleanTitle, fmt } from "../lib/time";
 import { stamp } from "../lib/zones";
 import type { Chapter } from "../lib/types";
-import { now, shown, state, vod } from "./state";
+import { now, onAir, shown, state, vod } from "./state";
 import { kickExpiry } from "./kick";
 import { askStart } from "./pasted";
 import { chatAt } from "../ui/chatat";
@@ -30,7 +30,10 @@ export function drawDisplay(t: number): void {
     $("mode").innerHTML = icon(mode) + (mode === "play" ? "PLAY" : mode === "load" ? "LOAD" : "PAUSE");
     $("play").innerHTML = icon(mode === "play" ? "pause" : "play");
   }
-  counter.set(shown(t));
+  const live = onAir();
+  counter.set(!live ? shown(t) : live.head || live.to - t < 15 ? "LIVE" : `-${fmt(live.to - t)}`);
+  $("emotes").hidden = !!vod().noChat;
+  $("strip-box").hidden = !!live && live.to > 2 * 86400; // a stream that never ends: its strip would be mostly out of reach
   const chs = vod().chapters;
   let i = -1;
   chs.forEach(([c], j) => { if (c <= t) i = j; });
@@ -108,11 +111,11 @@ export function status(): void {
   } else if (v.custom) {
     const from = ({ youtube: "FROM YOUTUBE", kick: "FROM KICK", "kick-path": "FROM THE KICK LINK, TO THE MINUTE · SYNC WITH FIND" } as Record<string, string>)[v.startFrom ?? ""] || "SET BY HAND";
     const gone = v.kick ? kickExpiry(v.exp) : "";
-    el.textContent = v.start ? `STARTED ${stamp(v.start)} · ${from}${gone ? " · " + gone : ""}` : "WAITING FOR A START TIME";
+    el.textContent = v.noChat ? "NO CHAT REPLAY" : v.start ? `STARTED ${stamp(v.start)} · ${from}${gone ? " · " + gone : ""}` : v.duration ? "WAITING FOR A START TIME" : "PRESS PLAY TO BEGIN";
     const b = document.createElement("button");
-    b.type = "button"; b.className = "change"; b.textContent = v.start ? "CHANGE" : "SET";
+    b.type = "button"; b.className = "change"; b.textContent = v.noChat ? "ADD CHAT" : v.start ? "CHANGE" : "SET";
     b.onclick = askStart;
-    el.append(" ", b);
+    if (v.start || v.noChat || v.duration) el.append(" ", b);
   } else {
     // Kick's own copy is timed by Kick whatever the upload's timing: chat follows its go-live exactly.
     const parts = v.viaKick && v.viaKick.parts.length > 1 ? ` (${v.viaKick.parts.length} RECORDINGS, ONE AFTER THE OTHER)` : "";

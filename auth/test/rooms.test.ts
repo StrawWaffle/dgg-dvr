@@ -162,3 +162,20 @@ test("flairs: the ones chat shows, for who signed in; a guest has none", () => {
   assert.deepEqual(h.got.filter((m) => m.t === "said").map((m) => m.said.flairs), [["flair13"], []]);
   assert.deepEqual(h.last("people").people.map((p: any) => p.flairs), [["flair13"], []]);
 });
+
+test("who comes later hears where the room began, also after it skipped an intro or went live", () => {
+  const w = world(), h = host(w), from = () => w.enter({ room: roomId(KEY), name: "Late" }).last("welcome").from;
+  assert.equal(from(), 60);
+  w.tick(30_000); h.c.message({ t: "play", at: 400, playing: true, rate: 1 });
+  assert.equal(from(), 400); // the first two minutes: that was an intro
+  w.tick(600_000); h.c.message({ t: "play", at: 3000, playing: true, rate: 1 });
+  assert.equal(from(), 400);
+  h.c.message({ t: "play", at: 100, playing: true, rate: 1 });
+  assert.equal(from(), 100);
+  h.c.message({ t: "tape", tape: "v=NJg94wHfHKI", at: 0 });
+  w.tick(200_000); h.c.message({ t: "play", at: 2_657_829, playing: true, rate: 1 }); // a live stream, weeks in
+  assert.equal(from(), 2_657_829);
+  h.c.message({ t: "tape", tape: "v=NJg94wHfHKI&nochat=1", at: 5 });
+  assert.equal(h.last("tape").tape, "v=NJg94wHfHKI&nochat=1");
+  assert.equal(from(), 2_657_829); // the same tape
+});

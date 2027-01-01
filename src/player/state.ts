@@ -21,7 +21,9 @@ export interface Player {
   mute(): void;
   unMute(): void;
   isMuted(): boolean;
-  getVideoData(): { title?: string; author?: string };
+  getVideoData(): { title?: string; author?: string; isLive?: boolean };
+  /** YouTube's own state, not in its documentation: what of a live stream can be reached, and the time of day it was filmed. */
+  playerInfo?: { progressState?: { seekableStart?: number; seekableEnd?: number; duration?: number; isAtLiveHead?: boolean }; mediaReferenceTime?: number };
   loadVideoById?(o: { videoId: string; startSeconds?: number }): void;
   /** YouTube's: takes its frame down. */
   destroy?(): void;
@@ -80,6 +82,15 @@ export const player = () => state.player!;
 export const playing = () => state.ready && state.player!.getPlayerState() === 1;
 /** The playing time, or where the tape opens before the player is ready. */
 export const now = () => (state.ready ? state.player!.getCurrentTime() || 0 : state.openAt);
+
+/** A YouTube stream that's live now: from where to where it can be watched, and whether this is its newest moment.
+ * Its seconds count from when it went live, the same for everybody. null: not live. */
+export function onAir(): { from: number; to: number; head: boolean } | null {
+  const p = state.player;
+  if (!p || !state.ready || p.isKick || p.isClock || !p.getVideoData?.()?.isLive) return null;
+  const s = p.playerInfo?.progressState, to = Math.max(s?.seekableEnd ?? 0, s?.duration ?? 0) || p.getDuration() || 0;
+  return to ? { from: s?.seekableStart ?? 0, to, head: s?.isAtLiveHead ?? to - p.getCurrentTime() < 15 } : null;
+}
 
 /** A time on the tape as the player shows it: a film's replay counts from the film's start. */
 export const shown = (s: number) => (vod().film ? filmTime(s - vod().film!.at) : fmt(s));

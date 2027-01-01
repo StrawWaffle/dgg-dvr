@@ -118,12 +118,13 @@ video { zoom: calc(1 / var(--z)); }
 
 /* Watching together (room.ts): what the room is doing, under the video, and the room beside it. */
 #room-bar {
-  flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 6px 3px 12px;
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 30px; padding: 3px 6px 3px 12px;
   background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono); letter-spacing: .04em;
 }
 #room-bar.call { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
 #room-bar[hidden], #room-bar [hidden] { display: none; }
-#room-bar button { margin-left: auto; height: 28px; padding: 0 14px; background: #17130a; color: #ffc53d; border: 1px solid #17130a; border-radius: 3px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
+#room-bar-what { margin-right: auto; }
+#room-bar button { flex: none; height: 28px; padding: 0 14px; background: #17130a; color: #ffc53d; border: 1px solid #17130a; border-radius: 3px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
 @media (min-width: 901px) and (min-height: 521px) { body:not(.theatre) #pmain:not(:fullscreen) #video:has(#room-bar:not([hidden])) #player-wrap { max-height: calc(100vh / var(--z) - 320px); } }
 html.mini #room-bar, html.pop #room-bar, html.pop #ptab-room { display: none !important; }
 #side-tabs #ptab-room.new { color: var(--amber); }
@@ -1024,7 +1025,8 @@ dialog.ask input {
   border: 1px solid var(--line-strong); border-radius: 4px; font: 14px var(--mono); color-scheme: dark;
 }
 dialog.ask .when-tz { margin-top: 6px; font-size: 12px; }
-.when-keys { display: flex; justify-content: flex-end; gap: 8px; }
+.when-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#strip-box[hidden], #emotes[hidden] { display: none; }
 .when-keys button {
   height: 30px; padding: 0 12px; background: var(--raised); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 4px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer;

@@ -123,6 +123,13 @@ The pages are Astro 7 and TypeScript, no UI framework:
   rules for suggestions (Tab, `@`, Shift), the arrow keys and who said your name. chat-gui's stylesheets and images may
   not be changed and republished (CC BY-NC-ND), so the styles are our own, made to match; its behaviour was read
   (`autocomplete.js`, `history.js`) and written anew. No whispers, polls, moderation or favourite emotes.
+- In a room small gaps are made up by playing a little faster or slower (`keepUp`), bigger ones by a jump. CATCH UP
+  (`catchUp` in `room.ts`) plays at 1.25 to 2x from here, or from where the room began (`from`, kept by the server), until
+  it's level; the bar under the video has it for who comes late or went off on their own.
+- A YouTube stream that's live (`onAir` in `state.ts`): its seconds count from when it went live, the same for everybody,
+  so links and rooms work as for any tape; YouTube lets viewers back about 12 hours. Its start comes from YouTube's player
+  (`mediaReferenceTime`). One running for over two days opens without chat. `&nochat=1`, NO CHAT in the dialog: just the
+  video, for the whole room when who has the remote picks it.
 - Short links (`shortLink`, `expandAt` in `src/lib/links.ts`), what every COPY gives: `strawwaffle.dev/v/<video>/<where>` and
   `/k/<Kick recording>/<where>`, where being a time, a part or a message. Caddy (the workspace's `infra/`) sends them on to
   `watch.html?v=…&at=<where>`; nothing is stored. A listed Kick recording's address is `?kick=<its id>`, the rest comes from
