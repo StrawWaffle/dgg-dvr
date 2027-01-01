@@ -76,6 +76,14 @@ export function openDb(path: string): Db {
       created_at INTEGER NOT NULL,
       last_used INTEGER
     );
+    -- Accounts that may not make or host rooms (rooms.ts), by an admin's choice.
+    CREATE TABLE IF NOT EXISTS room_bans (
+      dgg_id TEXT PRIMARY KEY,
+      username TEXT NOT NULL,          -- as it was then, for showing
+      note TEXT NOT NULL DEFAULT '',
+      added_by TEXT NOT NULL,
+      added_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
   // Tokens made before owner_id: tied to the account that signed in under that name.

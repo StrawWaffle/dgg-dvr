@@ -3,9 +3,10 @@ import { test } from "node:test";
 import { Rooms, cleanName, cleanTape, placeAt, roomId } from "../src/rooms.ts";
 
 const KEY = "k".repeat(24), TAPE = "v=zd97MibJM_Q";
-function world() {
+const H = { dggId: "100", username: "Host" }, G = { dggId: "200", username: "G" };
+function world(banned = new Set<string>()) {
   let t = 1_000_000;
-  const rooms = new Rooms(() => t);
+  const rooms = new Rooms(() => t, (a) => banned.has(a));
   const enter = (hello: object, user: { dggId: string; username: string } | null = null, ip = "1.1.1.1") => {
     const got: any[] = []; let closed = false;
     const c = rooms.join({ send: (m) => got.push(structuredClone(m)), close: () => { closed = true; } }, { ip, user });
@@ -14,7 +15,7 @@ function world() {
   };
   return { rooms, enter, tick: (ms: number) => { t += ms; } };
 }
-const host = (w: ReturnType<typeof world>) => w.enter({ key: KEY, tape: TAPE, name: "Host", play: { at: 60, playing: true, rate: 1 } });
+const host = (w: ReturnType<typeof world>) => w.enter({ key: KEY, tape: TAPE, play: { at: 60, playing: true, rate: 1 } }, H);
 
 test("a tape is only ever one of the player's own", () => {
   assert.equal(cleanTape("v=zd97MibJM_Q&t=5&room=x&evil=1"), TAPE);
@@ -31,12 +32,14 @@ test("the link lets people in, only the key opens the room", () => {
   const late = w.enter({ room: roomId(KEY), name: "Late" }).last("welcome");
   assert.equal(placeAt(late.play, late.now), 65);
   assert.equal(late.tape, TAPE);
-  assert.deepEqual(h.last("people").people.map((p: any) => [p.name, p.host, p.control, p.guest]), [["Host", true, true, true], ["Guest", false, false, true], ["Late", false, false, true]]);
+  assert.deepEqual(h.last("people").people.map((p: any) => [p.name, p.host, p.control, p.guest]), [["Host", true, true, false], ["Guest", false, false, true], ["Late", false, false, true]]);
   assert.ok(!JSON.stringify(g.got).includes(KEY));
 });
 
 test("only who has control moves the video; the host gives it, takes it and hands the room over", () => {
-  const w = world(), h = host(w), g = w.enter({ room: roomId(KEY), name: "G" });
+  const w = world(), h = host(w), g = w.enter({ room: roomId(KEY) }, G), t = w.enter({ room: roomId(KEY), name: "Typed" });
+  h.c.message({ t: "host", id: t.me() });
+  assert.match(h.last("note").text, /can't host/);
   g.c.message({ t: "play", at: 5, playing: false });
   assert.equal(h.last("play"), undefined);
   g.c.message({ t: "grant", id: g.me(), on: true });
@@ -48,7 +51,7 @@ test("only who has control moves the video; the host gives it, takes it and hand
   h.c.message({ t: "host", id: g.me() });
   h.c.message({ t: "remove", id: g.me() });
   assert.equal(g.closed(), false);
-  assert.deepEqual(h.last("people").people.map((p: any) => p.host), [false, true]);
+  assert.deepEqual(h.last("people").people.map((p: any) => p.host), [false, true, false]);
 });
 
 test("somebody removed stays out", () => {
@@ -81,15 +84,16 @@ test("a dropped connection comes back as the same person", () => {
   const back = h.last("welcome").back, id = h.me();
   h.c.gone(); w.tick(5000); w.rooms.sweep();
   assert.ok(!g.last("people").people.some((p: any) => p.host)); // the host has half a minute
-  const again = w.enter({ room: roomId(KEY), back, name: "Host" });
+  const again = w.enter({ room: roomId(KEY), back }, H);
   assert.equal(again.me(), id);
   assert.ok(again.last("welcome").people.find((p: any) => p.id === id).host);
 });
 
 test("a host who is gone passes the room on; an empty room waits, then goes", () => {
-  const w = world(), h = host(w), g = w.enter({ room: roomId(KEY), name: "G" });
+  const w = world(), h = host(w), t = w.enter({ room: roomId(KEY), name: "Typed" }), g = w.enter({ room: roomId(KEY) }, G);
   h.c.gone(); w.tick(31_000); w.rooms.sweep();
-  assert.ok(g.last("people").people[0].host);
+  assert.deepEqual(g.last("people").people.map((p: any) => [p.name, p.host]), [["Typed", false], ["G", true]]);
+  t.c.gone();
   g.c.gone();
   w.tick(60_000); w.rooms.sweep();
   assert.equal(w.rooms.rooms.size, 1);
@@ -97,4 +101,18 @@ test("a host who is gone passes the room on; an empty room waits, then goes", ()
   w.tick(600_000); w.rooms.sweep();
   assert.equal(w.rooms.rooms.size, 0);
   assert.ok(host(w).last("welcome")); // and its host can open it again
+});
+
+test("only an account makes a room or hosts one, and a banned one doesn't", () => {
+  const banned = new Set<string>(), w = world(banned);
+  assert.equal(w.enter({ key: KEY, tape: TAPE, name: "Typed" }).last("no").why, "signin");
+  const h = host(w), t = w.enter({ room: roomId(KEY), name: "Typed" });
+  banned.add(H.dggId); w.rooms.unhost(H.dggId);
+  assert.deepEqual(h.last("people").people.map((p: any) => [p.host, p.control]), [[false, false], [false, false]]); // nobody left who may
+  h.c.message({ t: "play", at: 1, playing: false });
+  assert.equal(t.last("play"), undefined);
+  assert.equal(w.enter({ key: "z".repeat(24), tape: TAPE }, H).last("no").why, "banned");
+  const g = w.enter({ room: roomId(KEY) }, G); w.rooms.sweep();
+  assert.ok(g.last("people").people.at(-1).host);
+  assert.deepEqual(w.rooms.peek(roomId(KEY)), { tape: TAPE });
 });

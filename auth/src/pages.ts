@@ -88,6 +88,9 @@ export function adminPage(base: string, v: Viewer): string {
 <select id="role" aria-label="Role"><option value="search">Search access</option><option value="editor">LWOD editor</option></select><button type="submit">GIVE ACCESS</button><span id="msg" class="err" role="status"></span></form>
 <h2>WITH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Role</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 <h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>User id</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+<h2>ROOMS</h2><p class="muted">Anyone signed in with destiny.gg can make a room to watch together. An account on this list can't make one or be the host of one; it can still join. <span id="rooms"></span></p>
+<form id="roomban" class="row"><input id="rname" placeholder="destiny.gg username" aria-label="destiny.gg username to ban from hosting" required autocomplete="off"><input id="rnote" placeholder="why (optional)" aria-label="Why" autocomplete="off"><button type="submit">BAN FROM HOSTING</button><span id="rmsg" class="err" role="status"></span></form>
+<div class="scroll"><table><thead><tr><th>Username</th><th>User id</th><th>Why</th><th>Added</th><th></th></tr></thead><tbody id="roombans"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
 <h2>API TOKENS</h2>
 <p class="muted">For scripts and agents reading the live transcripts: send <code>Authorization: Bearer &lt;token&gt;</code>. A token is shown once, works while its maker is an admin, and can't make or remove tokens.</p>
@@ -298,6 +301,26 @@ async function add(username, note, role) {
 }
 $("add").onsubmit = (e) => { e.preventDefault(); add($("name").value, $("note").value, $("role").value); };
 load().catch((e) => { $("msg").textContent = "Couldn't load: " + e.message; });
+async function roomBans() {
+  const d = await call("/api/room-bans");
+  $("rooms").textContent = d.rooms === 1 ? "1 room is open now." : d.rooms + " rooms are open now.";
+  $("roombans").replaceChildren(...d.list.map((w) => {
+    const tr = document.createElement("tr");
+    tr.append(cell(w.username + (w.current && w.current !== w.username ? " (now " + w.current + ")" : "")), cell(w.dggId), cell(w.note), cell(when(w.addedAt) + " by " + w.addedBy));
+    const td = document.createElement("td"), b = document.createElement("button");
+    b.textContent = "LIFT BAN";
+    b.onclick = async () => { if (!confirmRemove(b, "LIFT BAN")) return; await call("/api/room-bans/remove", { dggId: w.dggId }); roomBans(); };
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+  if (!d.list.length) $("roombans").innerHTML = '<tr><td colspan="5" class="muted">Nobody.</td></tr>';
+}
+$("roomban").onsubmit = async (e) => {
+  e.preventDefault(); $("rmsg").textContent = "";
+  try { await call("/api/room-bans", { username: $("rname").value, note: $("rnote").value }); $("rname").value = $("rnote").value = ""; roomBans(); }
+  catch (err) { $("rmsg").textContent = err.message; }
+};
+roomBans().catch(() => {});
 async function tokens() {
   const d = await call("/api/tokens");
   $("tokens").replaceChildren(...d.tokens.map((t) => {

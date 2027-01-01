@@ -10,7 +10,8 @@
 //                     /api/admin, /api/whitelist[/remove]
 //                     An entry's role is search access, or LWOD editor: that plus the tagging page
 //   GET  /tag         the tagging page and its API, for LWOD editors and admins: tag.ts
-//   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts
+//   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts;  GET /room/<id>: what it's showing
+//   /api/room-bans[/remove]  who may not make or host rooms, for admins
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -20,9 +21,10 @@ import { isAdmin, signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
 import { liveRoutes } from "./live.ts";
 import { adminPage, signInPage, signedInPage } from "./pages.ts";
+import type { Rooms } from "./rooms.ts";
 import { tagRoutes } from "./tag.ts";
 
-export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
+export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit; rooms?: Rooms }
 
 /** What a request under /dgg-dvr/data/said/ asks for: the Destiny-only search index, every stream's
  * (all/, admins only), or one stream's lines. */
@@ -45,7 +47,7 @@ export function ipOf(c: Context): string {
   return c.req.header("cf-connecting-ip")?.trim() || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour) }: Deps) {
+export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour), rooms }: Deps) {
   const app = new Hono({ strict: false }).basePath(env.base); // /dgg-dvr/auth/ and /dgg-dvr/auth alike
   const viewer = (c: Context): Viewer | null => viewerFor(db, env, getCookie(c, SESSION_COOKIE), now());
   const noStore = (c: Context) => { c.header("Cache-Control", "no-store"); c.header("X-Robots-Tag", "noindex"); };
@@ -172,6 +174,43 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     const body = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
     if (typeof body?.id !== "number") return c.json({ error: "which one?" }, 400);
     db.prepare("DELETE FROM whitelist WHERE id = ?").run(body.id);
+    return c.json({ ok: true });
+  });
+
+  // ---------- rooms ----------
+  app.get("/room/:id", (c) => {
+    const r = rooms?.peek(c.req.param("id"));
+    return r ? c.json(r) : c.json({ error: "no such room" }, 404);
+  });
+
+  app.get("/api/room-bans", (c) => {
+    if (!admin(c)) return c.json({ error: "admins only" }, 403);
+    return c.json({ rooms: rooms?.rooms.size ?? 0, list: db.prepare(`SELECT b.dgg_id AS dggId, b.username, u.username AS current, b.note, b.added_by AS addedBy, b.added_at AS addedAt
+      FROM room_bans b LEFT JOIN users u ON u.dgg_id = b.dgg_id ORDER BY b.added_at DESC`).all() });
+  });
+
+  app.post("/api/room-bans", async (c) => {
+    const v = admin(c);
+    if (!v) return c.json({ error: "admins only" }, 403);
+    if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
+    const body = (await c.req.json().catch(() => null)) as { username?: unknown; note?: unknown } | null;
+    const name = typeof body?.username === "string" ? body.username.trim().replace(/^@/, "") : "";
+    const note = typeof body?.note === "string" ? body.note.trim().slice(0, 200) : "";
+    // By account, so a rename doesn't get around it; only somebody who signed in here can host at all.
+    const u = db.prepare("SELECT dgg_id AS dggId, username FROM users WHERE lower(username) = ? ORDER BY last_seen DESC").get(name.toLowerCase()) as { dggId: string; username: string } | undefined;
+    if (!u) return c.json({ error: `Nobody called ${name || "that"} has signed in here.` }, 404);
+    db.prepare(`INSERT INTO room_bans (dgg_id, username, note, added_by, added_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(dgg_id) DO UPDATE SET username = excluded.username, note = excluded.note`).run(u.dggId, u.username, note, v.username, now());
+    rooms?.unhost(u.dggId);
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/room-bans/remove", async (c) => {
+    if (!admin(c)) return c.json({ error: "admins only" }, 403);
+    if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
+    const body = (await c.req.json().catch(() => null)) as { dggId?: unknown } | null;
+    if (typeof body?.dggId !== "string") return c.json({ error: "which one?" }, 400);
+    db.prepare("DELETE FROM room_bans WHERE dgg_id = ?").run(body.dggId);
     return c.json({ ok: true });
   });
 

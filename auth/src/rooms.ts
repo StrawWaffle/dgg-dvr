@@ -5,6 +5,9 @@
 // A room's id is the hash of its host's key (roomId), so the host's browser can open the same room
 // again after a restart, and nobody else can: the link gives away the id, never the key.
 //
+// Only somebody signed in with destiny.gg makes a room or hosts one (owner, 1 Jan 2027), and the admin page
+// can ban an account from that (banned); anyone with the link may join with a typed name.
+//
 // Messages are JSON, {t: type, …}. From a browser: hello, play, tape, say, grant, host, remove, ping.
 // To it: welcome, people, play, tape, said, note, no (why it was refused, final), pong.
 import { createHash, randomBytes } from "node:crypto";
@@ -17,7 +20,7 @@ const SAID_LENGTH = 500;
 const SAY_BURST = 6, SAY_PER_MS = 1500; // six at once, then one every 1.5 s
 const ACT_BURST = 20, ACT_PER_MS = 250;
 
-export const roomId = (key: string) => createHash("sha256").update(`room:${key}`).digest("base64url").slice(0, 16);
+export const roomId = (key: string) => createHash("sha256").update(`room:${key}`).digest("base64url").slice(0, 12);
 
 /** Somebody's connection, as the room needs it. */
 export interface Line { send(m: object): void; close(): void }
@@ -26,7 +29,7 @@ export interface Person { id: string; name: string; guest: boolean; host: boolea
 export interface Play { at: number; playing: boolean; rate: number; ts: number }
 interface Said { id: number; from: string; name: string; guest: boolean; text: string; ts: number }
 interface Member extends Person { line: Line; back: string; ip: string; account: string | null; say: Bucket; act: Bucket }
-interface Room { id: string; tape: string; play: Play; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; control: boolean; host: boolean; at: number }>; empty: number; n: number }
+interface Room { id: string; tape: string; play: Play; people: Map<string, Member>; said: Said[]; removed: Set<string>; left: Map<string, { id: string; account: string | null; control: boolean; host: boolean; at: number }>; empty: number; n: number }
 interface Bucket { left: number; at: number }
 
 const TAPE_KEYS: Record<string, RegExp> = {
@@ -53,7 +56,20 @@ export const placeAt = (p: Play, now: number) => (p.playing ? p.at + ((now - p.t
 export class Rooms {
   readonly rooms = new Map<string, Room>();
   private now: () => number;
-  constructor(now: () => number = Date.now) { this.now = now; }
+  private banned: (account: string) => boolean;
+  constructor(now: () => number = Date.now, banned: (account: string) => boolean = () => false) { this.now = now; this.banned = banned; }
+  private mayHost = (account: string | null) => !!account && !this.banned(account);
+
+  /** What a room is showing, for whoever has its link and hasn't joined yet. */
+  peek(id: string): { tape: string } | null { const r = this.rooms.get(id); return r ? { tape: r.tape } : null; }
+  /** The admin page banned this account: rooms it hosts go to somebody else. */
+  unhost(account: string): void {
+    for (const room of this.rooms.values()) {
+      for (const p of room.people.values()) if (p.account === account && p.host) { p.host = p.control = false; this.tell(room, { t: "people", people: this.people(room) }); }
+      for (const l of room.left.values()) if (l.account === account) l.host = l.control = false;
+    }
+    this.sweep();
+  }
 
   /** Somebody new: the first message has to be hello. */
   join(line: Line, who: { ip: string; user: { dggId: string; username: string } | null }): { message(m: unknown): void; gone(): void } {
@@ -84,6 +100,8 @@ export class Rooms {
     if (!room) {
       const tape = cleanTape(m.tape);
       if (!key) return "gone"; // only its host can open it (again)
+      if (!who.user) return "signin";
+      if (!this.mayHost(who.user.dggId)) return "banned";
       if (!tape) return "tape";
       if (this.rooms.size >= ROOMS_MAX) return "full";
       const p = obj(m.play);
@@ -102,11 +120,11 @@ export class Rooms {
     if (was && "line" in was) { room.people.delete(was.id); was.line.close(); }
     if (back) room.left.delete(back);
     const first = !([...room.people.values()].some((p) => p.host) || [...room.left.values()].some((l) => l.host && this.now() - l.at < 30_000));
-    const host = was ? was.host : !!key && first;
+    const host = this.mayHost(account) && (was ? was.host : !!key && first);
     const taken = new Set([...room.people.values()].map((p) => p.name.toLowerCase()));
     let shown = name;
     if (!who.user) for (let i = 2; taken.has(shown.toLowerCase()); i++) shown = `${name} ${i}`;
-    const me: Member = { id: was?.id ?? randomBytes(6).toString("base64url"), name: shown, guest: !who.user, host, control: host || !!was?.control,
+    const me: Member = { id: was?.id ?? randomBytes(6).toString("base64url"), name: shown, guest: !who.user, host, control: host || (!!was?.control && !was.host),
       line, back: back && was ? back : randomBytes(18).toString("base64url"), ip: who.ip, account, say: { left: SAY_BURST, at: this.now() }, act: { left: ACT_BURST, at: this.now() } };
     room.people.set(me.id, me);
     room.empty = 0;
@@ -146,6 +164,7 @@ export class Rooms {
         other.control = m.on === true;
         this.note(room, other.control ? `${other.name} can control the video now` : `${other.name} can't control the video any more`);
       } else if (m.t === "host") {
+        if (!this.mayHost(other.account)) { me.line.send({ t: "note", text: `${other.name} can't host: only people signed in with destiny.gg can.` }); return; }
         me.host = false; other.host = other.control = true; // who hands it over keeps control
         this.note(room, `${other.name} is the host now`);
       } else if (m.t === "remove") {
@@ -161,7 +180,7 @@ export class Rooms {
 
   private leave(room: Room, me: Member): void {
     room.people.delete(me.id);
-    room.left.set(me.back, { id: me.id, control: me.control, host: me.host, at: this.now() });
+    room.left.set(me.back, { id: me.id, account: me.account, control: me.control, host: me.host, at: this.now() });
     if (!room.people.size) {
       room.empty = this.now();
       room.play = { ...room.play, at: placeAt(room.play, this.now()), playing: false, ts: this.now() }; // waits where it was
@@ -171,7 +190,8 @@ export class Rooms {
     this.tell(room, { t: "people", people: this.people(room) });
   }
 
-  /** Every few seconds (main.ts): a host gone for half a minute gives the room to who has control, or the longest here. */
+  /** Every few seconds: a host gone for half a minute gives the room to somebody signed in, one with
+   * control first. With nobody signed in there, it goes on without a host until one comes back. */
   sweep(): void {
     const t = this.now();
     for (const room of this.rooms.values()) {
@@ -179,7 +199,8 @@ export class Rooms {
       for (const [k, l] of room.left) if (t - l.at > EMPTY_MS) room.left.delete(k);
       const all = [...room.people.values()];
       if (all.some((p) => p.host) || [...room.left.values()].some((l) => l.host && t - l.at < 30_000)) continue;
-      const next = all.find((p) => p.control) ?? all[0]!;
+      const can = all.filter((p) => this.mayHost(p.account)), next = can.find((p) => p.control) ?? can[0];
+      if (!next) continue;
       for (const l of room.left.values()) l.host = false;
       next.host = next.control = true;
       this.note(room, `${next.name} is the host now`);

@@ -16,7 +16,7 @@ export function ownPage(req: IncomingMessage): boolean {
   try { return new URL(req.headers.origin ?? "").host === (req.headers["x-forwarded-host"] ?? req.headers.host); } catch { return false; }
 }
 
-export function serveRooms(server: Server, { db, env }: { db: Db; env: Env }, rooms = new Rooms()): Rooms {
+export function serveRooms(server: Server, { db, env }: { db: Db; env: Env }, rooms: Rooms): Rooms {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
   const open = new Map<string, number>();
   server.on("upgrade", (req, socket, head) => {
