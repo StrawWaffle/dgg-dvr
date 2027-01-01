@@ -52,8 +52,8 @@ const version = /@version\s+(\S+)/.exec(script)?.[1] ?? "";
   </ol>
 
   <h2>Why it takes a script</h2>
-  <p>Pasting a kick.com link here can't work: browsers don't let one site read another site's pages, and kick.com doesn't allow it.
-    DGG DVR is a plain website with no server of its own to fetch the page for it.</p>
+  <p>You may not need it: paste a finished VOD's link (<code>kick.com/&lt;channel&gt;/videos/…</code>) into the box at the top of DGG DVR and it opens.
+    Browsers don't let one site read another's pages, so a small server of this site's asks Kick for it, a limited number an hour. The script asks nobody: it works when that server is busy or away, and opens the VOD at the moment you're at.</p>
   <p>The video itself is a different matter. Kick serves its recordings from stream.kick.com, which any site may play, and each VOD page names that playlist in the description it gives search engines.
     The script runs on kick.com, so it can read that description and hand the playlist over, along with when the stream went live so chat lines up.</p>
 
