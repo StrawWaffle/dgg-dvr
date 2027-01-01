@@ -1,11 +1,8 @@
 ---
-// kick.html: what the Kick userscript (site/kick.user.js) is, why it's needed and how to get it.
+// kick.html: how to open a Kick VOD here.
 // A plain page of its own (app.ts's router leaves it alone); the site's colours and fonts.
 import "../styles/fonts.css";
 import "../styles/style.css";
-import script from "../../site/kick.user.js?raw";
-// The version the site serves, from the script's own header.
-const version = /@version\s+(\S+)/.exec(script)?.[1] ?? "";
 ---
 <!doctype html>
 <html lang="en">
@@ -24,45 +21,22 @@ const version = /@version\s+(\S+)/.exec(script)?.[1] ?? "";
 </header>
 <main>
   <h1>Kick VODs with destiny.gg chat</h1>
-  <p class="lead">A small userscript puts a <span class="sample">▶ DGG DVR</span> button on Kick VOD pages.
-    Press it and the VOD opens here, at the moment you were at, with destiny.gg chat from that time replayed beside it.</p>
-  <p><a class="go" href="kick.user.js">INSTALL THE USERSCRIPT</a> <span class="fine">kick.user.js · version {version} · needs a userscript manager (below)</span></p>
+  <p class="lead">Paste a finished VOD's link, <code>kick.com/&lt;channel&gt;/videos/…</code>, into the box at the top of DGG DVR.
+    It opens there with destiny.gg chat from that time replayed beside it, for as long as Kick keeps the recording (about 30 days).</p>
+  <p><a class="go" href="./">OPEN DGG DVR</a></p>
 
-  <h2>Already here without it</h2>
-  <p>Some Kick recordings play in DGG DVR with no script, for as long as Kick keeps them (about 30 days):</p>
+  <h2>Who can open what</h2>
   <ul>
-    <li>Destiny's own streams from the last 30 days play from Kick's copy (the KICK / YOUTUBE key switches).</li>
-    <li>anythingelse's recordings, under ANYTHINGELSE in boring mode.</li>
-    <li>Kick streams chat watched together: the green <span class="k">▶</span> blocks in the 24 h view and the TOP EMBEDS shelf.</li>
+    <li><b>Everyone:</b> the recordings DGG DVR lists. Destiny's own, anythingelse's, and the Kick streams chat watched together.</li>
+    <li><b>Signed in with destiny.gg:</b> any other channel's finished VOD, up to 10 an hour.</li>
   </ul>
-  <p>The script is for everything else: any other Kick VOD, or opening one straight from Kick at the spot you're watching.</p>
 
-  <h2>Getting it</h2>
-  <ol>
-    <li>Add a userscript manager to your browser:
-      <ul>
-        <li><a href="https://www.tampermonkey.net/" rel="noopener">Tampermonkey</a>: Chrome, Edge, Firefox, Safari, Opera</li>
-        <li><a href="https://violentmonkey.github.io/" rel="noopener">Violentmonkey</a>: Chrome, Edge, Firefox</li>
-        <li><a href="https://github.com/quoid/userscripts" rel="noopener">Userscripts</a>: Safari on Mac, iPhone and iPad</li>
-        <li>Android: Firefox, with Tampermonkey or Violentmonkey from its add-ons</li>
-      </ul>
-      In Chrome and Edge, the manager may also need extensions' developer mode, or "Allow user scripts" in its details: the manager says so when it does.</li>
-    <li>Open <a href="kick.user.js">kick.user.js</a>. The manager shows what it is; press Install.</li>
-    <li>Open a VOD on kick.com (a page like <code>kick.com/&lt;channel&gt;/videos/…</code>). The <span class="sample">▶ DGG DVR</span> button sits beside Subscribe. Press it: Kick's player pauses and DGG DVR opens in a new tab.</li>
-  </ol>
+  <h2>Why it takes a sign-in</h2>
+  <p>Browsers don't let one site read another's pages, so for a VOD it doesn't know, a small server of this site's asks Kick where the video is.
+    It asks Kick as little as it can, and the sign-in is how everyone gets a fair share. It doesn't keep who asked for what.</p>
 
-  <h2>Why it takes a script</h2>
-  <p>You may not need it: paste a finished VOD's link (<code>kick.com/&lt;channel&gt;/videos/…</code>) into the box at the top of DGG DVR and it opens.
-    Browsers don't let one site read another's pages, so a small server of this site's asks Kick for it, a limited number an hour. The script asks nobody: it works when that server is busy or away, and opens the VOD at the moment you're at.</p>
-  <p>The video itself is a different matter. Kick serves its recordings from stream.kick.com, which any site may play, and each VOD page names that playlist in the description it gives search engines.
-    The script runs on kick.com, so it can read that description and hand the playlist over, along with when the stream went live so chat lines up.</p>
-
-  <h2>What it does, and doesn't</h2>
-  <ul>
-    <li>It runs only on kick.com, and only adds the button on VOD pages.</li>
-    <li>It reads the VOD page's own description of the video: the playlist, the title and the go-live time. Nothing else on Kick is read or changed, and nothing is sent anywhere; the button just opens a DGG DVR link.</li>
-    <li>It updates itself from this site. <a href="kick.user.js">Read the whole script</a>; it's about a hundred lines.</li>
-  </ul>
+  <h2>The userscript</h2>
+  <p>There used to be a userscript that put a DGG DVR button on Kick's VOD pages. It isn't needed any more. If you have it, it still works for now, but it won't get updates; you can remove it in your userscript manager.</p>
 
   <h2 id="paste">Without the script</h2>
   <p>The paste box takes a Kick playlist link too. To find one: open the VOD on kick.com, open the browser's developer tools (F12), go to Network, type <code>m3u8</code> in the filter and play the video.

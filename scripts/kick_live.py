@@ -6,7 +6,8 @@
         live playlist: players that can seek in live HLS (Nuvio, Stremio Web) rewind to the start
         and still follow the stream. Only the playlists pass through here, never the video.
     GET /kick-video/<channel>/<id>  ->  a finished recording as {src, start, title, channel, exp}, for a
-        kick.com link pasted into the site, whose own page browsers can't read (kick_video below)
+        kick.com link pasted into the site, whose own page browsers can't read (kick_video below). Only the
+        auth service may ask (LIVE_INGEST_TOKEN): it knows who's signed in and how much each has asked
 
 Kick's live playlist needs a token that lasts about 10 minutes, so a static file can't hold it, and
 Kick's growing recording ends in #EXT-X-ENDLIST, so players stop where they caught up. This asks
@@ -18,6 +19,7 @@ most, however many people press play. Served on its own port (KICK_LIVE_PORT), a
 service's /run and /event, so a public tunnel can point at this alone.
 """
 import gzip
+import hmac
 import json
 import os
 import re
@@ -114,6 +116,7 @@ def rewind_media(src, rendition):
 # ---------- any recording, by its page's address ----------
 # Kick is asked for one page at a time, PACE apart (kick_vods), LOOKUPS_H an hour at most whoever asks, and
 # each answer is kept: a day when found, ten minutes when not.
+TOKEN = os.environ.get("LIVE_INGEST_TOKEN", "").strip()  # what the auth service and this share
 VIDEO = re.compile(r"^/kick-video/([a-z0-9_-]{1,30})/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$")
 LOOKUPS_H = int(os.environ.get("KICK_LOOKUPS_H", "60"))
 videos = {}  # id -> (when, answer or None)
@@ -269,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         v = VIDEO.match(self.path.split("?")[0].lower())
         if v:
+            if not TOKEN or not hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {TOKEN}".encode()):
+                return self.json(403, {"error": "not for browsers"})
             try:
                 found = kick_video(v[1], v[2])
             except Busy:

@@ -132,9 +132,8 @@ The pages are Astro 7 and TypeScript, no UI framework:
   player's side tabs are `ptab-*`: the overview's search view already has `tab-chapters` and `tab-said`.
 - `src/ui/`: the dot-matrix display, DOM helpers, the paste box, `go()`.
 - `site/` is served as it is (Astro's `publicDir`): the lists the updater
-  writes (`site/data`), the favicon, the Kick userscript (`kick.user.js`,
-  explained to visitors on `src/pages/kick.astro` = kick.html, which reads its
-  version from the script's header), the about page's pictures (`site/about`, WebP, for
+  writes (`site/data`), the favicon, the old Kick userscript (`kick.user.js`, no longer offered
+  since pasted kick.com links open: `src/ui/paste.ts`; still served for who has it), the about page's pictures (`site/about`, WebP, for
   `src/pages/about.astro` = about.html, which describes every feature) and the service worker (`sw.js`: keeps the hashed code, the emote history's files and chat
   for hours long past).
 - The build adds the player's copy of the list (`scripts/site-data.mjs`):

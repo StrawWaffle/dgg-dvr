@@ -134,7 +134,7 @@ const ytWidget = await fetch("https://www.youtube.com/iframe_api", { signal: Abo
 if (!ytWidget) console.warn("YouTube's widget script not found; the player loads iframe_api instead");
 
 // Served at https://strawwaffle.dev/dgg-dvr/ (GitHub Pages). site/ holds what is served as it
-// is: the lists the updater writes (site/data), the favicon and the Kick userscript.
+// is: the lists the updater writes (site/data), the favicon and the old Kick userscript.
 export default defineConfig({
   site: "https://strawwaffle.dev",
   base,

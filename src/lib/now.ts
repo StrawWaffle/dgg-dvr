@@ -4,9 +4,7 @@
 // /now.json has "top", chat's embeds on every platform.
 import { kickWatchUrl } from "./links";
 
-/** The home server, for what a static site can't do. */
-export const HOME = "https://dgg-dvr-stremio.strawwaffle.dev";
-export const NOW_URL = HOME + "/now.json";
+export const NOW_URL = "https://dgg-dvr-stremio.strawwaffle.dev/now.json";
 
 /** A Kick channel's recording as Kick writes it (the watcher follows chat's top Kick embeds and anythingelse). */
 export interface LiveRec { channel: string; src: string; start?: number | null; title?: string }
