@@ -1,5 +1,5 @@
 // The paste box in both headers: a YouTube link or a Kick playlist opens in the player.
-import { kickWatchUrl, parseKickPage, parseVideoLink } from "../lib/links";
+import { kickWatchUrl, lookedUp, parseKickPage, parseVideoLink, recordingId, type LookedUp } from "../lib/links";
 import type { KickRecord } from "../lib/types";
 import { go } from "./nav";
 
@@ -23,7 +23,8 @@ const complain = (input: HTMLInputElement, why: string) => { input.setCustomVali
 
 type KickPage = { channel: string; id: string; t: number };
 /** Opens a Kick VOD by its page's link. Browsers can't read Kick's pages from here: the ones this site
- * lists it knows, and any other the home server looks up, for people signed in (auth/src/app.ts). */
+ * lists it knows, ones looked up before the server kept, and any other it asks Kick for, for people
+ * signed in (auth/src/app.ts). */
 async function openKick(k: KickPage, form: HTMLFormElement, input: HTMLInputElement) {
   const said = input.value, keys = [...form.elements] as HTMLInputElement[];
   const busy = (on: boolean) => { input.value = on ? "ASKING KICK…" : said; keys.forEach((e) => (e.disabled = on)); };
@@ -42,8 +43,9 @@ async function kickPage(k: KickPage): Promise<string | null> {
   if (r?.status === 401) return SIGN_IN;
   if (r?.status === 404) return "Kick doesn't have that video any more";
   if (r?.status === 429) return "That's a lot of Kick links for one hour. Try again later";
-  const v = r?.ok ? ((await r.json().catch(() => null)) as { src: string; start: number | null; title: string; channel: string; exp: number | null } | null) : null;
+  const v = r?.ok ? ((await r.json().catch(() => null)) as LookedUp | null) : null;
   if (!v) return "Kick didn't answer. Try again in a minute";
+  lookedUp.set(recordingId(v.src), v);
   go(kickWatchUrl({ src: v.src, start: v.start, title: `${v.channel}: ${v.title}`, exp: v.exp }, k.t));
   return null;
 }

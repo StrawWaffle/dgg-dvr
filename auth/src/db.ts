@@ -94,6 +94,17 @@ export function openDb(path: string): Db {
       added_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL
     );
+    -- Kick VODs somebody had looked up (app.ts), until Kick deletes them: then anyone may open them. Not who asked.
+    CREATE TABLE IF NOT EXISTS kick_videos (
+      id TEXT PRIMARY KEY,             -- the page's: kick.com/<channel>/videos/<id>
+      recording TEXT NOT NULL,         -- the playlist's own id, what short links use
+      channel TEXT NOT NULL,
+      src TEXT NOT NULL,
+      start INTEGER,
+      title TEXT NOT NULL,
+      exp INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS kick_videos_recording ON kick_videos(recording);
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
   // Tokens made before owner_id: tied to the account that signed in under that name.

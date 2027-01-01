@@ -11,8 +11,9 @@
 //                     An entry's role is search access, or LWOD editor: that plus the tagging page
 //   GET  /tag         the tagging page and its API, for LWOD editors and admins: tag.ts
 //   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts;  GET /room/<id>: what it's showing
-//   GET  /api/kick-video/<channel>/<id>  a Kick VOD's playlist, for a pasted kick.com link: signed in only,
-//                     KICK_PER_HOUR each; the home server asks Kick
+//   GET  /api/kick-video/<channel>/<id>  a Kick VOD's playlist, for a pasted kick.com link: one looked
+//                     up before for anyone, another for signed-in people, KICK_PER_HOUR each (the home server
+//                     asks Kick);  GET /api/kick-recording/<id>  one looked up before, by its recording's id
 //   /api/rooms[/ban, /unban]  who's in the rooms, and who's kept from hosting or out of them, for admins (bans.ts)
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
@@ -183,14 +184,33 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
 
   // ---------- a pasted Kick VOD ----------
   const kickLimit = new StreamLimit(env.kickPerHour);
+  /** One looked up before, while Kick still has it. */
+  const known = (by: "id" | "recording", value: string) => {
+    db.prepare("DELETE FROM kick_videos WHERE exp <= ?").run(Math.floor(now() / 1000));
+    return db.prepare(`SELECT src, start, title, channel, exp FROM kick_videos WHERE ${by} = ?`).get(value) as { src: string } | undefined;
+  };
+  app.get("/api/kick-recording/:id", (c) => {
+    const k = known("recording", c.req.param("id"));
+    return k ? c.json(k) : c.json({ error: "not known" }, 404);
+  });
   app.get("/api/kick-video/:channel/:id", async (c) => {
     const v = viewer(c), { channel, id } = c.req.param();
-    if (!v) return c.json({ error: "sign in" }, 401);
     if (!/^[a-z0-9_-]{1,30}$/.test(channel) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return c.json({ error: "not a Kick VOD" }, 400);
+    const kept = known("id", id);
+    if (kept) return c.json(kept);
+    if (!v) return c.json({ error: "sign in" }, 401);
     if (!env.ingestToken) return c.json({ error: "not set up" }, 503);
     if (!kickLimit.take(v.dggId, id, now())) return c.json({ error: `${env.kickPerHour} an hour` }, 429);
     const r = await http(`${env.kickLookup}/${channel}/${id}`, { headers: { authorization: `Bearer ${env.ingestToken}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
-    if (r?.status === 200) return c.json((await r.json()) as object);
+    if (r?.status === 200) {
+      const k = (await r.json()) as { src?: unknown; start?: unknown; title?: unknown; exp?: unknown };
+      const rec = typeof k.src === "string" ? /^https:\/\/stream\.kick\.com\/[\w./-]+\/([\w-]{12})\/media\/[\w./-]+\.m3u8$/.exec(k.src) : null;
+      if (!rec) return c.json({ error: "no answer" }, 502);
+      const sec = (x: unknown) => (typeof x === "number" && Number.isSafeInteger(x) ? x : null);
+      db.prepare("INSERT OR REPLACE INTO kick_videos (id, recording, channel, src, start, title, exp) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(id, rec[1]!, channel, rec[0], sec(k.start), typeof k.title === "string" ? k.title.slice(0, 200) : "", sec(k.exp) ?? Math.floor(now() / 1000) + 7 * 86400);
+      return c.json(known("id", id)!);
+    }
     return c.json({ error: r?.status === 404 ? "gone" : "no answer" }, r?.status === 404 ? 404 : r?.status === 429 ? 429 : 502);
   });
 

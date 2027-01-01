@@ -70,6 +70,16 @@ export function sheetRowUrl(ref: string): string | null {
 export const isKickId = (s: string | null | undefined) => /^[\w-]{12}$/.test(s || "");
 export const recordingId = (src: string) => kickId(src).slice("kick-".length);
 
+/** A Kick VOD this site doesn't list, as the server knows it once somebody looked it up (auth/src/app.ts). */
+export interface LookedUp { src: string; start: number | null; title: string; channel: string; exp: number | null }
+/** The ones met on this visit, by recording id: their addresses can be short too. */
+export const lookedUp = new Map<string, LookedUp>();
+export async function askLookedUp(id: string): Promise<LookedUp | null> {
+  const v = lookedUp.get(id) ?? (await fetch(`/dgg-dvr/auth/api/kick-recording/${id}`).then((r) => (r.ok ? (r.json() as Promise<LookedUp>) : null)).catch(() => null));
+  if (v) lookedUp.set(id, v);
+  return v;
+}
+
 // ---------- short links ----------
 // strawwaffle.dev/v/<video>/<where> and /k/<Kick recording>/<where>. Where: a time (55m33s), a part
 // (1h0m0s-1h0m30s) or a message (m<unix time>-<nick>); nothing for the start. The web server sends
