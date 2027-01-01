@@ -9,17 +9,11 @@
  "kick_id": "01a2cdc2-7920-7bba-9d4e-30e0e7404f60",
  "embeds": [
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
-   "start": 1798741972,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "xqc",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/DsuAwCgUc9Bh/2026/12/31/19/23/tD9W5A6jryhS/media/hls/master.m3u8",
    "start": 1798745020,
    "title": "\ud83d\udc6aLIVE\ud83d\udc6aDRAMA\ud83d\udc6aLOCK IN\ud83d\udc6aPLAYTEST TODAY\ud83d\udc6aTRY THE SLOP TODAY\ud83d\udc6aI THINK?\ud83d\udc6aPULL UP\ud83d\udc6aBIG DAY TODAY\ud83d\udc6aALSO, 202027? ALREAD\ud83d\udc6aWOW\ud83d\udc6a"
   }
  ],
- "checked": 1798750144
+ "checked": 1798770691
 }
