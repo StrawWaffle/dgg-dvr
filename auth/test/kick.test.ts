@@ -34,6 +34,11 @@ test("a pasted Kick VOD: signed in only, so many an hour each, the same one agai
   assert.equal(((await (await rec("rec000000004")).json()) as any).src, src(4));
   assert.equal((await rec("rec000000009")).status, 404);
   assert.equal(asked.length, before);
+  // What a channel streams now: signed in only, asked each time, not kept.
+  assert.equal((await get("somebody/live")).status, 401);
+  assert.equal(((await (await get("somebody/live", "8")).json()) as any).exp, null);
+  assert.equal(asked.at(-1)![0], "https://dgg-dvr-stremio.strawwaffle.dev/kick-video/somebody/live");
+  assert.equal((await get("somebody/live")).status, 401);
   t = 5000_000;
   assert.equal((await get(`destiny/${ID(4)}`)).status, 401);
   answer = () => Response.json({ src: "https://evil.example/rec000000001/media/a.m3u8" });

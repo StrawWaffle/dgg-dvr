@@ -195,18 +195,19 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
   });
   app.get("/api/kick-video/:channel/:id", async (c) => {
     const v = viewer(c), { channel, id } = c.req.param();
-    if (!/^[a-z0-9_-]{1,30}$/.test(channel) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return c.json({ error: "not a Kick VOD" }, 400);
-    const kept = known("id", id);
+    if (!/^[a-z0-9_-]{1,30}$/.test(channel) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$|^live$/.test(id)) return c.json({ error: "not a Kick VOD" }, 400);
+    const live = id === "live", kept = live ? undefined : known("id", id); // live: what the channel streams now, never kept
     if (kept) return c.json(kept);
     if (!v) return c.json({ error: "sign in" }, 401);
     if (!env.ingestToken) return c.json({ error: "not set up" }, 503);
-    if (!kickLimit.take(v.dggId, id, now())) return c.json({ error: `${env.kickPerHour} an hour` }, 429);
+    if (!kickLimit.take(v.dggId, live ? `live ${channel}` : id, now())) return c.json({ error: `${env.kickPerHour} an hour` }, 429);
     const r = await http(`${env.kickLookup}/${channel}/${id}`, { headers: { authorization: `Bearer ${env.ingestToken}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
     if (r?.status === 200) {
       const k = (await r.json()) as { src?: unknown; start?: unknown; title?: unknown; exp?: unknown };
       const rec = typeof k.src === "string" ? /^https:\/\/stream\.kick\.com\/[\w./-]+\/([\w-]{12})\/media\/[\w./-]+\.m3u8$/.exec(k.src) : null;
       if (!rec) return c.json({ error: "no answer" }, 502);
       const sec = (x: unknown) => (typeof x === "number" && Number.isSafeInteger(x) ? x : null);
+      if (live) return c.json({ src: rec[0], start: sec(k.start), title: typeof k.title === "string" ? k.title.slice(0, 200) : "", channel, exp: null });
       db.prepare("INSERT OR REPLACE INTO kick_videos (id, recording, channel, src, start, title, exp) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .run(id, rec[1]!, channel, rec[0], sec(k.start), typeof k.title === "string" ? k.title.slice(0, 200) : "", sec(k.exp) ?? Math.floor(now() / 1000) + 7 * 86400);
       return c.json(known("id", id)!);

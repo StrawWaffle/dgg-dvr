@@ -24,6 +24,12 @@ export function parseKickPage(text: string): { channel: string; id: string; t: n
   return m ? { channel: m[1]!.toLowerCase(), id: m[2]!.toLowerCase(), t: parseTime(new URLSearchParams(m[3] ?? "").get("t")) ?? 0 } : null;
 }
 
+/** A Kick channel's own page (kick.com/<channel>): whoever streams there now. */
+export function parseKickChannel(text: string): string | null {
+  const m = /^(?:https?:\/\/)?(?:www\.)?kick\.com\/([\w-]{1,30})\/?(?:[?#].*)?$/i.exec(text.trim());
+  return m && !/^(browse|following|categories|category|clips|search|terms-of-service|privacy-policy)$/i.test(m[1]!) ? m[1]!.toLowerCase() : null;
+}
+
 // ---------- Kick recordings ----------
 // Kick's recordings are HLS playlists on stream.kick.com, which any site may load.
 export const isKickPlaylist = (u: string | null | undefined) => /^https:\/\/stream\.kick\.com\/.+\.m3u8(\?.*)?$/.test(u || "");

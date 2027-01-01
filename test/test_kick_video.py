@@ -30,6 +30,17 @@ class KickVideo(unittest.TestCase):
     def test_only_kicks_own_video(self):
         self.assertIsNone(k.kick_video("x", ID, lambda u: page("https://evil.example/a.m3u8")))
 
+    def test_live(self):
+        asked = []
+        rec = lambda c: asked.append(c) or {"id": ID, "start": 5, "title": "now", "src": SRC}
+        v = k.kick_video("somebody", "live", recording=rec)
+        self.assertEqual((v["src"], v["live"], v["exp"]), (SRC, True, None))
+        k.kick_video("somebody", "live", recording=rec)
+        self.assertEqual(asked, ["somebody"])
+        self.assertIsNone(k.kick_video("other", "live", recording=lambda c: None))
+        self.assertIsNone(k.kick_video("third", "live", recording=lambda c: {"start": 1, "title": "", "src": "https://evil.example/a.m3u8"}))
+        self.assertTrue(k.VIDEO.match("/kick-video/some_one/live"))
+
     def test_limit(self):
         k.looked.extend([__import__("time").time()] * k.LOOKUPS_H)
         with self.assertRaises(k.Busy):
