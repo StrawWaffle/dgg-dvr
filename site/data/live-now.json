@@ -9,17 +9,11 @@
  "kick_id": "01a2d32f-63a0-7c68-bf15-bd8d29af6503",
  "embeds": [
   {
-   "channel": "dggjams",
-   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
-   "start": 1798741972,
-   "title": "DGG Radio"
-  },
-  {
    "channel": "sithme0w",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/xM2J9F9OZcQj/2027/1/1/20/14/WQgEZbwZ2h3E/media/hls/master.m3u8",
    "start": 1798834484,
    "title": "\ud83d\udd34 insomnia mode"
   }
  ],
- "checked": 1798839826
+ "checked": 1798845985
 }
