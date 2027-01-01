@@ -8,7 +8,7 @@ import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chat
 import { $ } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
 import { copy, status } from "./deck";
-import { EVENTS_FROM, amountStep, daysOf, dollars, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
+import { EVENTS_FROM, amountStep, daysOf, dollars, isMod, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
 import { shareUrl } from "./main";
@@ -292,12 +292,13 @@ function nameOf(m: ChatMessage): [HTMLElement, HTMLElement] {
 // ---------- events, as chat-gui words and frames them ----------
 function eventLine(li: HTMLElement, m: ChatMessage) {
   const e = m.event!;
+  if (isMod(e.kind)) { li.classList.add("msg-mod"); li.append(m.text); return; }
   li.classList.add("msg-event", `msg-${e.kind}`);
-  if (e.kind === "ban") { li.append(m.text); return; }
   if (e.kind === "death") { li.append(...nameOf(m), " ", renderText(m.text, m.ts)); return; }
   const top = document.createElement("div"), info = document.createElement("span");
   top.className = "event-top";
   info.append(...nameOf(m), e.kind === "donation" ? ` donated ${dollars(e.cents)}`
+    : e.kind === "sub" ? ` is now a ${tierName(e.tier)} subscriber${e.streak ? `, ${e.streak} ${e.streak > 1 ? "months" : "month"} in a row` : ""}`
     : e.kind === "gifts" ? ` gifted ${e.count} ${tierName(e.tier)} ${e.count > 1 ? "subs" : "sub"} to the community` : " gifted ");
   if (e.kind === "gift") {
     const to = document.createElement("a");

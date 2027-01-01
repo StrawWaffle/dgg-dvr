@@ -22,6 +22,8 @@ class Events(unittest.TestCase):
         self.assertEqual(events.row(ev("DONATION", user=USER, amount=500, audio="https://elsewhere.example/x.mp3"))[-1], "")
         self.assertEqual(events.row(ev("GIFTSUB", user=USER, tier=2, giftee="b")), [t, "gift", "a", f, "hi", 2, "b"])
         self.assertEqual(events.row(ev("MASSGIFT", user=USER, tier=1, quantity=3))[1:], ["gifts", "a", f, "hi", 1, 3])
+        self.assertEqual(events.row(ev("SUBSCRIPTION", user=USER, tier=2, streak=7))[1:], ["sub", "a", f, "hi", 2, 7])
+        self.assertEqual(events.row(ev("UNMUTE", nick="System", data="b"))[1:], ["unmute", "System", [], "b"])
         self.assertEqual(events.row(ev("DEATH", **{**USER, "data": "yumped too hard"})), [t, "death", "a", f, "yumped too hard"])
         self.assertEqual(events.row(ev("BAN", nick="Bot", data="b"))[1:], ["ban", "Bot", [], "b"])
 

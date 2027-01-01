@@ -21,7 +21,7 @@ auth service (auth/), so it stays out of this public repo. publish() commits it 
 5. Embeds from the archive (scripts/embeds.py), and Kick's recordings of them while Kick keeps them (scripts/kick_vods.py).
 6. Chat's movie nights from DinkDonk's watch log (scripts/movies.py).
    Destiny.gg's polls from the archive, for the replay (scripts/polls.py),
-   and deaths, donations, gifts, pins and bans (scripts/events.py).
+   and deaths, donations, subs, pins, mutes and bans (scripts/events.py).
 7. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 

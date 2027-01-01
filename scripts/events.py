@@ -1,15 +1,16 @@
 """site/data/events/<day>.json: what chat showed between its messages, which vyneer's logs don't have:
-deaths, donations (with their TTS recording), gift subs, pinned messages and bans.
+deaths, donations (with their TTS recording), subs and gift subs, pinned messages, mutes and bans.
 
 From the owner's dgg-archive (ARCHIVE_URL, GET /events?frame=true), since our own collector started on
 9 Nov 2026. A row is [unix time, kind, nick, flairs, text, ...]:
 
   "death"     text: how
   "donation"  text, cents, recording (r2cdn.destiny.gg/tts/clips/<it>.mp3, "" when it has none)
+  "sub"       text, tier, months in a row
   "gift"      text, tier, who got it
   "gifts"     text, tier, how many
   "pin"       text, at the time it was written: chat doesn't say when it was pinned
-  "ban"       who was banned (nick: by whom)
+  "ban", "unban", "mute", "unmute"  who (nick: by whom; "System": it ran out)
 
 Nothing else of the original message is kept (ids, account dates, what someone was watching).
 The archive has a day once its nightly job has run, so a run asks again for the last DAYS days;
@@ -31,7 +32,7 @@ OUT = ROOT / "site" / "data" / "events"
 BASE = os.environ.get("ARCHIVE_URL", "http://api:8000").rstrip("/")
 FIRST = date(2026, 11, 9)
 DAYS = 4
-TYPES = "DEATH,DONATION,GIFTSUB,MASSGIFT,PIN,BAN"
+TYPES = "DEATH,DONATION,SUBSCRIPTION,GIFTSUB,MASSGIFT,PIN,BAN,UNBAN,MUTE,UNMUTE"
 CLIP = re.compile(r"^https://r2cdn\.destiny\.gg/tts/clips/([\w-]+)\.mp3$")
 
 
@@ -49,11 +50,13 @@ def row(e):
     flairs = [x for x in who.get("features") or [] if isinstance(x, str)]
     base = lambda kind: [unix(e["ts"]), kind, nick, flairs, text.strip()]
     kind = e["type"]
-    if kind in ("DEATH", "PIN", "BAN"):
+    if kind in ("DEATH", "PIN", "BAN", "UNBAN", "MUTE", "UNMUTE"):
         return base(kind.lower()) if text.strip() else None
     if kind == "DONATION":
         m = CLIP.match(f.get("audio") or "")
         return base("donation") + [int(f.get("amount") or 0), m[1] if m else ""]
+    if kind == "SUBSCRIPTION":
+        return base("sub") + [int(f.get("tier") or 1), int(f.get("streak") or 0)]
     if kind == "GIFTSUB":
         return base("gift") + [int(f.get("tier") or 1), f.get("giftee") or ""]
     if kind == "MASSGIFT":

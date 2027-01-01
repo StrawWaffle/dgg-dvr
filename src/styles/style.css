@@ -308,11 +308,11 @@ video { zoom: calc(1 / var(--z)); }
 #lines a.spoilers-link { border-bottom-color: #ff80ce; }
 #lines.no-nsfw li.msg-nsfw, #lines.no-nsfl li.msg-nsfl { display: none; }
 /* What chat showed between messages (chat.ts, eventLine), after destiny.gg's own: a death in italics,
-   a ban as a grey line, donations and gifts framed. */
-#lines.no-events li.msg-event { display: none; }
-#lines .msg-death .text, #lines .msg-ban { font-style: italic; color: #b9bcc2; }
-#lines .msg-ban { color: #9a9fa6; }
-#lines :is(.msg-donation, .msg-gift, .msg-gifts) { --edge: #488ce7; margin: 4px 8px; padding: 0; background: #151515; border: 2px solid var(--edge); border-radius: 6px; overflow: hidden; }
+   a mute or ban as a grey line, donations, subs and gifts framed. */
+#lines.no-events li.msg-event, #lines.no-mods li.msg-mod { display: none; }
+#lines .msg-death .text { font-style: italic; color: #b9bcc2; }
+#lines .msg-mod { color: #9a9fa6; }
+#lines :is(.msg-donation, .msg-sub, .msg-gift, .msg-gifts) { --edge: #488ce7; margin: 4px 8px; padding: 0; background: #151515; border: 2px solid var(--edge); border-radius: 6px; overflow: hidden; }
 #lines .msg-donation { --edge: #1c5cdb; }
 #lines .msg-donation[data-amount="5"] { --edge: #59aeea; }
 #lines .msg-donation[data-amount="10"] { --edge: #2addc8; }

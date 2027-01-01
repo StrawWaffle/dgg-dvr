@@ -1,5 +1,5 @@
 // What destiny.gg's chat showed between its messages and vyneer's logs leave out: deaths,
-// donations with their TTS, gift subs, pinned messages and bans (data/events, scripts/events.py).
+// donations with their TTS, subs and gifts, pinned messages, mutes and bans (data/events, scripts/events.py).
 // They join the chat's lines as messages of their own (ChatMessage.event), so they replay,
 // scroll and search like any other.
 import type { ChatMessage } from "./types";
@@ -10,9 +10,14 @@ export type EventRow = [ts: number, kind: string, nick: string, flairs: string[]
 export type ChatEvent =
   | { kind: "death" }
   | { kind: "donation"; cents: number; clip: string }
+  | { kind: "sub"; tier: number; streak: number }
   | { kind: "gift"; tier: number; to: string }
   | { kind: "gifts"; tier: number; count: number }
-  | { kind: "ban"; who: string };
+  | { kind: ModKind; who: string };
+/** What a moderator (or Bot) did to somebody, as chat words it. */
+const MOD = { ban: "banned", unban: "unbanned", mute: "muted", unmute: "unmuted" } as const;
+export type ModKind = keyof typeof MOD;
+export const isMod = (kind: string): kind is ModKind => Object.hasOwn(MOD, kind);
 
 /** The first day there is (UTC): our own collector's. */
 export const EVENTS_FROM = Date.UTC(2026, 10, 9) / 1000;
@@ -27,9 +32,10 @@ export function daysOf(from: number, to: number): string[] {
 function eventOf([, kind, , , text, a, b]: EventRow): ChatEvent | null {
   if (kind === "death") return { kind };
   if (kind === "donation") return { kind, cents: Number(a) || 0, clip: /^[\w-]+$/.test(String(b || "")) ? String(b) : "" };
+  if (kind === "sub") return { kind, tier: Number(a) || 1, streak: Number(b) || 0 };
   if (kind === "gift") return { kind, tier: Number(a) || 1, to: String(b || "") };
   if (kind === "gifts") return { kind, tier: Number(a) || 1, count: Number(b) || 1 };
-  if (kind === "ban") return { kind, who: text };
+  if (isMod(kind)) return { kind, who: text };
   return null;
 }
 
@@ -46,10 +52,12 @@ export function withEvents(msgs: ChatMessage[], rows: EventRow[], from: number, 
       continue;
     }
     const event = eventOf(row);
-    if (event) out.push({ ts, n: 1e6, nick, flairs, text: event.kind === "ban" ? `${event.who} banned by ${nick}.` : text, event });
+    if (event) out.push({ ts, n: 1e6, nick, flairs, text: isMod(event.kind) ? modText(event.kind, text, nick) : text, event });
   }
   return out.sort((a, b) => a.ts - b.ts || a.n - b.n);
 }
+
+const modText = (kind: ModKind, who: string, by: string) => (kind === "unmute" && by === "System" ? `${who} has been unmuted.` : `${who} ${MOD[kind]} by ${by}.`);
 
 /** Where a donation's recording is: destiny.gg's own, which its chat plays too. */
 export const ttsUrl = (clip: string) => `https://r2cdn.destiny.gg/tts/clips/${clip}.mp3`;
