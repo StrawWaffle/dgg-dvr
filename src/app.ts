@@ -5,6 +5,7 @@
 // the same tape, brings it back as it was.
 import { initChatAt } from "./ui/chatat";
 import { route, setRouter } from "./ui/nav";
+import { afterSignIn } from "./ui/paste";
 import { initTheme } from "./ui/theme";
 
 // A page open from before a deploy asking for a part that's gone (the site keeps one build back):
@@ -114,7 +115,7 @@ export function startApp(given: { guide?: GuideModule; player?: PlayerModule }):
   });
 
   const u = new URL(location.href);
-  void show(u, routeOf(u) ?? route());
+  void show(u, routeOf(u) ?? route()).then(afterSignIn);
 
   // Keeps the code, the emotes of the past and past chat between visits (site/sw.js).
   if (import.meta.env.PROD && "serviceWorker" in navigator)

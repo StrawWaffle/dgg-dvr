@@ -2,7 +2,7 @@
 // Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json
 // (the player reads its copy without chapters, data/tapes.json; lib/tapes.ts).
 import type { Chapter, KickRecord, Vod, VodRecord } from "../lib/types";
-import { isKickPlaylist, expandAt, isKickId, kickId, kickPathStart, parseClip, recordingId, shortLink } from "../lib/links";
+import { isKickPlaylist, askLookedUp, expandAt, isKickId, lookedUp, kickId, kickPathStart, parseClip, recordingId, shortLink } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
 import { cleanTitle, linkTime, parseTime } from "../lib/time";
@@ -31,6 +31,7 @@ import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
 import { initMoments, momentsGone, momentsTick } from "./moments";
+import { initRoom, roomId, roomRoute, roomTape, roomTick } from "./room";
 import { clipSpan, clipTick, clipUrl, initClipLink, setClipSpan } from "./cliplink";
 export { miniTick };
 
@@ -51,7 +52,7 @@ export function shareUrl(t: number, msg?: string | null): string {
     if (popped()) for (const k of ["pop", "follow"]) { const x = new URLSearchParams(location.search).get(k); if (x) u.searchParams.set(k, x); }
     return u.toString();
   }
-  const listed = !!v.kick && !v.live && v.startFrom !== "hand" && state.kickRecs.some((r) => r[4] === v.kick);
+  const listed = !!v.kick && !v.live && v.startFrom !== "hand" && (state.kickRecs.some((r) => r[4] === v.kick) || lookedUp.has(recordingId(v.kick)));
   if (listed) u.searchParams.set("kick", recordingId(v.kick!)); // the list has the rest
   else if (v.kick) { // any other Kick recording travels as its playlist, go-live time and title
     u.searchParams.set("kick", v.kick);
@@ -68,7 +69,10 @@ export function shareUrl(t: number, msg?: string | null): string {
 
 /** Puts a link to this tape in the address bar, while the player is the view (not the miniplayer). */
 export function setAddress(url: string): void {
-  if (route() === "player") history.replaceState(null, "", url);
+  if (route() !== "player") return;
+  const id = roomId(); // watching together: a reload comes back to the room
+  if (id) { const u = new URL(url, location.href); u.searchParams.set("room", id); url = u.toString(); }
+  history.replaceState(null, "", url);
 }
 
 // The address bar follows playback (each whole second, replacing rather than adding history),
@@ -171,6 +175,7 @@ async function tick() {
   if (route() !== "player") miniTick();
   sayWhere(t);
   drawBar();
+  roomTick(t);
   // A live stream grows (YouTube's, or Kick's recording as it's written): its length is the
   // player's, asked again as it plays.
   const v = state.vod;
@@ -478,18 +483,24 @@ function tapeTitle() {
 
 export async function playerRoute(u: URL): Promise<void> {
   const q = expandAt(u.searchParams);
+  if (q.has("room") && !q.has("v") && !q.has("kick") && !q.has("chat")) { // an invite, strawwaffle.dev/r/<room>: what it's showing
+    const tape = await roomTape(q.get("room")!);
+    for (const [k, v] of new URLSearchParams(tape ?? "")) q.set(k, v);
+  }
+  roomRoute(q.get("room"));
   const msg = q.get("m"), part = parseClip(q.get("clip"));
   let t = part ? part.a : parseTime(q.get("t"));
   if (isKickId(q.get("kick"))) { // a recording by its id alone: the rest is in the list
     await loadLists();
-    const r = state.kickRecs.find((x) => recordingId(x[4]) === q.get("kick"));
+    const id = q.get("kick")!, hit = state.kickRecs.find((x) => recordingId(x[4]) === id), k = hit ? null : await askLookedUp(id);
+    const r = hit ?? (k && ([k.channel, k.start, 0, k.exp, k.src, k.title] as const));
     if (!r) {
       closePlayer();
       note("This Kick recording is gone: Kick deletes them after about 30 days. Pick another stream above.");
       return;
     }
     q.set("kick", r[4]);
-    for (const [k, v] of [["start", String(r[1])], ["title", `${r[0]}: ${r[5]}`], ["exp", String(r[3])]] as const) if (!q.has(k)) q.set(k, v);
+    for (const [k, v] of [["start", r[1]], ["title", `${r[0]}: ${r[5]}`], ["exp", r[3]]] as const) if (v && !q.has(k)) q.set(k, String(v));
   }
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
@@ -568,6 +579,7 @@ export function initPlayer(): void {
   initQol();
   initClip();
   initClipLink();
+  initRoom();
   initSearch();
   initChatters();
   initMini();

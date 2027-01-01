@@ -88,6 +88,11 @@ export function adminPage(base: string, v: Viewer): string {
 <select id="role" aria-label="Role"><option value="search">Search access</option><option value="editor">LWOD editor</option></select><button type="submit">GIVE ACCESS</button><span id="msg" class="err" role="status"></span></form>
 <h2>WITH ACCESS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>Role</th><th>Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 <h2>RECENT SIGN-INS</h2><div class="scroll"><table><thead><tr><th>Username</th><th>User id</th><th>First</th><th>Last</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+<h2>ROOMS</h2><p class="muted">Anyone signed in with destiny.gg can make a room to watch together. This shows who's in the open ones and who left in the past ten minutes, never what they said. A ban from hosting still lets someone join; a ban from rooms keeps them out of all of them, at once.</p>
+<div id="rooms"></div>
+<form id="roomban" class="row"><input id="rname" placeholder="username or IP address" aria-label="destiny.gg username or IP address" required autocomplete="off"><select id="rlevel" aria-label="Ban from"><option value="join">Ban from rooms</option><option value="host">Ban from hosting</option></select><input id="rnote" placeholder="why (optional)" aria-label="Why" autocomplete="off"><button type="submit">BAN</button><span id="rmsg" class="err" role="status"></span></form>
+<p class="muted">An IP ban lasts 30 days and covers everyone on that connection: a household, sometimes a whole school or phone network. The address itself isn't kept, only a scrambled form that recognises it.</p>
+<div class="scroll"><table><thead><tr><th>Who</th><th>Banned from</th><th>Why</th><th>Added</th><th></th></tr></thead><tbody id="roombans"></tbody></table></div>
 <h2>STREAM LIMIT</h2><p id="limit" class="muted"></p>
 <h2>API TOKENS</h2>
 <p class="muted">For scripts and agents reading the live transcripts: send <code>Authorization: Bearer &lt;token&gt;</code>. A token is shown once, works while its maker is an admin, and can't make or remove tokens.</p>
@@ -298,6 +303,42 @@ async function add(username, note, role) {
 }
 $("add").onsubmit = (e) => { e.preventDefault(); add($("name").value, $("note").value, $("role").value); };
 load().catch((e) => { $("msg").textContent = "Couldn't load: " + e.message; });
+async function roomBans() {
+  const d = await call("/api/rooms");
+  const ban = async (b, label, body) => { if (!confirmRemove(b, label)) return; $("rmsg").textContent = ""; try { await call("/api/rooms/ban", body); } catch (e) { $("rmsg").textContent = e.message; } roomBans(); };
+  const key = (label, body) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => ban(b, label, body); return b; };
+  $("rooms").replaceChildren(...d.rooms.map((r) => {
+    const box = document.createElement("div"), a = document.createElement("a"), t = document.createElement("table");
+    a.href = "/dgg-dvr/watch.html?" + r.tape; a.textContent = "Watching " + (new URLSearchParams(r.tape).get("title") || new URLSearchParams(r.tape).get("v") || "a Kick recording"); a.target = "_blank";
+    t.append(...r.people.map((p) => {
+      const tr = document.createElement("tr"), td = document.createElement("td"), who = { room: r.id, person: p.id };
+      tr.append(cell(p.name), cell([p.host ? "host" : "", p.guest ? "guest" : "signed in", p.here ? "" : "left"].filter(Boolean).join(", ")));
+      if (!p.guest) td.append(key("BAN FROM ROOMS", { ...who, what: "account" }), " ");
+      td.append(key("BAN IP 30 DAYS", { ...who, what: "ip" }));
+      tr.append(td); return tr;
+    }));
+    box.className = "scroll"; box.append(a, t); return box;
+  }));
+  if (!d.rooms.length) $("rooms").innerHTML = '<p class="muted">No rooms are open.</p>';
+  const row = (who, from, w, body) => {
+    const tr = document.createElement("tr"), td = document.createElement("td"), b = document.createElement("button");
+    tr.append(cell(who), cell(from), cell(w.note), cell(when(w.addedAt) + " by " + w.addedBy));
+    b.textContent = "LIFT BAN";
+    b.onclick = async () => { if (!confirmRemove(b, "LIFT BAN")) return; await call("/api/rooms/unban", body); roomBans(); };
+    td.append(b); tr.append(td); return tr;
+  };
+  $("roombans").replaceChildren(
+    ...d.accounts.map((w) => row(w.username + (w.current && w.current !== w.username ? " (now " + w.current + ")" : ""), w.level === "join" ? "rooms" : "hosting", w, { dggId: w.dggId })),
+    ...d.ips.map((w) => row(w.who + " (IP)", "rooms, until " + new Date(w.expiresAt).toLocaleDateString(), w, { hash: w.hash })));
+  if (!d.accounts.length && !d.ips.length) $("roombans").innerHTML = '<tr><td colspan="5" class="muted">Nobody.</td></tr>';
+}
+$("roomban").onsubmit = async (e) => {
+  e.preventDefault(); $("rmsg").textContent = "";
+  const who = $("rname").value.trim(), ip = /[.:]/.test(who);
+  try { await call("/api/rooms/ban", { ...(ip ? { ip: who } : { username: who, level: $("rlevel").value }), note: $("rnote").value }); $("rname").value = $("rnote").value = ""; roomBans(); }
+  catch (err) { $("rmsg").textContent = err.message; }
+};
+roomBans().catch(() => {});
 async function tokens() {
   const d = await call("/api/tokens");
   $("tokens").replaceChildren(...d.tokens.map((t) => {

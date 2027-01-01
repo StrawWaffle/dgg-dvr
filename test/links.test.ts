@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandAt, kickId, kickPathStart, parseVideoLink, shortLink } from "../src/lib/links";
+import { expandAt, kickId, kickPathStart, parseKickPage, parseVideoLink, shortLink } from "../src/lib/links";
 import { fmt, linkTime, parseTime } from "../src/lib/time";
 
 describe("links", () => {
@@ -7,6 +7,11 @@ describe("links", () => {
     expect(parseVideoLink("https://youtu.be/tjbAO_t8B5U?t=90")).toEqual({ id: "tjbAO_t8B5U", t: "90" });
     expect(parseVideoLink("youtube.com/live/tjbAO_t8B5U")).toEqual({ id: "tjbAO_t8B5U", t: null });
     expect(parseVideoLink("https://example.com/watch?v=tjbAO_t8B5U")).toBeNull();
+  });
+  it("reads a Kick VOD's page", () => {
+    const id = "01a2cdc2-7920-7bba-9d4e-30e0e7404f60";
+    expect(parseKickPage(`https://kick.com/Some_One/videos/${id}?t=90`)).toEqual({ channel: "some_one", id, t: 90 });
+    for (const bad of ["https://kick.com/destiny", `https://kick.com.evil.example/a/videos/${id}`, "https://kick.com/a/videos/1"]) expect(parseKickPage(bad)).toBeNull();
   });
   it("reads Kick's recording paths", () => {
     const u = "https://stream.kick.com/x/ivs/v1/1/a/2026/12/3/4/19/wHKKG6YLuIT8/media/hls/master.m3u8";

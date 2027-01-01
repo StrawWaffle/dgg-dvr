@@ -18,6 +18,12 @@ export function parseVideoLink(text: string): { id: string; t: string | null } |
   return { id, t: t && /^(\d+|(\d+h)?(\d+m)?(\d+s)?)$/.test(t) ? t : null };
 }
 
+/** A Kick VOD's page (kick.com/<channel>/videos/<id>, or the older /video/<id>'s with a channel), and its ?t=. */
+export function parseKickPage(text: string): { channel: string; id: string; t: number } | null {
+  const m = /^(?:https?:\/\/)?(?:www\.)?kick\.com\/([\w-]{1,30})\/videos\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?(?:[?#](.*))?$/i.exec(text.trim());
+  return m ? { channel: m[1]!.toLowerCase(), id: m[2]!.toLowerCase(), t: parseTime(new URLSearchParams(m[3] ?? "").get("t")) ?? 0 } : null;
+}
+
 // ---------- Kick recordings ----------
 // Kick's recordings are HLS playlists on stream.kick.com, which any site may load.
 export const isKickPlaylist = (u: string | null | undefined) => /^https:\/\/stream\.kick\.com\/.+\.m3u8(\?.*)?$/.test(u || "");
@@ -63,6 +69,16 @@ export function sheetRowUrl(ref: string): string | null {
 /** A recording's id alone (&kick=<id>): enough for the ones in data/kick-vods.json, which has the rest. */
 export const isKickId = (s: string | null | undefined) => /^[\w-]{12}$/.test(s || "");
 export const recordingId = (src: string) => kickId(src).slice("kick-".length);
+
+/** A Kick VOD this site doesn't list, as the server knows it once somebody looked it up (auth/src/app.ts). */
+export interface LookedUp { src: string; start: number | null; title: string; channel: string; exp: number | null }
+/** The ones met on this visit, by recording id: their addresses can be short too. */
+export const lookedUp = new Map<string, LookedUp>();
+export async function askLookedUp(id: string): Promise<LookedUp | null> {
+  const v = lookedUp.get(id) ?? (await fetch(`/dgg-dvr/auth/api/kick-recording/${id}`).then((r) => (r.ok ? (r.json() as Promise<LookedUp>) : null)).catch(() => null));
+  if (v) lookedUp.set(id, v);
+  return v;
+}
 
 // ---------- short links ----------
 // strawwaffle.dev/v/<video>/<where> and /k/<Kick recording>/<where>. Where: a time (55m33s), a part

@@ -116,6 +116,55 @@ video { zoom: calc(1 / var(--z)); }
 @media (max-width: 900px) { #theatre { display: none !important; } }
 #theatre[aria-pressed="true"] { border-color: var(--vfd); }
 
+/* Watching together (room.ts): what the room is doing, under the video, and the room beside it. */
+#room-bar {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 6px 3px 12px;
+  background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--mono); letter-spacing: .04em;
+}
+#room-bar.call { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
+#room-bar[hidden], #room-bar [hidden] { display: none; }
+#room-bar button { margin-left: auto; height: 28px; padding: 0 14px; background: #17130a; color: #ffc53d; border: 1px solid #17130a; border-radius: 3px; font: 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
+@media (min-width: 901px) and (min-height: 521px) { body:not(.theatre) #pmain:not(:fullscreen) #video:has(#room-bar:not([hidden])) #player-wrap { max-height: calc(100vh / var(--z) - 320px); } }
+html.mini #room-bar, html.pop #room-bar, html.pop #ptab-room { display: none !important; }
+#side-tabs #ptab-room.new { color: var(--amber); }
+#room-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; font: 13px/1.5 var(--mono); }
+#room-panel[hidden], #room-panel [hidden] { display: none; }
+#room-start { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow-y: auto; }
+#room-start h2 { margin: 0; color: #6ef2c9; font: 26px/1 var(--display); letter-spacing: .04em; }
+#room-start p { margin: 0; }
+#room-start label { display: flex; flex-direction: column; gap: 4px; color: #9a9fa6; font-size: 12px; }
+#room-error:empty { display: none; }
+#room-error { color: #ffc53d; }
+#room-start .fine { color: #9a9fa6; font-size: 12px; }
+#room-start a { color: #6ef2c9; }
+#room-start .other { text-align: center; text-decoration: none; border: 1px solid #43484e; border-radius: 4px; padding: 7px; }
+#room-panel input { height: 34px; padding: 0 10px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 14px Roboto, system-ui, sans-serif; }
+#room-panel input:focus { outline: none; border-color: #6ef2c9; }
+#room-panel button { height: 28px; padding: 0 8px; background: #212327; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); letter-spacing: .02em; cursor: pointer; }
+#room-panel button:hover { border-color: #888c95; }
+#room-panel button.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
+#room-panel #room-go { height: 36px; font-size: 14px; }
+#room-panel button[aria-pressed="true"] { color: #6ef2c9; border-color: #6ef2c9; }
+#room-start .other.go { background: #ffc53d; color: #17130a; border-color: #ffc53d; }
+#room-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#room-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
+#room-leave { margin-left: auto; }
+#room-guests-box { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); color: #9a9fa6; font-size: 12px; }
+#room-guests { flex: 1; min-width: 0; height: 26px; background: #0e0f10; color: #edeef0; border: 1px solid #43484e; border-radius: 4px; font: 12px var(--mono); color-scheme: dark; }
+#room-talk { display: block; margin-top: 6px; padding: 6px; background: #ffc53d; color: #17130a; border-radius: 4px; text-align: center; text-decoration: none; }
+#room-people { list-style: none; margin: 0; padding: 4px 8px; max-height: 40%; overflow-y: auto; border-bottom: 1px solid var(--line); }
+#room-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
+#room-people .who { overflow-wrap: anywhere; margin-right: auto; }
+#room-people .tag { color: #6ef2c9; font-size: 11px; }
+#room-people button { height: 24px; padding: 0 6px; font-size: 11px; }
+#room-lines { list-style: none; margin: 0; padding: 6px 0; flex: 1; min-height: 60px; overflow-y: auto; overflow-wrap: anywhere; font: 14px/1.45 Roboto, system-ui, sans-serif; }
+#room-form { padding: 8px; border-top: 1px solid var(--line); }
+#room-say { width: 100%; }
+/* Both chats: the replayed one above, the room's below. */
+#chat.split #lines { flex: 1 1 45%; }
+#chat.split #room-panel { flex: 1 1 55%; border-top: 2px solid var(--line-strong); }
+#chat.split #resume { bottom: auto; top: calc(45% - 24px); }
+
 /* A clip's link (cliplink.ts): what this is, how far it is, and the way to the rest. */
 #clip-bar {
   flex: none; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 6px 4px 12px;
@@ -306,71 +355,71 @@ html.mini #clip-bar, html.pop #clip-bar { display: none; }
   list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; overflow-x: hidden; flex: 1;
   overflow-wrap: anywhere; font: 14px/1.45 Roboto, system-ui, sans-serif;
 }
-#lines li { padding: 3px 10px; line-height: 1.6; }
-#lines li.hl { background: #2c2716; box-shadow: inset 2px 0 var(--amber); }
-#lines time { color: var(--muted); font: 11px var(--mono); margin-right: 6px; cursor: pointer; }
-#lines time:hover { color: var(--vfd); text-decoration: underline; }
-#lines .user { font-weight: 600; color: #dcdcdc; }
-#lines .flair { height: 16px; vertical-align: -3px; margin-right: 3px; }
+:is(#lines, #room-lines) li { padding: 3px 10px; line-height: 1.6; }
+:is(#lines, #room-lines) li.hl { background: #2c2716; box-shadow: inset 2px 0 var(--amber); }
+:is(#lines, #room-lines) time { color: var(--muted); font: 11px var(--mono); margin-right: 6px; cursor: pointer; }
+:is(#lines, #room-lines) time:hover { color: var(--vfd); text-decoration: underline; }
+:is(#lines, #room-lines) .user { font-weight: 600; color: #dcdcdc; }
+:is(#lines, #room-lines) .flair { height: 16px; vertical-align: -3px; margin-right: 3px; }
 /* As chat-gui: no vertical-align, so emotes.css's own margin-top/top for .msg-chat .emote.NAME lift
    tall emotes over the line above, as on the site. Its ::before/::after effects stay inside the emote. */
-#lines .emote { display: inline-block; position: relative; overflow: hidden; text-indent: -999em; }
-#lines .greentext { color: var(--green); }
+:is(#lines, #room-lines) .emote { display: inline-block; position: relative; overflow: hidden; text-indent: -999em; }
+:is(#lines, #room-lines) .greentext { color: var(--green); }
 /* As destiny.gg: a message saying NSFW, NSFL or SPOILERS gives its links a dashed underline. */
-#lines a:is(.nsfw-link, .nsfl-link, .spoilers-link) { text-decoration: none; border-bottom: 1px dashed; }
-#lines a.nsfw-link { border-bottom-color: #ff0000; }
-#lines a.nsfl-link { border-bottom-color: #fff000; }
-#lines a.spoilers-link { border-bottom-color: #ff80ce; }
+:is(#lines, #room-lines) a:is(.nsfw-link, .nsfl-link, .spoilers-link) { text-decoration: none; border-bottom: 1px dashed; }
+:is(#lines, #room-lines) a.nsfw-link { border-bottom-color: #ff0000; }
+:is(#lines, #room-lines) a.nsfl-link { border-bottom-color: #fff000; }
+:is(#lines, #room-lines) a.spoilers-link { border-bottom-color: #ff80ce; }
 #lines.no-nsfw li.msg-nsfw, #lines.no-nsfl li.msg-nsfl { display: none; }
 /* What chat showed between messages (chat.ts, eventLine), after destiny.gg's own: a death in italics,
    a mute or ban as a grey line, donations, subs and gifts framed. */
 #lines.no-events li.msg-event, #lines.no-mods li.msg-mod { display: none; }
-#lines .msg-death .text { font-style: italic; color: #b9bcc2; }
-#lines .msg-mod { color: #9a9fa6; }
-#lines :is(.msg-donation, .msg-sub, .msg-gift, .msg-gifts) { --edge: #488ce7; margin: 4px 8px; padding: 0; background: #151515; border: 2px solid var(--edge); border-radius: 6px; overflow: hidden; }
-#lines .msg-donation { --edge: #1c5cdb; }
-#lines .msg-donation[data-amount="5"] { --edge: #59aeea; }
-#lines .msg-donation[data-amount="10"] { --edge: #2addc8; }
-#lines .msg-donation[data-amount="25"] { --edge: #4db524; }
-#lines .msg-donation[data-amount="50"] { --edge: #dd29d2; }
-#lines .msg-donation[data-amount="100"] { --edge: #e62117; }
-#lines .event-top { display: flex; align-items: center; gap: 2px; padding: 4px 8px; color: #dedede; }
-#lines .event-top > span { flex: 1; min-width: 0; }
-#lines .guest { padding: 0; margin-right: 4px; background: none; border: 0; color: #ffc53d; vertical-align: -3px; line-height: 0; cursor: help; }
-#lines .guest-name { color: #b9bcc2; font-style: italic; cursor: help; }
-#lines .event-text { padding: 5px 8px; background: #0b0c0d; }
-#lines .tts { flex: none; margin-left: 6px; padding: 3px 8px; background: #2a2a2a; color: #dedede; border: 1px solid #43484e; border-radius: 4px; font: 11px/1.4 var(--mono); letter-spacing: .04em; text-decoration: none; cursor: pointer; }
-#lines .tts:hover, #lines .tts:focus-visible { border-color: #6ef2c9; }
-#lines .tts.on { color: #ffc53d; border-color: #ffc53d; }
-#lines .pin { margin-right: 6px; padding: 1px 5px; border: 1px solid #6ef2c9; border-radius: 3px; color: #6ef2c9; font: 10px/1.4 var(--mono); letter-spacing: .04em; }
+:is(#lines, #room-lines) .msg-death .text { font-style: italic; color: #b9bcc2; }
+:is(#lines, #room-lines) .msg-mod { color: #9a9fa6; }
+:is(#lines, #room-lines) :is(.msg-donation, .msg-sub, .msg-gift, .msg-gifts) { --edge: #488ce7; margin: 4px 8px; padding: 0; background: #151515; border: 2px solid var(--edge); border-radius: 6px; overflow: hidden; }
+:is(#lines, #room-lines) .msg-donation { --edge: #1c5cdb; }
+:is(#lines, #room-lines) .msg-donation[data-amount="5"] { --edge: #59aeea; }
+:is(#lines, #room-lines) .msg-donation[data-amount="10"] { --edge: #2addc8; }
+:is(#lines, #room-lines) .msg-donation[data-amount="25"] { --edge: #4db524; }
+:is(#lines, #room-lines) .msg-donation[data-amount="50"] { --edge: #dd29d2; }
+:is(#lines, #room-lines) .msg-donation[data-amount="100"] { --edge: #e62117; }
+:is(#lines, #room-lines) .event-top { display: flex; align-items: center; gap: 2px; padding: 4px 8px; color: #dedede; }
+:is(#lines, #room-lines) .event-top > span { flex: 1; min-width: 0; }
+:is(#lines, #room-lines) .guest { padding: 0; margin-right: 4px; background: none; border: 0; color: #ffc53d; vertical-align: -3px; line-height: 0; cursor: help; }
+:is(#lines, #room-lines) .guest-name { color: #b9bcc2; font-style: italic; cursor: help; }
+:is(#lines, #room-lines) .event-text { padding: 5px 8px; background: #0b0c0d; }
+:is(#lines, #room-lines) .tts { flex: none; margin-left: 6px; padding: 3px 8px; background: #2a2a2a; color: #dedede; border: 1px solid #43484e; border-radius: 4px; font: 11px/1.4 var(--mono); letter-spacing: .04em; text-decoration: none; cursor: pointer; }
+:is(#lines, #room-lines) .tts:hover, :is(#lines, #room-lines) .tts:focus-visible { border-color: #6ef2c9; }
+:is(#lines, #room-lines) .tts.on { color: #ffc53d; border-color: #ffc53d; }
+:is(#lines, #room-lines) .pin { margin-right: 6px; padding: 1px 5px; border: 1px solid #6ef2c9; border-radius: 3px; color: #6ef2c9; font: 10px/1.4 var(--mono); letter-spacing: .04em; }
 /* ||spoiler||: a dark bar until clicked. */
-#lines .spoiler { background: #3a3d42; color: transparent; border-radius: 2px; cursor: pointer; }
-#lines .spoiler > * { visibility: hidden; }
-#lines .spoiler.shown { background: #2a2d31; color: inherit; }
-#lines .spoiler.shown > * { visibility: visible; }
+:is(#lines, #room-lines) .spoiler { background: #3a3d42; color: transparent; border-radius: 2px; cursor: pointer; }
+:is(#lines, #room-lines) .spoiler > * { visibility: hidden; }
+:is(#lines, #room-lines) .spoiler.shown { background: #2a2d31; color: inherit; }
+:is(#lines, #room-lines) .spoiler.shown > * { visibility: visible; }
 /* Destiny's own messages: destiny.gg's highlight blue. */
-#lines li.msg-destiny { background: #06263e; box-shadow: inset 2px 0 #02c2ff; }
-#lines a.externallink { color: #8fb8de; }
+:is(#lines, #room-lines) li.msg-destiny { background: #06263e; box-shadow: inset 2px 0 #02c2ff; }
+:is(#lines, #room-lines) a.externallink { color: #8fb8de; }
 /* Combos: "N X HITS" while counting, "C-C-C-COMBO" once broken; bigger with the count. */
-#lines .chat-combo { display: inline-block; position: relative; padding-left: .6em; line-height: 2em; color: #dedede; }
-#lines .chat-combo i { display: inline-block; vertical-align: middle; font-style: normal; margin-right: .2em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
-#lines .chat-combo .count { font-size: 1.15em; font-weight: 700; letter-spacing: -.05em; }
-#lines .chat-combo.x5 .count { font-size: 150%; }
-#lines .chat-combo.x10 .count { font-size: 200%; }
-#lines .chat-combo.x20 .count { font-size: 300%; }
-#lines .chat-combo.x30 .count { font-size: 400%; }
-#lines .chat-combo.x50 .count { font-size: 500%; }
-#lines .chat-combo .hit { color: #fff7f9; font-style: italic; text-transform: uppercase; letter-spacing: .05em; animation: dvr-hit 600ms 1; }
-#lines .chat-combo .combo { display: none; color: #fff7f9; }
-#lines .chat-combo.combo-complete .hit { display: none; }
-#lines .chat-combo.combo-complete .combo { display: inline-block; animation: dvr-combo-in 900ms 1; }
-#lines .chat-combo.combo-complete:is(.x10, .x20, .x30, .x50) { filter: grayscale(1); animation: dvr-greyout 3s 1; }
-#lines .chat-combo:is(.x10, .x20, .x30, .x50) .combo { font-weight: 700; }
+:is(#lines, #room-lines) .chat-combo { display: inline-block; position: relative; padding-left: .6em; line-height: 2em; color: #dedede; }
+:is(#lines, #room-lines) .chat-combo i { display: inline-block; vertical-align: middle; font-style: normal; margin-right: .2em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+:is(#lines, #room-lines) .chat-combo .count { font-size: 1.15em; font-weight: 700; letter-spacing: -.05em; }
+:is(#lines, #room-lines) .chat-combo.x5 .count { font-size: 150%; }
+:is(#lines, #room-lines) .chat-combo.x10 .count { font-size: 200%; }
+:is(#lines, #room-lines) .chat-combo.x20 .count { font-size: 300%; }
+:is(#lines, #room-lines) .chat-combo.x30 .count { font-size: 400%; }
+:is(#lines, #room-lines) .chat-combo.x50 .count { font-size: 500%; }
+:is(#lines, #room-lines) .chat-combo .hit { color: #fff7f9; font-style: italic; text-transform: uppercase; letter-spacing: .05em; animation: dvr-hit 600ms 1; }
+:is(#lines, #room-lines) .chat-combo .combo { display: none; color: #fff7f9; }
+:is(#lines, #room-lines) .chat-combo.combo-complete .hit { display: none; }
+:is(#lines, #room-lines) .chat-combo.combo-complete .combo { display: inline-block; animation: dvr-combo-in 900ms 1; }
+:is(#lines, #room-lines) .chat-combo.combo-complete:is(.x10, .x20, .x30, .x50) { filter: grayscale(1); animation: dvr-greyout 3s 1; }
+:is(#lines, #room-lines) .chat-combo:is(.x10, .x20, .x30, .x50) .combo { font-weight: 700; }
 @keyframes dvr-hit { 0%, 4% { color: #b91010; } 2% { color: #fff7f9; } 100% { color: #fff7f9; } }
 @keyframes dvr-combo-in { 0% { transform: translateX(-10px); opacity: 0; } 5% { transform: translateX(8px); opacity: 1; } 100% { transform: none; } }
 @keyframes dvr-greyout { 0%, 75% { filter: grayscale(0); } 100% { filter: grayscale(1); } }
-@media (prefers-reduced-motion: reduce) { #lines .chat-combo, #lines .chat-combo i { animation: none !important; } }
-#lines .note { color: var(--muted); font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) { :is(#lines, #room-lines) .chat-combo, :is(#lines, #room-lines) .chat-combo i { animation: none !important; } }
+:is(#lines, #room-lines) .note { color: var(--muted); font-family: var(--mono); }
 /* The side panel's tabs, and the chapter list. */
 #side-tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
 #side-tabs .tabs { display: contents; } /* the tabs alone in their tablist (⚙ isn't one); laid out as before */
@@ -788,6 +837,7 @@ body.resizing iframe { pointer-events: none; }
   .paste input { width: 100%; max-width: none; }
   #pmain { flex-direction: column; overflow-y: auto; }
   #video { display: contents; }
+  #room-bar { order: 1; margin: 6px 8px 0; }
   #clip-bar { order: 1; margin: 6px 8px 0; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px 6px 12px; }
   #clip-bar button { flex: 1 1 auto; }
   #deck { order: 2; margin: 6px 8px; padding: 6px; gap: 6px; }

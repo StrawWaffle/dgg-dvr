@@ -2,7 +2,7 @@
 // site may load. This plays one in a plain <video> and answers the calls the page makes of
 // YouTube's player, so chat, sync and the keys work unchanged. hls.js plays HLS where the
 // browser can't on its own (Chrome, Firefox); Safari plays it natively.
-// Links: watch.html?kick=<playlist>&start=<unix go-live>&title=...  (kick.user.js makes them).
+// Links: watch.html?kick=<playlist>&start=<unix go-live>&title=...  (ui/paste.ts makes them from a pasted kick.com link; the old kick.user.js still does too).
 import type Hls from "hls.js";
 import type { Level } from "hls.js";
 import type { DestinyRecording, EmbedRecord, KickRecord, Vod } from "../lib/types";

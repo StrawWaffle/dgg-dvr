@@ -29,6 +29,10 @@ export interface Env {
   /** The home server's live-caption worker sends lines with this as its Bearer token
    * (LIVE_INGEST_TOKEN). Empty: nothing can be sent. */
   ingestToken: string;
+  /** Where the home server looks up a Kick VOD's page (dgg-dvr's scripts/kick_live.py), asked with ingestToken. */
+  kickLookup: string;
+  /** Kick VODs an account may have looked up an hour. */
+  kickPerHour: number;
 }
 
 export function readEnv(e: NodeJS.ProcessEnv = process.env, warn: (msg: string) => void = console.warn): Env {
@@ -47,6 +51,8 @@ export function readEnv(e: NodeJS.ProcessEnv = process.env, warn: (msg: string) 
     secureCookie: e.INSECURE_COOKIE !== "1",
     streamsPerHour: Number(e.STREAMS_PER_HOUR || 20),
     ingestToken: e.LIVE_INGEST_TOKEN?.trim() ?? "",
+    kickLookup: e.KICK_LOOKUP_URL?.trim() || "https://dgg-dvr-stremio.strawwaffle.dev/kick-video",
+    kickPerHour: Number(e.KICK_PER_HOUR || 10),
   };
   for (const id of list(e.ADMIN_DGG_USER_IDS)) {
     if (/^\d{1,20}$/.test(id)) env.adminIds.add(id);

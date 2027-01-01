@@ -111,6 +111,12 @@ The pages are Astro 7 and TypeScript, no UI framework:
   on N victims", each later catch, `!aegis`), emote moments from how many people used an emote in 15 s
   against how often this stream uses it, polls from `data/polls`. EMOTES on the deck makes the strip
   count the people using the emotes picked.
+- `src/player/room.ts` (`src/lib/rooms.ts`): watching together, the ROOM tab. A room is a link (`&room=<id>`): play, pause, seeks,
+  speed and the stream itself are shared, and people talk in a chat drawn by `chat.ts`'s `feed`. The server is the sign-in
+  service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops
+  the rooms for a moment: browsers reconnect, and the host's (which holds the room's key) opens the room again. The
+  server's clock is the one everybody keeps to. The host gives and takes the remote, hands the room over, removes people.
+  Names are typed (shown with the guest icon) or a destiny.gg account's.
 - Short links (`shortLink`, `expandAt` in `src/lib/links.ts`), what every COPY gives: `strawwaffle.dev/v/<video>/<where>` and
   `/k/<Kick recording>/<where>`, where being a time, a part or a message. Caddy (the workspace's `infra/`) sends them on to
   `watch.html?v=…&at=<where>`; nothing is stored. A listed Kick recording's address is `?kick=<its id>`, the rest comes from
@@ -126,9 +132,8 @@ The pages are Astro 7 and TypeScript, no UI framework:
   player's side tabs are `ptab-*`: the overview's search view already has `tab-chapters` and `tab-said`.
 - `src/ui/`: the dot-matrix display, DOM helpers, the paste box, `go()`.
 - `site/` is served as it is (Astro's `publicDir`): the lists the updater
-  writes (`site/data`), the favicon, the Kick userscript (`kick.user.js`,
-  explained to visitors on `src/pages/kick.astro` = kick.html, which reads its
-  version from the script's header), the about page's pictures (`site/about`, WebP, for
+  writes (`site/data`), the favicon, the old Kick userscript (`kick.user.js`, no longer offered
+  since pasted kick.com links open: `src/ui/paste.ts`; still served for who has it), the about page's pictures (`site/about`, WebP, for
   `src/pages/about.astro` = about.html, which describes every feature) and the service worker (`sw.js`: keeps the hashed code, the emote history's files and chat
   for hours long past).
 - The build adds the player's copy of the list (`scripts/site-data.mjs`):

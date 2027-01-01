@@ -6,6 +6,8 @@ import { $ } from "../ui/dom";
 import { now, state, vod } from "./state";
 import { beginChat } from "./chat";
 import { resetHeat } from "./heat";
+import { status } from "./deck";
+import { inRoom } from "./room";
 import { setAddress, shareUrl } from "./main";
 
 export function fillPasted(t: number): void {
@@ -22,7 +24,7 @@ export function fillPasted(t: number): void {
   resetHeat();
   void lookupStart(v.id).then((start) => {
     if (state.vod !== v) return;
-    if (!start) { askStart(); return; }
+    if (!start) { status(); if (!inRoom()) askStart(); return; } // in a room, SET under the video asks: a plain video has no chat to replay
     v.start = start; v.startFrom = "youtube";
     setAddress(shareUrl(now() || t || 0, state.focus));
     beginChat(now() || t || 0);

@@ -10,18 +10,25 @@
 //                     /api/admin, /api/whitelist[/remove]
 //                     An entry's role is search access, or LWOD editor: that plus the tagging page
 //   GET  /tag         the tagging page and its API, for LWOD editors and admins: tag.ts
+//   GET  /room        watching together, a WebSocket: rooms.ts, rooms-ws.ts;  GET /room/<id>: what it's showing
+//   GET  /api/kick-video/<channel>/<id>  a Kick VOD's playlist, for a pasted kick.com link: one looked
+//                     up before for anyone, another for signed-in people, KICK_PER_HOUR each (the home server
+//                     asks Kick);  GET /api/kick-recording/<id>  one looked up before, by its recording's id
+//   /api/rooms[/ban, /unban]  who's in the rooms, and who's kept from hosting or out of them, for admins (bans.ts)
 //   live transcripts and API tokens, admins only: live.ts
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { SESSION_COOKIE, SESSION_TTL_MS, STATE_COOKIE, STATE_TTL_S, SignInError, endSession, finishSignIn, startSignIn, viewerFor, type Viewer } from "./auth.ts";
+import { Bans } from "./bans.ts";
 import type { Db } from "./db.ts";
 import { isAdmin, signInOn, type Env } from "./env.ts";
 import { StreamLimit } from "./limit.ts";
 import { liveRoutes } from "./live.ts";
 import { adminPage, signInPage, signedInPage } from "./pages.ts";
+import type { Rooms } from "./rooms.ts";
 import { tagRoutes } from "./tag.ts";
 
-export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit }
+export interface Deps { db: Db; env: Env; http?: typeof fetch; now?: () => number; limit?: StreamLimit; rooms?: Rooms; bans?: Bans }
 
 /** What a request under /dgg-dvr/data/said/ asks for: the Destiny-only search index, every stream's
  * (all/, admins only), or one stream's lines. */
@@ -44,7 +51,8 @@ export function ipOf(c: Context): string {
   return c.req.header("cf-connecting-ip")?.trim() || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour) }: Deps) {
+export function createApp({ db, env, http = fetch, now = Date.now, limit = new StreamLimit(env.streamsPerHour), rooms, bans }: Deps) {
+  const keep = bans ?? new Bans(db, now);
   const app = new Hono({ strict: false }).basePath(env.base); // /dgg-dvr/auth/ and /dgg-dvr/auth alike
   const viewer = (c: Context): Viewer | null => viewerFor(db, env, getCookie(c, SESSION_COOKIE), now());
   const noStore = (c: Context) => { c.header("Cache-Control", "no-store"); c.header("X-Robots-Tag", "noindex"); };
@@ -171,6 +179,91 @@ export function createApp({ db, env, http = fetch, now = Date.now, limit = new S
     const body = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
     if (typeof body?.id !== "number") return c.json({ error: "which one?" }, 400);
     db.prepare("DELETE FROM whitelist WHERE id = ?").run(body.id);
+    return c.json({ ok: true });
+  });
+
+  // ---------- a pasted Kick VOD ----------
+  const kickLimit = new StreamLimit(env.kickPerHour);
+  /** One looked up before, while Kick still has it. */
+  const known = (by: "id" | "recording", value: string) => {
+    db.prepare("DELETE FROM kick_videos WHERE exp <= ?").run(Math.floor(now() / 1000));
+    return db.prepare(`SELECT src, start, title, channel, exp FROM kick_videos WHERE ${by} = ?`).get(value) as { src: string } | undefined;
+  };
+  app.get("/api/kick-recording/:id", (c) => {
+    const k = known("recording", c.req.param("id"));
+    return k ? c.json(k) : c.json({ error: "not known" }, 404);
+  });
+  app.get("/api/kick-video/:channel/:id", async (c) => {
+    const v = viewer(c), { channel, id } = c.req.param();
+    if (!/^[a-z0-9_-]{1,30}$/.test(channel) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return c.json({ error: "not a Kick VOD" }, 400);
+    const kept = known("id", id);
+    if (kept) return c.json(kept);
+    if (!v) return c.json({ error: "sign in" }, 401);
+    if (!env.ingestToken) return c.json({ error: "not set up" }, 503);
+    if (!kickLimit.take(v.dggId, id, now())) return c.json({ error: `${env.kickPerHour} an hour` }, 429);
+    const r = await http(`${env.kickLookup}/${channel}/${id}`, { headers: { authorization: `Bearer ${env.ingestToken}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    if (r?.status === 200) {
+      const k = (await r.json()) as { src?: unknown; start?: unknown; title?: unknown; exp?: unknown };
+      const rec = typeof k.src === "string" ? /^https:\/\/stream\.kick\.com\/[\w./-]+\/([\w-]{12})\/media\/[\w./-]+\.m3u8$/.exec(k.src) : null;
+      if (!rec) return c.json({ error: "no answer" }, 502);
+      const sec = (x: unknown) => (typeof x === "number" && Number.isSafeInteger(x) ? x : null);
+      db.prepare("INSERT OR REPLACE INTO kick_videos (id, recording, channel, src, start, title, exp) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(id, rec[1]!, channel, rec[0], sec(k.start), typeof k.title === "string" ? k.title.slice(0, 200) : "", sec(k.exp) ?? Math.floor(now() / 1000) + 7 * 86400);
+      return c.json(known("id", id)!);
+    }
+    return c.json({ error: r?.status === 404 ? "gone" : "no answer" }, r?.status === 404 ? 404 : r?.status === 429 ? 429 : 502);
+  });
+
+  // ---------- rooms ----------
+  app.get("/room/:id", (c) => {
+    const r = rooms?.peek(c.req.param("id"));
+    return r ? c.json(r) : c.json({ error: "no such room" }, 404);
+  });
+
+  app.get("/api/rooms", (c) => {
+    if (!admin(c)) return c.json({ error: "admins only" }, 403);
+    return c.json({ rooms: rooms?.list() ?? [], ...keep.list() });
+  });
+
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  /** Bans: {username, level}, {room, person, what: "account" | "ip", level?}, or {ip, who}; note, and days for an IP. */
+  app.post("/api/rooms/ban", async (c) => {
+    const v = admin(c);
+    if (!v) return c.json({ error: "admins only" }, 403);
+    if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    const note = text(b.note, 200), level = b.level === "host" ? "host" : "join";
+    const days = typeof b.days === "number" && b.days >= 1 && b.days <= 365 ? Math.round(b.days) : 30;
+    const account = (dggId: string) => {
+      const u = db.prepare("SELECT username FROM users WHERE dgg_id = ?").get(dggId) as { username: string } | undefined;
+      if (isAdmin(env, dggId, u?.username ?? "")) return "That's an admin.";
+      keep.banAccount(dggId, u?.username ?? dggId, level, note, v.username);
+      return "";
+    };
+    let error = "";
+    if (b.person !== undefined) {
+      const p = rooms?.find(text(b.room, 40), text(b.person, 40));
+      if (!p) return c.json({ error: "They're gone. Ban them by username or IP address instead." }, 404);
+      if (b.what === "ip") { if (!keep.banIp(p.ip, p.name, days, note, v.username)) error = "No address to ban."; }
+      else error = p.account ? account(p.account) : "They aren't signed in: ban their IP address.";
+    } else if (b.ip !== undefined) {
+      if (!keep.banIp(text(b.ip, 60), text(b.who, 60) || "typed in", days, note, v.username)) error = "That isn't an IP address.";
+    } else {
+      // By account, so a rename doesn't get around it.
+      const name = text(b.username, 60).replace(/^@/, "");
+      const u = db.prepare("SELECT dgg_id AS dggId FROM users WHERE lower(username) = ? ORDER BY last_seen DESC").get(name.toLowerCase()) as { dggId: string } | undefined;
+      error = u ? account(u.dggId) : `Nobody called ${name || "that"} has signed in here.`;
+    }
+    if (error) return c.json({ error }, 400);
+    rooms?.enforce();
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/rooms/unban", async (c) => {
+    if (!admin(c)) return c.json({ error: "admins only" }, 403);
+    if (!sameOrigin(c)) return c.json({ error: "bad origin" }, 403);
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    keep.lift({ dggId: text(b.dggId, 40), hash: text(b.hash, 40) });
     return c.json({ ok: true });
   });
 
