@@ -140,6 +140,12 @@ def main():
             print("timing", vid, v["title"][:50], file=sys.stderr, flush=True)
             try:
                 timing[vid] = sync_check.measure(vid, kick or v.get("broadcast") or LIVE.get(vid, {}).get("start"))
+                # !live names the day's stream, which may be another one (two uploads of one date, or the
+                # date of the upload): no match within the hour means looking at the whole day.
+                if timing[vid]["z"] < 50 and not kick and timing[vid]["lo"] + 7200 == timing[vid]["hi"]:
+                    wide = sync_check.measure(vid)
+                    if wide["z"] >= 50:
+                        timing[vid] = wide
             except Exception as e:  # one bad video shouldn't stop the run
                 print("  failed:", e, file=sys.stderr, flush=True)
                 continue
