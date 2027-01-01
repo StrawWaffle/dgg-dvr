@@ -62,7 +62,7 @@ video { zoom: calc(1 / var(--z)); }
 
 #pmain { flex: 1; display: flex; min-height: 0; }
 #video { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 10px; overflow-y: auto; }
-#player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh / var(--z) - 250px); background: #000; border: 1px solid var(--line); }
+#player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh / var(--z) - 276px); background: #000; border: 1px solid var(--line); }
 /* Full screen (f): the player as big as fits above the deck, chat beside it, no credits. */
 #pmain:fullscreen { background: var(--bg); }
 #pmain:fullscreen .credits { display: none; }
@@ -134,6 +134,18 @@ video { zoom: calc(1 / var(--z)); }
 #delay-read { flex: none; }
 #strip { position: relative; cursor: pointer; }
 #heat { display: block; }
+/* Over the strip, what chat did there (moments.ts): a nuke, a poll, an emote everyone used. Its
+   height is kept from the start, as marks come while chat loads. */
+#moments { position: relative; height: 24px; margin-bottom: 2px; }
+#moments button {
+  position: absolute; top: 0; width: 24px; height: 24px; margin-left: -12px; padding: 0; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 3px; cursor: pointer; color: var(--vfd-dim);
+}
+#moments button:hover, #moments button:focus-visible { background: var(--raised); outline: 1px solid var(--line-strong); z-index: 1; }
+#moments .m-nuke { color: var(--amber); }
+#moments .m-poll:hover { color: var(--vfd); }
+/* Centred on its box whatever its size; moments.ts scales it to fit. */
+#moments .emote, #emote-list .emote { position: absolute; left: 50%; top: 50%; translate: -50% -50%; overflow: hidden; text-indent: -999em; margin: 0; pointer-events: none; }
 #tip {
   position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%);
   background: var(--glass); color: var(--vfd); border: 1px solid var(--line-strong); border-radius: 4px;
@@ -537,6 +549,54 @@ body.resizing iframe { pointer-events: none; }
 #skip-menu .seg3 button[aria-pressed="true"][data-rule="skip"] { background: var(--amber); color: var(--glass); border-color: var(--amber); }
 #skip-menu .note { margin: 8px 0 0; color: var(--muted); line-height: 1.4; }
 
+/* The EMOTES key: which emotes the strip counts. */
+#emotes { flex: none; padding: 0; background: none; border: 0; color: var(--vfd); font: inherit; letter-spacing: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+#emotes.on { color: var(--amber); }
+#strip-box { position: relative; }
+#emote-menu {
+  position: absolute; bottom: calc(100% + 24px); right: 0; z-index: 6; width: 330px; max-width: 100%; padding: 10px 12px;
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 4px; font-size: 12px;
+}
+#emote-menu[hidden], #emote-menu [hidden] { display: none; }
+#emote-menu .h { display: flex; justify-content: space-between; align-items: center; height: 22px; margin: 0 0 8px; color: var(--vfd); letter-spacing: .06em; }
+#emote-find { width: 100%; height: 28px; padding: 0 8px; background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 3px; font: 13px var(--mono); }
+#emote-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 8px; max-height: 250px; overflow-y: auto; }
+#emote-menu button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 30px; padding: 0 6px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text); font: 12px var(--mono); cursor: pointer; }
+#emote-menu .h button { height: 22px; }
+#emote-list button { justify-content: flex-start; background: none; border-color: transparent; color: var(--text); }
+#emote-list button:hover { border-color: var(--line-strong); }
+#emote-list button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+#emote-list .pic { flex: none; position: relative; width: 36px; height: 26px; }
+#emote-list button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#emote-menu .note { margin: 8px 0 0; color: var(--muted); }
+
+/* A poll or a nuke, over the top of chat while it's on (moments.ts). A screen like chat itself. */
+#moment-box { position: relative; height: 0; z-index: 3; }
+#moment-card {
+  position: absolute; top: 8px; left: 8px; right: 8px; padding: 8px 12px 10px; background: #0e0f10; color: #edeef0;
+  border: 1px solid #43484e; border-radius: 4px; font: 13px/1.4 var(--mono); overflow-wrap: anywhere;
+}
+#moment-card[hidden], #chat:has(#lines[hidden]) #moment-card, #chat:has(#lines.no-moments) #moment-card { display: none; }
+#moment-card p { margin: 0; }
+#moment-card .h { display: flex; align-items: center; gap: 8px; color: #6ef2c9; letter-spacing: .06em; font-size: 12px; }
+#moment-card .q { margin: 4px 20px 6px 0; max-height: 5.6em; overflow-y: auto; }
+#moment-card .fine { margin-top: 6px; color: #9a9fa6; font-size: 12px; }
+#moment-card .fine:empty { display: none; }
+#moment-card .opt {
+  display: flex; justify-content: space-between; gap: 10px; margin-top: 3px; padding: 3px 8px; border: 1px solid #2c3035; border-radius: 3px;
+  background: linear-gradient(#24453c, #24453c) no-repeat 0 0 / var(--part, 0%) 100%;
+}
+#moment-card .opt span:last-child { flex: none; }
+#moment-card .opt.top { border-color: #6ef2c9; }
+#moment-card .x { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; background: none; border: 0; color: #9a9fa6; font: 18px/1 var(--mono); cursor: pointer; }
+#moment-card .x:hover { color: #edeef0; }
+#moment-card.nuke { border-color: #ffc53d; }
+#moment-card.nuke .h { color: #ffc53d; }
+#moment-card .count { color: #ffc53d; font: 34px/1 var(--display); }
+#lines.nuked { animation: dvr-nuke .5s linear 1; }
+@keyframes dvr-nuke { 0%, 100% { transform: none; } 15% { transform: translate(-5px, 3px); } 35% { transform: translate(5px, -3px); } 55% { transform: translate(-3px, -2px); } 75% { transform: translate(2px, 2px); } }
+@media (prefers-reduced-motion: reduce) { #lines.nuked { animation: none; } }
+
 /* A note over the bottom of the player (what was skipped, and a way back). */
 #toast {
   position: absolute; left: 12px; bottom: 60px; z-index: 3; max-width: calc(100% - 24px);
@@ -595,6 +655,9 @@ body.resizing iframe { pointer-events: none; }
 #clip-panel[hidden], #clip-panel [hidden] { display: none !important; }
 #clip-panel .h { display: flex; justify-content: space-between; align-items: center; margin: 0; color: var(--vfd); letter-spacing: .06em; }
 #clip-panel p { margin: 0; }
+#clip-panel .h.file { padding-top: 8px; border-top: 1px solid var(--line); }
+/* YouTube's video can't be cut: only the link. */
+#clip-panel.link-only :is(.file, .row, #clip-make, #clip-status, #clip-result, #clip-mine, #clip-uploads) { display: none; }
 #clip-panel .marks { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; }
 #clip-panel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 #clip-panel label { display: flex; align-items: center; gap: 6px; }
@@ -690,6 +753,8 @@ body.resizing iframe { pointer-events: none; }
   #pmain { flex-direction: column; overflow-y: auto; }
   #video { display: contents; }
   #deck { order: 2; margin: 6px 8px; padding: 6px; gap: 6px; }
+  #emote-menu { bottom: calc(100% + 4px); }
+  #emote-list { max-height: min(180px, 24vh); }
   #display-sub { flex-wrap: wrap; row-gap: 2px; }
   #status { white-space: normal; }
   #display-sub { min-height: 34px; } /* two lines of status kept for it, so nothing moves when it comes */

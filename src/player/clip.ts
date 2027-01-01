@@ -2,16 +2,18 @@ import { hmsRound as hms, readHms } from "../lib/time";
 import { $, store, stored } from "../ui/dom";
 import { route } from "../ui/nav";
 import { now, state } from "./state";
-import { flash, osd, press } from "./deck";
+import { copy, flash, osd, press } from "./deck";
 import { kickPlayer, levelLabel } from "./kick";
 import { momentName } from "./qol";
+import { clipSpan, clipUrl } from "./cliplink";
 import workerCode from "./clip-worker.js?raw";
 import {
   REMOTE_URL, UploadError, applyOff, bytesText, hostById, keptText, offFrom, pickExpiry, pickHost, tags, upload, usableHosts,
   type Expiry, type Host, type OffList, type Uploading,
 } from "./upload-hosts";
 
-// The clip maker (Kick recordings only: they play in our own <video>, and their pieces on
+// The clip panel. Any tape: IN and OUT, and COPY LINK gives a link that plays just that part here
+// (cliplink.ts). The rest is the clip maker, for a file (Kick recordings only: they play in our own <video>, and their pieces on
 // stream.kick.com may be read by any site). Mark IN and OUT, pick a quality: the page fetches just
 // the 12.5 s pieces (.ts) that cover the part, and Mediabunny cuts them into an MP4 in a worker.
 // Then save it, or upload it to one of the hosts in upload-hosts.json that take uploads from any
@@ -199,7 +201,12 @@ function levels() {
   return h ? h.levels.map((l, i) => ({ i, height: l.height, label: levelLabel(l), bitrate: l.bitrate, url: l.uri })) : [];
 }
 function draw() {
-  const len = clip.b - clip.a, lv = levels();
+  const len = clip.b - clip.a, lv = levels(), v = state.vod;
+  panel.classList.toggle("link-only", !kickPlayer());
+  // A link to a live recording would open at the live edge; a Kick recording's dies with it.
+  $("clip-share").hidden = $("clip-share-note").hidden = !!v?.live;
+  $<HTMLButtonElement>("clip-share").disabled = !(len > 0);
+  $("clip-share-note").textContent = v?.kick ? "Plays here with chat, until Kick deletes the recording. Nothing is uploaded." : "Plays here with chat. Nothing is uploaded.";
   $<HTMLInputElement>("clip-in").value = hms(clip.a); $<HTMLInputElement>("clip-out").value = hms(clip.b);
   const sel = $<HTMLSelectElement>("clip-q"), was = sel.value || String(clipPrefs.height || "");
   sel.textContent = "";
@@ -210,16 +217,21 @@ function draw() {
   }
   const on = lv.find((l) => l.i === kickPlayer()?.playingLevel());
   sel.value = [...sel.options].some((o) => o.value === was) ? was : on ? String(on.height) : sel.options[0]?.value || "";
-  const bad = !(len > 0) ? "OUT must come after IN" : len > CLIP_MAX ? `Clips can be up to ${CLIP_MAX / 60} minutes` : "";
+  const bad = !(len > 0) ? "OUT must come after IN" : len > CLIP_MAX && kickPlayer() ? `A file can be up to ${CLIP_MAX / 60} minutes` : "";
   $("clip-len").textContent = bad || `LENGTH ${hms(len)}`;
   $("clip-len").classList.toggle("bad", !!bad);
   $<HTMLButtonElement>("clip-make").disabled = !!bad || !!clip.busy || !lv.length;
 }
 function openClip() {
-  if (!state.ready || !kickPlayer()) return;
+  if (!state.ready || !state.vod || state.vod.clock) return;
   if (!panel.hidden) { closeClip(); return; }
   const t = now();
-  if (!clip.result) { clip.b = t; clip.a = Math.max(0, t - 30); }
+  const part = clipSpan();
+  if (!clip.result) {
+    if (part) { clip.a = part.a; clip.b = part.b; } // opened from a clip's link: that part, to adjust
+    else if (t < 5) { clip.a = 0; clip.b = 30; }
+    else { clip.b = t; clip.a = Math.max(0, t - 30); }
+  }
   panel.hidden = false; key.setAttribute("aria-expanded", "true");
   draw(); drawUploads();
 }
@@ -393,6 +405,7 @@ export function initClip(): void {
   $<HTMLInputElement>("clip-encode").checked = !!clipPrefs.encode;
   $("clip-q").onchange = draw;
   $("clip-make").onclick = make;
+  $("clip-share").onclick = () => void copy(clipUrl({ a: Math.floor(clip.a), b: clip.b }), "Clip link copied");
   $("clip-save").onclick = () => {
     if (!clip.result || !clip.url) return;
     const a = document.createElement("a");

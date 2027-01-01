@@ -38,7 +38,17 @@ export function loadHistory(): Promise<void> {
   return historyLoad;
 }
 
-export const emoteAt = (word: string, ts: number) => (hist ? hist.emoteAt(word, ts) : null);
+// Most words were never an emote: that's looked up once per word, not matched against every name.
+const never = new Map<string, boolean>();
+export const emoteAt = (word: string, ts: number) => {
+  if (!hist) return null;
+  const name = word.split(":", 1)[0]!;
+  let no = never.get(name);
+  if (no === undefined) never.set(name, (no = !hist.names.has(name)));
+  return no ? null : hist.emoteAt(word, ts);
+};
+/** The emote history is in (emoteAt answers). */
+export const emotesKnown = () => !!hist;
 
 // A new <link> loads beside the old one, which goes once it's in: no moment without emotes.
 function swapStyle(id: string, href: string) {
@@ -166,7 +176,7 @@ function between(a: number, b: number): ChatMessage[] { // messages with a < ts 
 // emotes over the line above, pairs neighbours and dresses combos) styles them exactly as on the site:
 //   li.msg-chat.msg-user.<flairs>[data-username] > span.features, a.user, span.ctrl, span.text > div.emote.NAME
 //   li.msg-chat.msg-emote[data-combo][data-combo-group] > span.text > div.emote, span.chat-combo
-function emoteEl(name: string) {
+export function emoteEl(name: string) {
   const d = document.createElement("div");
   d.className = "emote " + name; d.title = name; d.textContent = name;
   d.setAttribute("role", "img"); d.setAttribute("aria-label", name);

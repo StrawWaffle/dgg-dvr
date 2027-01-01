@@ -1,5 +1,5 @@
 // Links into the player, and what can be pasted into it.
-import { linkTime } from "./time";
+import { linkTime, parseTime } from "./time";
 
 /** A pasted YouTube link (or bare video id) as { id, t }, or null. */
 export function parseVideoLink(text: string): { id: string; t: string | null } | null {
@@ -58,4 +58,14 @@ export function kickWatchUrl(rec: { src: string; start?: number | null; title?: 
 export function sheetRowUrl(ref: string): string | null {
   const m = /^([\w-]+)\/(\d+)\/(\d+)$/.exec(ref);
   return m ? `https://docs.google.com/spreadsheets/d/${m[1]}/edit#gid=${m[2]}&range=A${m[3]}` : null;
+}
+
+// ---------- a part of a tape ----------
+/** A link's &clip=: from a to b, in seconds of the tape. */
+export interface Span { a: number; b: number }
+export const clipParam = ({ a, b }: Span) => `${linkTime(a)}-${linkTime(Math.ceil(b))}`;
+export function parseClip(v: string | null | undefined): Span | null {
+  const [x, y, more] = (v || "").split("-");
+  const a = parseTime(x), b = parseTime(y);
+  return more === undefined && a !== null && b !== null && b > a ? { a, b } : null;
 }

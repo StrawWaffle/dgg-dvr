@@ -11,6 +11,9 @@ import { kickMap } from "../lib/sync";
 import { bucketOf } from "../lib/tapes";
 import { boardFrame, type Board } from "../lib/boards";
 import { kindColor, kindOf } from "../lib/kinds";
+import { SLOT } from "../lib/moments";
+import { emotesPicked, emoteUsers } from "./moments";
+import { clipSpan } from "./cliplink";
 
 const HEAT_PITCH = 3, HEAT_ROWS = 8;
 let heat: HTMLCanvasElement;
@@ -28,12 +31,20 @@ export function resetHeat(): void {
   for (const list of state.pieces.values()) if (Array.isArray(list)) addToHeat(list);
 }
 
+// While emotes are picked (moments.ts) the strip counts the people using them, per SLOT of video.
+let users: number[] | null = null;
+/** The emotes picked, or the chat they're counted in, changed. */
+export function redrawStrip(): void {
+  const n = state.vod ? Math.ceil(state.vod.duration / SLOT) : 0;
+  users = emotesPicked().length ? Array.from({ length: n }, (_, i) => emoteUsers(i * SLOT)) : null;
+}
+
 export function drawHeat(t: number): void {
-  const v = vod(), d = v.duration, mins = state.minutes;
+  const v = vod(), d = v.duration, mins = users ?? state.minutes, unit = users ? SLOT : 60;
   const width = Math.max(1, Math.floor(heat.parentElement!.clientWidth / HEAT_PITCH));
   const per = d / width, level = new Array<number>(width).fill(0), marks = new Set<number>();
   for (let x = 0; x < width; x++) {
-    const a = Math.floor((x * per) / 60), b = Math.max(a + 1, Math.ceil(((x + 1) * per) / 60));
+    const a = Math.floor((x * per) / unit), b = Math.max(a + 1, Math.ceil(((x + 1) * per) / unit));
     for (let k = a; k < b && k < mins.length; k++) level[x] = Math.max(level[x]!, mins[k]!);
   }
   const max = Math.max(1, ...level);
@@ -41,6 +52,8 @@ export function drawHeat(t: number): void {
   const said = new Set<number>(); // where the transcript search found the words: amber
   if (state.said.id === v.id) for (const m of state.said.minutes) said.add(Math.floor((m * 60) / per));
   const head = Math.floor(t / per);
+  const clip = clipSpan(); // a link to a part: the rest of the tape dims
+  const out = (x: number) => !!clip && ((x + 1) * per < clip.a || x * per > clip.b);
   // Where Kick saved the stream in pieces and the upload joins them: a dotted column, top to bottom,
   // with the chat dots on each side left out.
   const joins = new Set((v.joins ?? []).map(([a]) => Math.floor(a / per)));
@@ -53,7 +66,7 @@ export function drawHeat(t: number): void {
     if (y > 0 && (joins.has(x - 1) || joins.has(x + 1))) return VFD.dim; // a dark column each side: a break
     if (y === 0) return said.has(x) ? VFD.amber : marks.has(x) ? VFD.mark : kinds[x] ?? VFD.markDim; // chapter starts: white
     const on = Math.ceil(Math.sqrt(level[x]! / max) * (HEAT_ROWS - 1));
-    return HEAT_ROWS - y <= on ? (skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
+    return HEAT_ROWS - y <= on ? (out(x) || skipped[x] === "skip" ? VFD.skip : skipped[x] === "fast" ? VFD.fast : VFD.lit) : VFD.dim; // chapters you skip: dimmer
   });
 }
 
@@ -65,18 +78,28 @@ export function initHeat(): void {
     if (!state.vod) return;
     const s = stripTime(e), tip = $("tip");
     const ch = state.vod.chapters.filter(([c]) => c <= s).pop();
-    const n = state.minutes[Math.floor(s / 60)] || 0;
+    const mine = emotesPicked();
+    const count = mine.length ? `${emoteUsers(s)} using ${mine.join(", ")}` : `${state.minutes[Math.floor(s / 60)] || 0} msgs/min`;
     const i = chapterAt(s);
     // Near a join (within two columns of the strip): say so, and which recording comes next.
     const near = HEAT_PITCH * 2 / heat.clientWidth * vod().duration;
     const j = (state.vod.joins ?? []).findIndex(([a]) => Math.abs(a - s) <= near);
     const join = j < 0 ? "" : ` · KICK'S RECORDING ${j + 2} STARTS HERE, ${state.vod.joins![j]![1]} S OF THE STREAM MISSING`;
-    tip.replaceChildren(preview(s), `${shown(s)} · ${n} msgs/min${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}${join}`);
+    tip.replaceChildren(preview(s), `${shown(s)} · ${count}${ch ? " · " + ch[1] : ""}${i >= 0 && isSkipped(i) ? " · SKIPPED" : i >= 0 && isFast(i) ? " · FAST" : ""}${join}`);
     tip.style.left = Math.min(Math.max((e.clientX - heat.getBoundingClientRect().left) / pageZoom(), 140), heat.clientWidth - 140) + "px";
     tip.hidden = false;
   });
-  $("strip").addEventListener("mouseleave", () => ($("tip").hidden = true));
+  $("strip").addEventListener("mouseleave", hideTip);
 }
+/** The strip's tooltip for a mark over it (moments.ts), at its moment s. */
+export function showTip(s: number, text: string): void {
+  const tip = $("tip"), w = heat.clientWidth;
+  tip.replaceChildren(preview(s), text);
+  tip.hidden = false;
+  const half = Math.min(w / 2, tip.offsetWidth / 2);
+  tip.style.left = Math.min(Math.max((s / vod().duration) * w, half), w - half) + "px";
+}
+export function hideTip(): void { $("tip").hidden = true; }
 
 // ---------- a frame of the moment hovered ----------
 // Kick keeps preview frames of each recording beside its video, one a minute, 250 to a sheet of 5 by

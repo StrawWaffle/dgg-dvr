@@ -2,7 +2,7 @@
 // Chat comes from vyneer.me/tools/logs in 30-minute pieces; start times from data/vods.json
 // (the player reads its copy without chapters, data/tapes.json; lib/tapes.ts).
 import type { Chapter, KickRecord, Vod, VodRecord } from "../lib/types";
-import { isKickPlaylist, kickId, kickPathStart } from "../lib/links";
+import { isKickPlaylist, kickId, kickPathStart, parseClip } from "../lib/links";
 import { kickMap } from "../lib/sync";
 import { bucketOf, fromRow, type TapeRow } from "../lib/tapes";
 import { cleanTitle, linkTime, parseTime } from "../lib/time";
@@ -30,6 +30,8 @@ import { KickPlayer, destinyRecording, loadHls, initKick, kickEmbeds, kickOpened
 import { fillPasted, initPasted } from "./pasted";
 import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
+import { initMoments, momentsGone, momentsTick } from "./moments";
+import { clipSpan, clipTick, clipUrl, setClipSpan } from "./cliplink";
 export { miniTick };
 
 /** The picture the page put over the player before it started (Shell.astro), gone once it's ready. */
@@ -73,6 +75,8 @@ export function setAddress(url: string): void {
 let urlSecond = -1, urlMsg: string | null = null, urlVod: Vod | null = null;
 function followUrl(t: number) {
   if (urlVod !== state.vod) { urlVod = state.vod; urlMsg = state.focus; urlSecond = -1; }
+  const part = clipSpan();
+  if (part) { if (urlSecond !== -2) { urlSecond = -2; setAddress(clipUrl(part)); } return; } // a clip's link stays as it came
   const s = Math.floor(t);
   if (s === urlSecond) return;
   if (urlSecond >= 0) urlMsg = null; // it played on or was moved: the moment is the link now
@@ -174,10 +178,12 @@ async function tick() {
   }
   if (!state.vod.start || !state.vod.duration) { if (state.ready) drawDisplay(t); return; } // a pasted video still waiting for its start time
   chatTick(t);
+  momentsTick(t);
   drawHeat(t);
   drawTheatre(t);
   drawDisplay(t);
   if (!state.ready) return; // chat shows the opening moment while the player starts
+  clipTick(t);
   chapterTick(t);
   saidTick(t);
   mediaTick(t);
@@ -211,6 +217,7 @@ export function closePlayer(): void {
   dropPlayer();
   state.vod = null; state.focus = null; state.pieces = new Map(); state.last = null;
   clearChat();
+  momentsGone(); setClipSpan(null);
   $("toast").hidden = true; $("endcard").hidden = true;
 }
 export const hasTape = (): boolean => !!state.vod;
@@ -223,6 +230,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
   live?: { channel?: string | undefined } | null, clock?: ClockTape | null): Promise<void> {
   const known = state.vods.find((v) => v.id === id);
   const gen = ++opening;
+  setClipSpan(null); $("toast").hidden = true;
   if (known) { await withChapters(known); if (gen !== opening) return; } // another tape was picked meanwhile
   let v: Vod | undefined = known;
   // One of Destiny's streams that Kick still has plays from Kick's copy, unless SOURCE says YouTube.
@@ -269,6 +277,7 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
         : `YouTube won't play this video here (error ${e.data}): it may be removed, private, or not allowed in embeds.`);
     },
   };
+  $("clip-wrap").hidden = !!tape.clock || (!!tape.live && !tape.kick); // a clip's link works for any tape, a file for Kick's (clip.ts)
   if (tape.clock) {
     state.player = new ClockPlayer("player", { start: tape.start!, at: t || 0, duration: tape.duration, title: tape.title, events,
       ...(tape.film ? { film: () => tape.film!, setFilm: setFilmStart } : {}) });
@@ -467,8 +476,8 @@ function tapeTitle() {
 
 export async function playerRoute(u: URL): Promise<void> {
   const q = u.searchParams;
-  const msg = q.get("m");
-  let t = parseTime(q.get("t"));
+  const msg = q.get("m"), part = parseClip(q.get("clip"));
+  let t = part ? part.a : parseTime(q.get("t"));
   const kickSrc = isKickPlaylist(q.get("kick")) ? q.get("kick")! : null;
   const exp = /^\d{9,11}$/.test(q.get("exp") || "") ? +q.get("exp")! : null; // when Kick deletes the recording
   // A live stream (the overview's LIVE block and badge): &live=1, and whose it is (&ch=, a Kick channel).
@@ -485,6 +494,7 @@ export async function playerRoute(u: URL): Promise<void> {
     setAddress(shareUrl(now(), null));
     tapeTitle();
     if (said) openSaid(said);
+    if (part) setClipSpan(part);
     return;
   }
   if (clock) { // chat alone: no player to load, nor the lists
@@ -525,6 +535,7 @@ export async function playerRoute(u: URL): Promise<void> {
     atMessage(id, state.vods.find((v) => v.id === id));
     await open(id, t || 0, msg, start, null, live ? { channel } : null);
   }
+  if (part) setClipSpan(part);
   if (said) openSaid(said);
 }
 
@@ -535,6 +546,7 @@ export function initPlayer(): void {
   initDeck();
   initChat();
   initHeat();
+  initMoments();
   wire();
   initPasted();
   initChapters();

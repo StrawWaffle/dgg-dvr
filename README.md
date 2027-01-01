@@ -74,6 +74,10 @@ replays screen opens. `site/data/app.json` says which format they're in:
   close, `MOVIE_RATINGS` (10) a run. The log's time is when somebody entered it: usually within ten
   minutes of the film starting, now and then 20 to 45 off, and for about 100 entries only the date is
   known (midnight in New York to the second), which open that whole day.
+- `polls.py`: `site/data/polls/<month>.json`, destiny.gg's chat polls for the replay (vyneer's logs don't
+  have them), from the archive's `/polls`, without who started them. Only the polls our own collector
+  saw (since 9 Nov 2026) are published. The archive's copy of mitchdev.net's goes back to Dec 2018 and
+  is Mitch's to share: with his OK, `POLL_SOURCES=frames,mitchdev`, once.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -98,6 +102,13 @@ The pages are Astro 7 and TypeScript, no UI framework:
   `watch.html?chat=<unix>&len=<s>&title=`) with `&run=<s>`: the film starts 30 minutes in unless `&film=<s>`
   says otherwise, and it opens 5 minutes before. FILM STARTS HERE sets that start for this browser
   (`dvr:film-starts`) and for links copied from it. Before, during and after the film are its chapters.
+- `src/lib/moments.ts` and `src/player/moments.ts`: the marks over the activity strip and the card over
+  chat. Nukes are read from the chat loaded (a moderator's `!nuke`/`!meganuke`, Bot's "Dropping the NUKE
+  on N victims", each later catch, `!aegis`), emote moments from how many people used an emote in 15 s
+  against how often this stream uses it, polls from `data/polls`. EMOTES on the deck makes the strip
+  count the people using the emotes picked.
+- `src/player/cliplink.ts`: links to a part (`&clip=1h2m3s-1h2m33s`), for any tape: it opens at IN and
+  stops at OUT. Everything is in the link.
 - `src/guide/`: the overview. `src/player/`: the player, one module per part
   (chat, the deck, chapters, Kick recordings, clips, search, chatters, `readalong.ts`
   for the SAID tab, which shows the transcript following playback). Chat marks links the way
