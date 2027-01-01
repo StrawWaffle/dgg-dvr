@@ -1,0 +1,59 @@
+// What destiny.gg's chat showed between its messages and vyneer's logs leave out: deaths,
+// donations with their TTS, gift subs, pinned messages and bans (data/events, scripts/events.py).
+// They join the chat's lines as messages of their own (ChatMessage.event), so they replay,
+// scroll and search like any other.
+import type { ChatMessage } from "./types";
+
+/** data/events/<day>.json: [time, kind, nick, flairs, text, ...]. */
+export type EventRow = [ts: number, kind: string, nick: string, flairs: string[], text: string, a?: number, b?: string | number];
+
+export type ChatEvent =
+  | { kind: "death" }
+  | { kind: "donation"; cents: number; clip: string }
+  | { kind: "gift"; tier: number; to: string }
+  | { kind: "gifts"; tier: number; count: number }
+  | { kind: "ban"; who: string };
+
+/** The first day there is (UTC): our own collector's. */
+export const EVENTS_FROM = Date.UTC(2026, 10, 9) / 1000;
+
+/** The days (UTC) that [from, to) touches. */
+export function daysOf(from: number, to: number): string[] {
+  const out: string[] = [];
+  for (let d = Math.floor(from / 86400); d * 86400 < to; d++) out.push(new Date(d * 86400e3).toISOString().slice(0, 10));
+  return out;
+}
+
+function eventOf([, kind, , , text, a, b]: EventRow): ChatEvent | null {
+  if (kind === "death") return { kind };
+  if (kind === "donation") return { kind, cents: Number(a) || 0, clip: /^[\w-]+$/.test(String(b || "")) ? String(b) : "" };
+  if (kind === "gift") return { kind, tier: Number(a) || 1, to: String(b || "") };
+  if (kind === "gifts") return { kind, tier: Number(a) || 1, count: Number(b) || 1 };
+  if (kind === "ban") return { kind, who: text };
+  return null;
+}
+
+/** Chat's lines with the events of [from, to) among them, in order. A pin marks the message it is
+ * (or, if the logs missed that, adds it). */
+export function withEvents(msgs: ChatMessage[], rows: EventRow[], from: number, to: number): ChatMessage[] {
+  const out = [...msgs];
+  for (const row of rows) {
+    const [ts, kind, nick, flairs, text] = row;
+    if (ts < from || ts >= to) continue;
+    if (kind === "pin") {
+      const m = out.find((x) => !x.event && Math.abs(x.ts - ts) <= 2 && x.nick === nick && x.text.trim() === text);
+      if (m) m.pinned = true; else out.push({ ts, n: 1e6, nick, flairs, text, pinned: true });
+      continue;
+    }
+    const event = eventOf(row);
+    if (event) out.push({ ts, n: 1e6, nick, flairs, text: event.kind === "ban" ? `${event.who} banned by ${nick}.` : text, event });
+  }
+  return out.sort((a, b) => a.ts - b.ts || a.n - b.n);
+}
+
+/** Where a donation's recording is: destiny.gg's own, which its chat plays too. */
+export const ttsUrl = (clip: string) => `https://r2cdn.destiny.gg/tts/clips/${clip}.mp3`;
+export const dollars = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+/** destiny.gg's colour step for an amount. */
+export const amountStep = (cents: number) => [100, 50, 25, 10, 5].find((n) => cents >= n * 100) ?? 0;
+export const tierName = (t: number) => `Tier ${["I", "II", "III", "IV", "V"][t - 1] ?? t}`;

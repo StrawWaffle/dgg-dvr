@@ -91,7 +91,7 @@ function sleepTick() {
 // From the ⚙ beside the CHAT and CHAPTERS tabs; saved in this browser.
 const CHAT_OPTS = [["time", "TIMESTAMPS", true], ["flair", "FLAIRS", true], ["emote", "EMOTES AS PICTURES", true],
   ["nsfw", "MESSAGES MARKED NSFW", true], ["nsfl", "MESSAGES MARKED NSFL", true],
-  ["moments", "POLLS AND NUKES", true]] as const; // off: those messages hide (chat.ts marks them)
+  ["moments", "POLLS AND NUKES", true], ["events", "DEATHS, DONATIONS, GIFTS, BANS", true]] as const; // off: those messages hide (chat.ts marks them)
 let chatOpts: Record<string, unknown> & { size?: string; side?: string } = {};
 function applyChatOpts() {
   const lines = $("lines");

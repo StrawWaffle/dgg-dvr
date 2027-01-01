@@ -35,6 +35,7 @@ export function nukesIn(msgs: Iterable<ChatMessage>): Nuke[] {
   const out: Nuke[] = [];
   let asked: { ts: number; by: string; mega: boolean; phrase: string } | null = null;
   for (const m of msgs) {
+    if (m.event) continue;
     if (m.nick.toLowerCase() !== "bot") {
       if (m.text[0] !== "!" || !m.flairs.some((f) => f === "moderator" || f === "admin")) continue;
       const c = COMMAND.exec(m.text.trim());
@@ -90,6 +91,7 @@ export type Tally = Map<number, Map<string, Set<string>>>;
 
 export function tallyEmotes(into: Tally, msgs: ChatMessage[], emoteAt: (word: string, ts: number) => string | null): void {
   for (const m of msgs) {
+    if (m.event) continue;
     const k = Math.floor(m.ts / SLOT);
     for (const word of m.text.split(/\s+/)) {
       const e = word && emoteAt(word, m.ts);
@@ -149,8 +151,8 @@ export function usersOf(tally: Tally, slot: number, emotes: string[]): number {
 }
 
 // ---------- polls ----------
-/** data/polls/<month>.json: [unix start, seconds it ran, question, options, votes, weighted?]. */
-export type PollRow = [start: number, secs: number, question: string, options: string[], votes: number[], weighted?: 1];
+/** data/polls/<month>.json: [unix start, seconds it ran, question, options, votes, weighted by sub tier, who started it]. */
+export type PollRow = [start: number, secs: number, question: string, options: string[], votes: number[], weighted: 0 | 1, by: string];
 
 const RESULTS = 15; // seconds the result stays up
 /** The poll to show at ts: while it runs, then its result for a while. */

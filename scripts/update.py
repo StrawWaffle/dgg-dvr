@@ -20,7 +20,8 @@ auth service (auth/), so it stays out of this public repo. publish() commits it 
    !live replies (scripts/live_starts.py) for videos nothing else times.
 5. Embeds from the archive (scripts/embeds.py), and Kick's recordings of them while Kick keeps them (scripts/kick_vods.py).
 6. Chat's movie nights from DinkDonk's watch log (scripts/movies.py).
-   Destiny.gg's polls from the archive, for the replay (scripts/polls.py).
+   Destiny.gg's polls from the archive, for the replay (scripts/polls.py),
+   and deaths, donations, gifts, pins and bans (scripts/events.py).
 7. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 
@@ -64,7 +65,7 @@ KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json", "data/storyboards.json", "data/kick-parts.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
-             "site/data/live-now.json", "site/data/polls", "site/data/movies.json", "data/movie-lengths.json"]
+             "site/data/live-now.json", "site/data/polls", "site/data/events", "site/data/movies.json", "data/movie-lengths.json"]
 TRANSCRIPTS_REPO = transcripts.OUT  # data/transcripts, a repo of its own
 
 
@@ -280,6 +281,7 @@ def main():
     script("emote_history.py")
     script("movies.py")
     script("polls.py")
+    script("events.py")
     step("publish", publish, push)
     step("publish transcripts", publish_transcripts, push, "Data: transcripts")
     # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read

@@ -65,7 +65,7 @@ describe("emotes", () => {
 });
 
 describe("polls", () => {
-  const polls: PollRow[] = [[100, 30, "q", ["Yes", "No"], [3, 1]]];
+  const polls: PollRow[] = [[100, 30, "q", ["Yes", "No"], [3, 1], 0, "someone"]];
   it("runs, then shows its result", () => {
     expect(pollAt(polls, 99)).toBeNull();
     expect(pollAt(polls, 100)?.left).toBe(30);

@@ -184,7 +184,7 @@ function drawCard(ts: number) {
       line("count", off ? `${n.lifted!.users} UNMUTED` : `${hit} VICTIM${hit === 1 ? "" : "S"}`),
       line("fine", [hit > n.victims && !off ? `${hit - n.victims} caught saying it after` : "", n.by ? `dropped by ${n.by}` : ""].filter(Boolean).join(" · ")));
   } else {
-    const [, , q, options, votes, weighted] = p!.poll, total = votes.reduce((a, b) => a + b, 0), top = Math.max(...votes), done = !p!.left;
+    const [, , q, options, votes, weighted, by] = p!.poll, total = votes.reduce((a, b) => a + b, 0), top = Math.max(...votes), done = !p!.left;
     const head = line("h", "");
     head.innerHTML = icon("poll");
     head.append(done ? "POLL · RESULT" : `POLL · ${p!.left} S LEFT`);
@@ -197,7 +197,7 @@ function drawCard(ts: number) {
       row.append(name, num);
       body.push(row);
     });
-    body.push(line("fine", done ? `${total} votes${weighted ? ", weighted by sub tier" : ""}` : "The result shows when it ends."));
+    body.push(line("fine", [done ? `${total} votes${weighted ? ", weighted by sub tier" : ""}` : "", by ? `started by ${by}` : ""].filter(Boolean).join(" · ")));
   }
   const x = document.createElement("button");
   x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");

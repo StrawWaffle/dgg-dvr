@@ -74,10 +74,13 @@ replays screen opens. `site/data/app.json` says which format they're in:
   close, `MOVIE_RATINGS` (10) a run. The log's time is when somebody entered it: usually within ten
   minutes of the film starting, now and then 20 to 45 off, and for about 100 entries only the date is
   known (midnight in New York to the second), which open that whole day.
-- `polls.py`: `site/data/polls/<month>.json`, destiny.gg's chat polls for the replay (vyneer's logs don't
-  have them), from the archive's `/polls`, without who started them. Only the polls our own collector
-  saw (since 9 Nov 2026) are published. The archive's copy of mitchdev.net's goes back to Dec 2018 and
-  is Mitch's to share: with his OK, `POLL_SOURCES=frames,mitchdev`, once.
+- `polls.py [--all]`: `site/data/polls/<month>.json`, destiny.gg's chat polls since 2022 for the replay
+  (vyneer's logs don't have them), from the archive's `/polls`, with who started each. Before 9 Nov 2026
+  they're mitchdev.net's, with Mitch's permission. A run rewrites this month and the one before.
+- `events.py [--all]`: `site/data/events/<day>.json`, what chat showed between its messages since 9 Nov 2026
+  and vyneer's logs leave out: deaths, donations (with the name of their TTS recording on
+  r2cdn.destiny.gg), gift subs, pins and bans, from the archive's `/events?frame=true`. The archive has a
+  day after its nightly job, so they come a day late. `src/lib/events.ts` puts them among the chat's lines.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into

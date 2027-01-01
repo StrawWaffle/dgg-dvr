@@ -20,6 +20,7 @@ let heat: HTMLCanvasElement;
 
 export function addToHeat(list: ChatMessage[]): void {
   for (const m of list) {
+    if (m.event) continue; // messages only
     const k = Math.floor(video(m.ts) / 60);
     if (k >= 0 && k < state.minutes.length) state.minutes[k]!++;
   }

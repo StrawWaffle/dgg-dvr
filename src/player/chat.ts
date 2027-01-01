@@ -8,6 +8,7 @@ import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chat
 import { $ } from "../ui/dom";
 import { now, state, vod, video, wall } from "./state";
 import { copy, status } from "./deck";
+import { EVENTS_FROM, amountStep, daysOf, dollars, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
 import { shareUrl } from "./main";
@@ -97,12 +98,27 @@ const partial = new Map<number, number>();
 // mention, a link to the conversation between the two (chatters.ts).
 const nicks = new Set<string>();
 let refreshing = -1;
+
+// Deaths, donations, gifts, pins and bans (lib/events.ts), a file a day, once each. None: chat as it was.
+const json = <T>(path: string, none: T): Promise<T> => fetch(path).then((r) => (r.ok ? (r.json() as Promise<T>) : none)).catch(() => none);
+let eventDays: Promise<string[]> | null = null;
+const dayFiles = new Map<string, Promise<EventRow[]>>();
+async function eventsOf(from: number, to: number): Promise<EventRow[]> {
+  if (to < EVENTS_FROM) return [];
+  eventDays ??= json<string[]>("data/events/days.json", []);
+  const have = await eventDays;
+  const got = await Promise.all(daysOf(from, to).filter((d) => have.includes(d)).map((d) => {
+    if (!dayFiles.has(d)) dayFiles.set(d, json<EventRow[]>(`data/events/${d}.json`, []));
+    return dayFiles.get(d)!;
+  }));
+  return got.flat();
+}
 function fetchPiece(i: number): Promise<ChatMessage[]> {
   const from = vod().start! + i * PIECE, to = from + PIECE;
-  const asked = Date.now();
+  const asked = Date.now(), events = eventsOf(from, to);
   return fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, LogLine[]>>) : Promise.reject(new Error(String(r.status)))))
-    .then((body) => {
+    .then(async (body) => {
       const list: ChatMessage[] = [];
       for (const [sec, msgs] of Object.entries(body)) {
         const ts = +sec;
@@ -114,7 +130,7 @@ function fetchPiece(i: number): Promise<ChatMessage[]> {
       }
       list.sort((a, b) => a.ts - b.ts || a.n - b.n);
       if (to > asked / 1000 - 60) partial.set(i, asked); else partial.delete(i);
-      return list;
+      return withEvents(list, await events, from, to);
     });
 }
 function piece(i: number): Promise<ChatMessage[]> {
@@ -240,6 +256,20 @@ function line(m: ChatMessage) {
   const named = mentionedWords(m.text, m.nick);
   if (named.length) li.dataset.mentioned = named.join(" "); // harsh hiding (chatters.ts)
   li.append(timeEl(m, li));
+  if (m.event) { eventLine(li, m); return li; }
+  if (m.pinned) {
+    const p = document.createElement("span");
+    p.className = "pin"; p.textContent = "PINNED"; p.title = "A moderator pinned this over chat";
+    li.classList.add("msg-pinned"); li.append(p);
+  }
+  const ctrl = document.createElement("span");
+  ctrl.className = "ctrl"; ctrl.textContent = ": ";
+  li.append(...nameOf(m), ctrl, renderText(m.text, m.ts));
+  if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
+  return li;
+}
+/** A name as chat shows it: its flairs, then the name in the colour of the first that has one. */
+function nameOf(m: ChatMessage): [HTMLElement, HTMLElement] {
   let color: string | null = null, best = Infinity;
   const features = document.createElement("span");
   features.className = "features";
@@ -256,17 +286,59 @@ function line(m: ChatMessage) {
   const user = document.createElement("a");
   user.className = "user"; user.textContent = m.nick;
   if (color) user.style.color = color;
-  const ctrl = document.createElement("span");
-  ctrl.className = "ctrl"; ctrl.textContent = ": ";
-  li.append(features, user, ctrl, renderText(m.text, m.ts));
-  if (state.focus && li.dataset.key === state.focus) li.classList.add("hl");
-  return li;
+  return [features, user];
+}
+
+// ---------- events, as chat-gui words and frames them ----------
+function eventLine(li: HTMLElement, m: ChatMessage) {
+  const e = m.event!;
+  li.classList.add("msg-event", `msg-${e.kind}`);
+  if (e.kind === "ban") { li.append(m.text); return; }
+  if (e.kind === "death") { li.append(...nameOf(m), " ", renderText(m.text, m.ts)); return; }
+  const top = document.createElement("div"), info = document.createElement("span");
+  top.className = "event-top";
+  info.append(...nameOf(m), e.kind === "donation" ? ` donated ${dollars(e.cents)}`
+    : e.kind === "gifts" ? ` gifted ${e.count} ${tierName(e.tier)} ${e.count > 1 ? "subs" : "sub"} to the community` : " gifted ");
+  if (e.kind === "gift") {
+    const to = document.createElement("a");
+    to.className = "mention"; to.dataset.nick = e.to.toLowerCase(); to.textContent = e.to;
+    info.append(to, ` a ${tierName(e.tier)} subscription`);
+  }
+  top.append(li.querySelector("time")!, info);
+  li.append(top);
+  if (e.kind === "donation") { li.dataset.amount = String(amountStep(e.cents)); if (e.clip) top.append(ttsKey(e.clip)); }
+  if (m.text) { const p = document.createElement("div"); p.className = "event-text"; p.append(renderText(m.text, m.ts)); li.append(p); }
+}
+// A donation read out: destiny.gg keeps each recording, and its own chat has this key too. One at a time.
+let tts: HTMLAudioElement | null = null, ttsOff = () => {};
+function ttsKey(clip: string) {
+  const b = document.createElement("button");
+  const idle = () => { b.textContent = "PLAY TTS"; b.classList.remove("on"); };
+  b.type = "button"; b.className = "tts"; b.title = "Hear this donation as it was read out"; idle();
+  b.onclick = () => {
+    const mine = b.classList.contains("on");
+    ttsOff();
+    if (mine) return;
+    const a = (tts ??= new Audio());
+    a.onended = ttsOff = () => { a.pause(); idle(); ttsOff = () => {}; };
+    a.src = ttsUrl(clip);
+    a.volume = state.ready && !state.player!.isMuted() ? Math.max(.2, state.player!.getVolume() / 100) : 1;
+    b.textContent = "STOP TTS"; b.classList.add("on");
+    a.play().catch((err: Error) => {
+      if (err.name === "AbortError") return; // another was started, or stopped
+      ttsOff();
+      const l = document.createElement("a"); // it won't play here: where it is
+      l.className = "tts"; l.href = ttsUrl(clip); l.target = "_blank"; l.rel = "noopener noreferrer"; l.textContent = "OPEN TTS";
+      b.replaceWith(l);
+    });
+  };
+  return b;
 }
 
 // Combos: the same lone emote from several messages in a row folds into one line that counts up,
 // "N X HITS", then "C-C-C-COMBO" once a different message breaks it (as chat-gui does).
 interface Combo { emote: string; li: HTMLElement; time: Element | null; count: number; done: boolean }
-const loneEmote = (m: ChatMessage) => { const w = m.text.trim(); return /\s/.test(w) ? null : emoteAt(w, m.ts); };
+const loneEmote = (m: ChatMessage) => { if (m.event) return null; const w = m.text.trim(); return /\s/.test(w) ? null : emoteAt(w, m.ts); };
 const comboGroup = (n: number) => (n >= 50 ? "x50" : n >= 30 ? "x30" : n >= 20 ? "x20" : n >= 10 ? "x10" : n >= 5 ? "x5" : "x2");
 let combo: Combo | null = null, lastLone: { emote: string; li: HTMLElement } | null = null;
 function drawCombo(c: Combo) {
@@ -315,7 +387,7 @@ export function note(text: string): void {
   li.className = "note"; li.textContent = text;
   lines.append(li);
 }
-export function clearChat(): void { lines.textContent = ""; }
+export function clearChat(): void { ttsOff(); lines.textContent = ""; }
 
 /** From tick(): the chat up to the moment playing. */
 export function chatTick(t: number): void {
@@ -343,7 +415,7 @@ export function chatTick(t: number): void {
 /** Chat for the current tape: from where the video is now, then the rest in the background. */
 export function beginChat(t: number): void {
   state.pieces = new Map(); state.last = null; state.loadGen++;
-  partial.clear(); refreshing = -1; nicks.clear();
+  partial.clear(); refreshing = -1; nicks.clear(); ttsOff();
   resetHeat();
   stylesAt(wall(t || 0)); // the emotes and flairs of the moment, before the player is ready
   const v = vod();

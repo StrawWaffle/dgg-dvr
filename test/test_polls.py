@@ -13,13 +13,13 @@ def poll(**k):
 
 
 class Polls(unittest.TestCase):
-    def test_row_has_no_names(self):
-        self.assertEqual(polls.row(poll()), [1798781477, 15, "q?", ["Yes", "No"], [68, 19]])
-        self.assertEqual(polls.row(poll(weighted=1))[-1], 1)
+    def test_row(self):
+        self.assertEqual(polls.row(poll()), [1798781477, 15, "q?", ["Yes", "No"], [68, 19], 0, "someone"])
+        self.assertEqual(polls.row(poll(weighted=1, started_by=None))[-2:], [1, ""])
 
     def test_nobody_voted(self):
         self.assertIsNone(polls.row(poll(votes=[0, 0])))
 
-    def test_only_our_own(self):
-        got = polls.by_month([poll(), poll(start_time="2026-12-01T00:00:00.000Z"), poll(source="mitchdev", start_time="2020-01-01T00:00:00.000Z")])
+    def test_months(self):
+        got = polls.by_month([poll(), poll(start_time="2026-12-01T00:00:00.000Z"), poll(start_time="2020-01-01T00:00:00.000Z")])
         self.assertEqual(list(got), ["2026-12", "2027-01"])

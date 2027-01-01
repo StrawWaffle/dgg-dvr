@@ -1,5 +1,6 @@
 // The lists in site/data, as the updater writes them (README: "Lists other apps read").
 import type { FilmSpan } from "./films";
+import type { ChatEvent } from "./events";
 
 /** data/vods.json: one of Destiny's streams. */
 export interface VodRecord {
@@ -70,7 +71,7 @@ export interface Vod extends Omit<VodRecord, "start"> {
   embeds?: { e: EmbedRecord; rec: KickRecord }[];
 }
 
-/** One chat message from vyneer's logs. */
+/** One chat message from vyneer's logs, or an event among them (lib/events.ts). */
 export interface ChatMessage {
   ts: number;
   /** Its place among the messages of the same second. */
@@ -78,4 +79,7 @@ export interface ChatMessage {
   nick: string;
   text: string;
   flairs: string[];
+  event?: ChatEvent;
+  /** A moderator pinned it over chat. */
+  pinned?: boolean;
 }
