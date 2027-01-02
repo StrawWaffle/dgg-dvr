@@ -359,7 +359,8 @@ Since 2 Jan 2027 the tagging page also shows suggested rows, for the same people
 - `POST api/live/suggest` with `LIVE_INGEST_TOKEN`: `{stream, upto, rows}`, a stream's whole set every few minutes, replacing
   the last. `GET api/tag/suggestions?stream=` for editors and admins. A row: `{id, t, subject, topic, sure, why, options, voice}`;
   its id stays when a later round moves or changes it. Checked in `auth/src/suggest.ts`, drawn by `auth/src/tag-suggest.js`.
-- A suggestion becomes an ordinary row when it's added; what's left out is remembered in the browser (`localStorage dvr:suggest`).
+- A suggestion becomes an ordinary row when it's added; removing that row makes it a suggestion again. What's left out is
+  remembered in the browser (`localStorage dvr:suggest`), with a button to bring it all back.
 - The same service sends Whisper's words for his stream, two minutes at a time, as lines with `via: "whisper"`. They take the place
   of Kick's captions for those pieces, which then don't replace them. It leaves finished half hours in
   `data/cache/whisper/<recording>/`, where `whisper_kick.py` finds them, so it doesn't fetch that stream again.

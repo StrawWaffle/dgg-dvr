@@ -79,11 +79,12 @@ drawTags = function () {
   all.forEach((e, n) => { if (at >= 0 && n < at) mine.before(e); else if (e !== mine) $("rows").append(e); });
   $("rows").scrollTop = top;
   if (was) { const b = sugBox(was.dataset.sug); (cls === "what" ? b?.querySelector(".what") : b?.querySelector(".s > button:not(.what)"))?.focus({ preventScroll: true }); }
-  const sure = left.filter((s) => s.sure && s.topic);
+  const sure = left.filter((s) => s.sure && s.topic), out = sugOut(), gone = sug.rows.filter((s) => out.has(s.id)).length;
   sugBar.replaceChildren(
     el("span", { textContent: left.length + (left.length === 1 ? " suggestion" : " suggestions") + " left" + (stream.live ? ", up to " + shown(sug.upto) : "") }),
     ...(sure.length ? [el("button", { type: "button", textContent: "ADD THE " + sure.length + " SURE ONES", onclick: () => sugAdd(sure) })] : []),
-    ...(sugUndo && sugOut().has(sugUndo) ? [el("button", { type: "button", id: "sugundo", textContent: "UNDO LEAVING OUT", onclick: () => { const o = sugOut(); o.delete(sugUndo); sugSave(o); sugUndo = null; drawTags(); } })] : []));
+    ...(sugUndo && sugOut().has(sugUndo) ? [el("button", { type: "button", id: "sugundo", textContent: "UNDO LEAVING OUT", onclick: () => { const o = sugOut(); o.delete(sugUndo); sugSave(o); sugUndo = null; drawTags(); } })] : []),
+    ...(gone > 1 || (gone && !out.has(sugUndo)) ? [el("button", { type: "button", textContent: "BRING BACK " + (gone === 1 ? "THE ONE" : "ALL " + gone) + " LEFT OUT", onclick: () => { sugSave([]); sugUndo = null; drawTags(); } })] : []));
   $("empty").textContent = "Add a suggestion, or click a line of the transcript to make a row yourself. Suggestions are guesses by a program: check them. Rows are saved in this browser only.";
 };
 async function sugLoad(s) {
