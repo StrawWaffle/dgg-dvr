@@ -9,11 +9,17 @@
  "kick_id": "01a2d32f-63a0-7c68-bf15-bd8d29af6503",
  "embeds": [
   {
+   "channel": "dariusirl",
+   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2027/1/2/4/18/yk3unE2eNsfu/media/hls/master.m3u8",
+   "start": 1798863533,
+   "title": "Last Snark of the Year"
+  },
+  {
    "channel": "vegangains",
    "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/Qa8t7VFVLGnP/2027/1/2/1/9/zKdwshvNKb5l/media/hls/master.m3u8",
    "start": 1798852152,
    "title": "Chill Stream, Attempting to Debate Destiny Again, Maybe Gaming Later"
   }
  ],
- "checked": 1798862393
+ "checked": 1798863562
 }
