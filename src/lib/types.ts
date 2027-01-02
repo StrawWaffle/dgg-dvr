@@ -1,6 +1,7 @@
 // The lists in site/data, as the updater writes them (README: "Lists other apps read").
 import type { FilmSpan } from "./films";
 import type { ChatEvent } from "./events";
+import type { Cut } from "./cuts";
 
 /** data/vods.json: one of Destiny's streams. */
 export interface VodRecord {
@@ -62,6 +63,8 @@ export interface Vod extends Omit<VodRecord, "start"> {
   noChat?: boolean;
   /** Whose live stream (a Kick channel; "destiny" for his), for the caught-up toast's bigscreen link. */
   channel?: string;
+  /** Cut from streams (lib/cuts.ts): start is then the first moment's, and the tape's clock runs straight on from it. */
+  cuts?: Cut[];
   /** Where a custom tape's start came from: "kick", "kick-path", "youtube", "hand". */
   startFrom?: string;
   exp?: number | null;

@@ -26,8 +26,8 @@ class Blocked(Exception):
     pass
 
 
-def fetch(video):
-    """True when saved, False when the video has no English captions."""
+def fetch(video, langs="en,en-orig"):
+    """True when saved, False when the video has no English captions. langs: a single track asks YouTube less."""
     global _last
     wait = _last + PACE - time.time()
     if wait > 0:
@@ -35,7 +35,7 @@ def fetch(video):
     _last = time.time()
     CAPTIONS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        out = subprocess.run([YTDLP, "--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", "en,en-orig",
+        out = subprocess.run([YTDLP, "--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", langs,
                               "--sub-format", "vtt", "--write-info-json", "--no-warnings", "-o", f"{tmp}/%(id)s.%(ext)s",
                               f"https://www.youtube.com/watch?v={video}"], capture_output=True, text=True, timeout=300)
         err = out.stderr or ""

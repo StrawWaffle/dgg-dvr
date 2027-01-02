@@ -32,6 +32,8 @@ import { liveTick } from "./live";
 import { initMini, miniTick } from "./mini";
 import { initMoments, momentsGone, momentsTick } from "./moments";
 import { initRoom, roomId, roomRoute, roomTape, roomTick, youActed } from "./room";
+import { clockOf, momentAt } from "../lib/cuts";
+import { editOf, editTick, initEdits, loadEdits } from "./edits";
 import { clipSpan, clipTick, clipUrl, initClipLink, setClipSpan } from "./cliplink";
 export { miniTick };
 
@@ -64,7 +66,7 @@ export function shareUrl(t: number, msg?: string | null): string {
   if (v.noChat) u.searchParams.set("nochat", "1");
   const live = onAir();
   if (!live || live.to - t > 60) u.searchParams.set("t", linkTime(t)); // at a live stream's newest moment: no time, so it opens live
-  if (v.custom && !listed && v.start && v.startFrom !== "kick-path") u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
+  if (v.custom && !listed && v.start && v.startFrom !== "kick-path" && !v.cuts) u.searchParams.set("start", String(v.start)); // so shared links keep a typed start time
   if (msg) u.searchParams.set("m", msg);
   return u.toString();
 }
@@ -141,7 +143,7 @@ const inSync = () => { press("delay-val"); setDelay(0); };
 export function overviewHref(): string {
   if (!state.vod || !state.vod.start) return "./";
   if (state.vod.film) return "./?view=list&channel=dinkdonk";
-  return `./?view=clock&at=${Math.floor(state.vod.start + now())}`;
+  return `./?view=clock&at=${Math.floor(state.vod.cuts ? momentAt(state.vod.cuts, now()) : state.vod.start + now())}`;
 }
 
 // Chapter skip: back goes to the start of this chapter, or to the one before when within
@@ -177,6 +179,7 @@ async function tick() {
   if (route() !== "player") miniTick();
   sayWhere(t);
   drawBar();
+  editTick(t);
   roomTick(t);
   // A live stream grows (YouTube's, or Kick's recording as it's written): its length is the
   // player's, asked again as it plays.
@@ -254,13 +257,17 @@ export async function open(id: string, t: number, msg: string | null, start?: nu
       startFrom: start ? "kick" : "kick-path", duration: 0, fixes: [], chapters: [], source: "manual", exp: kick.exp, expGiven: !!kick.exp, live: !!kick.live, ...(kick.channel ? { channel: kick.channel } : {}) };
     addTapeOption(id, `Kick: ${v.title}`);
   } else if (!v) {
-    // Not in the index: any YouTube video. Its start time comes from the link (&start=) or the viewer.
-    v = { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual",
+    // Not in the index: any YouTube video. One of Destiny's own that was cut from streams brings their chat;
+    // another's start time comes from the link (&start=) or the viewer.
+    const edit = plain || start || live ? null : await editOf(id);
+    if (gen !== opening) return;
+    v = edit?.c.length ? { id, custom: true, title: edit.t, date: "", start: clockOf(edit.c), duration: edit.d, cuts: edit.c, fixes: [], chapters: [], source: "manual" } : { id, custom: true, title: "", date: "", start: start || null, duration: 0, fixes: [], chapters: [], source: "manual",
       ...(live ? { live: true, channel: live.channel || "destiny" } : {}) };
     addTapeOption(id, "Pasted video");
   }
   const tape = v;
   if (tape.custom && !tape.clock) tape.noChat = plain;
+  $("chat-pop").hidden = !!tape.cuts; // a window of its own runs straight through the time of day
   momentsGone();
   tape.viaKick = viaKick ? rec : null;
   sourceKey(rec, viaKick);
@@ -544,6 +551,7 @@ export async function playerRoute(u: URL): Promise<void> {
   void loadHistory().catch(() => {});
   const listed = loadLists();
   if (!kick && asked) void chapterBucket(asked); // alongside the list
+  if (!kick) void loadEdits();
   // A message link without a time opens where that message was, with the tape's own sync.
   const atMessage = (id: string, known: VodRecord | undefined) => {
     if (t !== null || !msg) return;
@@ -583,6 +591,7 @@ export function initPlayer(): void {
   initQol();
   initClip();
   initClipLink();
+  initEdits();
   initRoom();
   initSearch();
   initChatters();

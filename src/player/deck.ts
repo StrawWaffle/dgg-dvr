@@ -108,6 +108,8 @@ export function status(): void {
       return true;
     });
     el.append(" ", b);
+  } else if (v.cuts) {
+    el.textContent = "DESTINY'S YOUTUBE VIDEO · CHAT FROM THE MOMENTS IT SHOWS";
   } else if (v.custom) {
     const from = ({ youtube: "FROM YOUTUBE", kick: "FROM KICK", "kick-path": "FROM THE KICK LINK, TO THE MINUTE · SYNC WITH FIND" } as Record<string, string>)[v.startFrom ?? ""] || "SET BY HAND";
     const gone = v.kick ? kickExpiry(v.exp) : "";

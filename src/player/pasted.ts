@@ -22,7 +22,7 @@ export function fillPasted(t: number): void {
   // A live stream opens at its live edge whatever the link says: go back to the asked moment.
   if (t > 0 && Math.abs((p.getCurrentTime?.() || 0) - t) > 30) p.seekTo(t, true);
   const o = $("vod").querySelector(`option[value="${CSS.escape(v.id)}"]`);
-  if (o) o.textContent = `${v.kick ? "Kick" : "Pasted"}: ${v.title}`;
+  if (o) o.textContent = `${v.cuts ? "Video" : v.kick ? "Kick" : "Pasted"}: ${v.title}`;
   // Live now: YouTube's player knows the time of day of what it shows, so chat follows to the second.
   // One that has run for days is hardly a DGG stream: just the video, unless chat is asked for.
   const filmed = onAir() ? p.playerInfo?.mediaReferenceTime ?? 0 : 0;

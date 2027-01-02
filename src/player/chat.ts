@@ -12,6 +12,7 @@ import { now, state, vod, video, wall } from "./state";
 import { icon } from "../ui/display";
 import { copy, status } from "./deck";
 import { toast } from "./chapters";
+import { asks, cutChat, stretches, type Stretch } from "../lib/cuts";
 import { EVENTS_FROM, amountStep, daysOf, dollars, isGuest, isMod, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
@@ -118,8 +119,18 @@ async function eventsOf(from: number, to: number): Promise<EventRow[]> {
   return got.flat();
 }
 function fetchPiece(i: number): Promise<ChatMessage[]> {
-  const from = vod().start! + i * PIECE, to = from + PIECE;
-  const asked = Date.now(), events = eventsOf(from, to);
+  const from = vod().start! + i * PIECE, to = from + PIECE, asked = Date.now(), cuts = vod().cuts;
+  if (cuts) return cutPiece(stretches(cuts, i * PIECE, (i + 1) * PIECE));
+  return fetchChat(from, to).then((list) => { if (to > asked / 1000 - 60) partial.set(i, asked); else partial.delete(i); return list; });
+}
+/** A piece of a video cut from streams: what was said in the moments it shows, one request after the other. */
+async function cutPiece(list: Stretch[]): Promise<ChatMessage[]> {
+  const all: ChatMessage[] = [];
+  for (const [from, to] of asks(list, PIECE)) all.push(...await fetchChat(from, to));
+  return cutChat(list, all);
+}
+function fetchChat(from: number, to: number): Promise<ChatMessage[]> {
+  const events = eventsOf(from, to);
   return fetch(`${LOGS}?from=${iso(from)}&to=${iso(to)}`)
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, LogLine[]>>) : Promise.reject(new Error(String(r.status)))))
     .then(async (body) => {
@@ -133,7 +144,6 @@ function fetchPiece(i: number): Promise<ChatMessage[]> {
         }));
       }
       list.sort((a, b) => a.ts - b.ts || a.n - b.n);
-      if (to > asked / 1000 - 60) partial.set(i, asked); else partial.delete(i);
       return withEvents(list, await events, from, to);
     });
 }

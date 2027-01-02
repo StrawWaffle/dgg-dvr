@@ -5,6 +5,7 @@
 // polls from data/polls/<month>.json (scripts/polls.py) and read-outs from data/tts (scripts/tts.py), once per month asked for.
 import type { ChatMessage } from "../lib/types";
 import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, TTS_LAG, ttsAt, ttsParts, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
+import { cutPolls, cutReads, stretches } from "../lib/cuts";
 import { dollars } from "../lib/events";
 import { wallAt } from "../lib/sync";
 import { $ } from "../ui/dom";
@@ -39,11 +40,12 @@ async function loadPolls() {
   if (key === pollsFor) return;
   pollsFor = key;
   const from = wall(0), to = wall(v.duration);
-  const months = monthsOf(from - 3600, to);
+  const cut = v.cuts && stretches(v.cuts); // a video cut from streams: only what it shows, where it shows it
+  const months = cut ? [...new Set(cut.flatMap((s) => monthsOf(s.from - 3600, s.to)))] : monthsOf(from - 3600, to);
   const [p, r] = await Promise.all([monthly<PollRow>("polls", months), monthly<TtsRow>("tts", months)]);
   if (key !== pollsFor) return; // another tape since
-  polls = p.filter(([a]) => a >= from && a <= to);
-  reads = r.filter(([a]) => a >= from - 300 && a <= to);
+  polls = cut ? cutPolls(cut, p) : p.filter(([a]) => a >= from && a <= to);
+  reads = cut ? cutReads(cut, r, TTS_LAG) : r.filter(([a]) => a >= from - 300 && a <= to);
   drawnFor = "";
 }
 

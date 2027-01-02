@@ -86,6 +86,11 @@ replays screen opens. `site/data/app.json` says which format they're in:
   TTS card over chat, which links to its page on destiny.gg. From the archive's `/tts`, its live recorder's log of destiny.gg's TTS player since 1 Jan 2027, pauses
   included; before that, from 27 Jul 2026, from destiny.gg's TTS pages (`tts.py <corpus.jsonl>`, run once), which don't know pauses. The times are the player's; the voice is in the recording 3 to 6.5 s
   later (the stream's delay), so the card waits `TTS_LAG` (5 s).
+- `edits.py`: `site/data/edits.json`, which moments of his streams the videos on Destiny's YouTube channel were cut from. Runs of
+  five words in a video's captions are looked up in the transcripts of the streams of the 45 days before it (YouTube's, Kick's or our
+  own); where the offset between them changes, the video was cut. No AI, about a second a video; the captions are asked for one
+  every 30 s, 8 a run, back to January 2026 (`data/edits.json`: what was tried). A video whose stream has no transcript yet is tried
+  again for three weeks. `--again [ID ...]` places them anew from the captions kept in `data/captions`.
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into
@@ -118,6 +123,9 @@ The pages are Astro 7 and TypeScript, no UI framework:
 - `src/player/kick.ts` also has AUDIO ONLY (in the quality menu) and picture in picture (`p`). Kick has no sound-only version, so the
   smallest one is fetched and `soundOnly` keeps the picture from the browser, which then treats it as audio. `qol.ts` keeps the
   screen on while a Kick recording or chat without video plays; not with only the sound.
+- `src/player/edits.ts` (`src/lib/cuts.ts`): a video from `data/edits.json` plays with the chat of the moments it shows. Its tape has a
+  clock of its own; chat, polls and read-outs are moved onto it as they load, so nothing else knows about the cuts. The bar
+  under it goes on in the whole stream, and a stream's CHAPTERS end with the videos cut from it.
 - `src/player/room.ts` (`src/lib/rooms.ts`): watching together, the ROOM tab. A room is a link (`&room=<id>`): play, pause, seeks,
   speed and the stream itself are shared, and people talk in a chat drawn by `chat.ts`'s `feed`. The server is the sign-in
   service's `auth/src/rooms.ts` over a WebSocket (`/dgg-dvr/auth/room`), in memory only, so a deploy of `auth/` drops

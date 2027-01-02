@@ -29,7 +29,7 @@ export const popped = () => document.documentElement.classList.contains("pop");
 let lastSent = 0;
 /** Called from the player's tick: where this tab is, for windows following it. */
 export function sayWhere(t: number): void {
-  if (popped() || !state.vod || !state.vod.start || !state.ready || Date.now() - lastSent < 250) return;
+  if (popped() || !state.vod || !state.vod.start || state.vod.cuts || !state.ready || Date.now() - lastSent < 250) return;
   lastSent = Date.now();
   const msg: Where = { from: me, w: wallAt(state.vod, 0, t), playing: playing(), rate: state.player!.getPlaybackRate(), sent: Date.now() };
   chan()?.postMessage(msg);

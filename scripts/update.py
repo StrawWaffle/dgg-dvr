@@ -23,6 +23,7 @@ auth service (auth/), so it stays out of this public repo. publish() commits it 
    Destiny.gg's polls from the archive, for the replay (scripts/polls.py),
    and deaths, donations, subs, pins, mutes and bans (scripts/events.py),
    and when each donation's TTS was read out (scripts/tts.py).
+   Which moments of his streams the videos on his YouTube channel were cut from (scripts/edits.py), a few a run.
 7. site/data/vods.json (scripts/build_index.py), then commit and push as
    StrawWaffle when anything changed (unless --no-push or DVR_PUSH=0).
 
@@ -66,7 +67,7 @@ KICK_CAPTIONS_MIN = float(os.environ.get("KICK_CAPTIONS_MIN", "0"))
 RETRY_CAPTIONS = 2 * 3600  # seconds before asking again about a recent video with none
 PUBLISHED = ["data/vods.json", "data/timing.json", "data/live.json", "data/live-sessions.json", "data/lwod.json", "data/lwod-months.json", "data/lwod-rows.json", "data/storyboards.json", "data/kick-parts.json",
              "site/data/vods.json", "site/data/embeds.json", "site/data/kick-vods.json", "site/data/emote-history",
-             "site/data/live-now.json", "site/data/polls", "site/data/events", "site/data/tts", "site/data/movies.json", "data/movie-lengths.json"]
+             "site/data/live-now.json", "site/data/polls", "site/data/events", "site/data/tts", "site/data/edits.json", "data/edits.json", "site/data/movies.json", "data/movie-lengths.json"]
 TRANSCRIPTS_REPO = transcripts.OUT  # data/transcripts, a repo of its own
 
 

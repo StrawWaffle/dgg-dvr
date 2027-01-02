@@ -12,6 +12,7 @@ import { pinned } from "./chat";
 import { runSearch } from "./search";
 import { showSpeedKey } from "./qol";
 import { open } from "./main";
+import { loadEdits, videoRows } from "./edits";
 
 export const chapterAt = (t: number) => {
   let i = -1;
@@ -80,6 +81,8 @@ function fillChapterList(quiet = false) {
     li.textContent = "From the Last Week on Destiny sheet as its editors write it: chapters show up a few minutes late and may still change.";
     list.append(li);
   }
+  const tape = state.vod;
+  void loadEdits().then(() => { if (state.vod === tape) { list.querySelectorAll(".vid, .vids-h").forEach((x) => x.remove()); list.append(...videoRows()); } });
   saveRules();
   if (!quiet) { showSide(side); return; }
   // Only the CHAPTERS tab: the panel showing stays as it is (a search isn't run again).
