@@ -50,6 +50,11 @@ class Edits(unittest.TestCase):
         self.assertEqual([edits.moment(v, t) for t in (0, 5400, 7000)], [1004, 6410, 8060])
         self.assertEqual(edits.cuts([[0, 100, "s", 500], [100, 7000, "s", 1000]], {"s": {"start": 0}}), [[0, 100, 500], [100, 7000, 1100]])
 
+    def test_lines_end_at_cuts(self):
+        words = [(0, "a"), (1, "b"), (2, "c"), (3, "d"), (4, "e")]
+        self.assertEqual(edits.transcripts.lines(words, [2, 4]), ["0\ta b", "2\tc d", "4\te"])
+        self.assertEqual(edits.transcripts.lines(words), ["0\ta b c d e"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -91,6 +91,8 @@ replays screen opens. `site/data/app.json` says which format they're in:
   own); where the offset between them changes, the video was cut. No AI, about a second a video; the captions are asked for one
   every 30 s, 8 a run, back to January 2026 (`data/edits.json`: what was tried). A video whose stream has no transcript yet is tried
   again for three weeks. `--again [ID ...]` places them anew from the captions kept in `data/captions`.
+  What a placed video says goes to `data/transcripts/edits/<id>.txt` for the player's SAID (the search over streams leaves these out). Chat and SAID
+  have a line at each cut saying how much was left out; in chat, a click on it shows what chat said there (cuts up to 10 minutes).
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into

@@ -4,7 +4,7 @@ import type { ChatMessage } from "../lib/types";
 import { EmoteHistory, HIST, type HistoryIndex, type HistoryNames } from "../lib/emotes";
 import { shortLink } from "../lib/links";
 import { fmt, iso, pad2 } from "../lib/time";
-import { prefZone, zoneParts } from "../lib/zones";
+import { prefZone, stamp, zoneParts } from "../lib/zones";
 import { says } from "../lib/chatwords";
 import { linkTag, mentionedWords, spoilerParts, type LinkTag } from "../lib/chattext";
 import { $ } from "../ui/dom";
@@ -12,7 +12,7 @@ import { now, state, vod, video, wall } from "./state";
 import { icon } from "../ui/display";
 import { copy, status } from "./deck";
 import { toast } from "./chapters";
-import { asks, cutChat, stretches, type Stretch } from "../lib/cuts";
+import { asks, clockOf, cutChat, gapText, gaps, stretches, type Cut, type Gap } from "../lib/cuts";
 import { EVENTS_FROM, amountStep, daysOf, dollars, isGuest, isMod, tierName, ttsUrl, withEvents, type EventRow } from "../lib/events";
 import { addToHeat, resetHeat } from "./heat";
 import { kickOpened } from "./kick";
@@ -120,14 +120,40 @@ async function eventsOf(from: number, to: number): Promise<EventRow[]> {
 }
 function fetchPiece(i: number): Promise<ChatMessage[]> {
   const from = vod().start! + i * PIECE, to = from + PIECE, asked = Date.now(), cuts = vod().cuts;
-  if (cuts) return cutPiece(stretches(cuts, i * PIECE, (i + 1) * PIECE));
+  if (cuts) return cutPiece(i, cuts);
   return fetchChat(from, to).then((list) => { if (to > asked / 1000 - 60) partial.set(i, asked); else partial.delete(i); return list; });
 }
 /** A piece of a video cut from streams: what was said in the moments it shows, one request after the other. */
-async function cutPiece(list: Stretch[]): Promise<ChatMessage[]> {
-  const all: ChatMessage[] = [];
-  for (const [from, to] of asks(list, PIECE)) all.push(...await fetchChat(from, to));
+async function cutPiece(i: number, cuts: Cut[]): Promise<ChatMessage[]> {
+  const a = i * PIECE, list = stretches(cuts, a, a + PIECE), all: ChatMessage[] = [], map = state.pieces;
+  const out = gaps(cuts).filter((g) => g.at >= a && g.at < a + PIECE && g.skip > 0 && g.skip <= LEFT_OUT);
+  for (const [from, to] of asks([...list, ...out], PIECE)) all.push(...await fetchChat(from, to));
+  if (state.pieces === map) for (const g of out) leftOut.set(g.at, all.filter((m) => m.ts >= g.from && m.ts < g.to && !(m.event && isMod(m.event.kind))));
   return cutChat(list, all);
+}
+// Where such a video was cut, chat has a line saying how much was; up to LEFT_OUT s, a click shows what chat said in it.
+const LEFT_OUT = 600;
+const leftOut = new Map<number, ChatMessage[]>(); // by the second of the video
+interface CutLine extends Gap { ts: number }
+function cutLines(a: number, b: number): CutLine[] { // as between()
+  const cuts = state.vod?.cuts;
+  return cuts ? gaps(cuts).map((g) => ({ ...g, ts: clockOf(cuts) + g.at })).filter((g) => g.ts > a && g.ts <= b) : [];
+}
+function cutLine(g: CutLine): HTMLLIElement {
+  const li = document.createElement("li"), msgs = leftOut.get(g.at) ?? [], what = gapText(g, (ts) => stamp(ts).slice(0, 10));
+  li.className = "cut";
+  if (!msgs.length) { li.textContent = what; return li; }
+  const b = document.createElement("button"), label = `${what} · ${msgs.length} ${msgs.length === 1 ? "MESSAGE" : "MESSAGES"}`;
+  let shown: HTMLElement[] = [];
+  const draw = () => { b.textContent = `${label} ${shown.length ? "▾" : "▸"}`; b.setAttribute("aria-expanded", String(!!shown.length)); b.title = shown.length ? "Hide them again" : "Show what chat said in the part that was cut"; };
+  b.type = "button"; draw();
+  b.onclick = () => {
+    if (shown.length) { shown.forEach((x) => x.remove()); shown = []; }
+    else { shown = msgs.map((m) => { const x = line({ ...m, ts: g.ts }); x.classList.add("was-cut"); return x; }); li.after(...shown); }
+    draw(); follows();
+  };
+  li.append(b);
+  return li;
 }
 function fetchChat(from: number, to: number): Promise<ChatMessage[]> {
   const events = eventsOf(from, to);
@@ -474,10 +500,12 @@ let lines: HTMLOListElement;
 /** Whether chat follows the newest line (scrolled up: it stays put). */
 export let pinned = true;
 
-function append(msgs: ChatMessage[], reset: boolean) {
+function append(msgs: ChatMessage[], cuts: CutLine[], reset: boolean) {
   if (reset) { lines.textContent = ""; combo = null; lastLone = null; }
   const frag = document.createDocumentFragment();
+  const cutsTo = (ts: number) => { while (cuts.length && cuts[0]!.ts <= ts) { endCombo(); lastLone = null; frag.append(cutLine(cuts.shift()!)); } };
   for (const m of msgs) {
+    cutsTo(m.ts);
     const lone = loneEmote(m);
     if (lone && combo && combo.emote === lone) { combo.count++; drawCombo(combo); continue; }
     if (lone && lastLone && lastLone.emote === lone) {
@@ -489,6 +517,7 @@ function append(msgs: ChatMessage[], reset: boolean) {
     frag.append(li);
     lastLone = lone ? { emote: lone, li } : null;
   }
+  cutsTo(Infinity);
   lines.append(frag);
   if (pinned) while (lines.children.length > KEEP) lines.firstElementChild!.remove();
   if (pinned) lines.scrollTop = lines.scrollHeight;
@@ -524,10 +553,11 @@ export function chatTick(t: number): void {
     }
     state.last = null;
   } else if (jumped) {
-    append(between(at - 120, at).slice(-150), true); // jumped: show what came just before
+    const msgs = between(at - 120, at).slice(-150); // jumped: show what came just before
+    append(msgs, cutLines(msgs.length === 150 ? msgs[0]!.ts : at - 120, at), true);
     state.last = at;
   } else if (at > state.last!) {
-    append(between(state.last!, at), false);
+    append(between(state.last!, at), cutLines(state.last!, at), false);
     state.last = at;
   }
 }
@@ -535,7 +565,7 @@ export function chatTick(t: number): void {
 /** Chat for the current tape: from where the video is now, then the rest in the background. */
 export function beginChat(t: number): void {
   state.pieces = new Map(); state.last = null; state.loadGen++;
-  partial.clear(); refreshing = -1; nicks.clear(); ttsOff();
+  partial.clear(); refreshing = -1; nicks.clear(); leftOut.clear(); ttsOff();
   resetHeat();
   stylesAt(wall(t || 0)); // the emotes and flairs of the moment, before the player is ready
   const v = vod();
@@ -546,12 +576,15 @@ export function beginChat(t: number): void {
   status();
 }
 
+/** Is the newest line in view? If not, chat stays where it is until RESUME. */
+function follows() {
+  pinned = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
+  $("resume").hidden = pinned;
+}
+
 export function initChat(): void {
   lines = $<HTMLOListElement>("lines");
-  lines.addEventListener("scroll", () => {
-    pinned = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
-    $("resume").hidden = pinned;
-  });
+  lines.addEventListener("scroll", follows);
   lines.addEventListener("click", (e) => {
     const sp = (e.target as Element).closest(".spoiler");
     if (sp && !(e.target as Element).closest("a")) sp.classList.toggle("shown");

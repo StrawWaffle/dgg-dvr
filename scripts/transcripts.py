@@ -71,14 +71,14 @@ def words_for(video):
     return fallback
 
 
-def lines(words):
-    """Words as "<second>\t<text>" lines, a new line every LINE seconds or at a long pause."""
-    out, start, cur, last = [], None, [], None
+def lines(words, breaks=()):
+    """Words as "<second>\t<text>" lines, a new line every LINE seconds, at a long pause or at one of `breaks` (seconds)."""
+    out, start, cur, last, breaks = [], None, [], None, sorted(breaks)
     for t, w in sorted(words, key=lambda x: x[0]):
         w = w.replace("\t", " ").replace("\n", " ").strip()
         if not w or w in ("[Music]", "[Applause]"):
             continue
-        if cur and (t - start >= LINE or t - last > 3):
+        if cur and (t - start >= LINE or t - last > 3 or any(start < b <= t for b in breaks)):
             out.append(f"{int(start)}\t{' '.join(cur)}")
             cur = []
         if not cur:
@@ -90,16 +90,16 @@ def lines(words):
     return out
 
 
-def save(tape, words):
+def save(tape, words, breaks=()):
     """data/transcripts/<tape>.txt from (seconds, word) pairs; False if there were no words."""
     # As transcribed: the repo's pre-commit hook leaves data/transcripts alone (the owner's call,
     # 6 Dec 2026), so nothing is blanked here.
-    text = lines(words) if words else None
+    text = lines(words, breaks) if words else None
     if not text:
         return False
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / tape).parent.mkdir(parents=True, exist_ok=True)
     # Written beside the cache and moved in whole: a publish (or a pull) never sees half a file.
-    tmp = ROOT / "data" / "cache" / f"{tape}.txt.tmp"
+    tmp = ROOT / "data" / "cache" / f"{tape.replace('/', '-')}.txt.tmp"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
     with WRITE_LOCK:

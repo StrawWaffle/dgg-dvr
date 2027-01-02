@@ -554,6 +554,12 @@ html.mini #clip-bar, html.pop #clip-bar { display: none; }
 }
 #chat-menu .sizes button[aria-pressed="true"] { background: var(--vfd); color: var(--glass); border-color: var(--vfd); }
 /* Search this stream's chat. */
+/* Where a video cut from streams was cut, in chat and SAID. */
+:is(#lines, #read-list) li.cut { display: flex; align-items: center; gap: 8px; padding: 4px 10px; color: var(--muted); font: 11px/1.6 var(--mono); letter-spacing: .04em; white-space: nowrap; }
+:is(#lines, #read-list) li.cut::before, :is(#lines, #read-list) li.cut::after { content: ""; flex: 1; border-top: 1px dashed var(--line-strong); }
+#lines li.cut button { padding: 2px 4px; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+#lines li.cut button:hover, #lines li.cut button[aria-expanded="true"] { color: var(--vfd); }
+#lines li.was-cut { box-shadow: inset 2px 0 var(--line-strong); opacity: .75; }
 /* SAID: the transcript, following the video (readalong.ts). */
 #read-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 #read-list { position: relative; list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; font-size: 13px; }

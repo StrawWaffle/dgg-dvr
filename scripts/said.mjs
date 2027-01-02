@@ -18,6 +18,8 @@
 //                             the same index over every stream, for admins only (auth/). The one at
 //                             data/said/ has Destiny's own streams only (DESTINY: dy, dk), for the people
 //                             on the search list (owner, 19 Dec 2026). Both read the same t/.
+// The videos cut from streams (data/transcripts/edits/<id>.txt, scripts/edits.py) have their lines in t/ and are in
+// streams.json, for the player; the indexes leave them out, as the stream they're from is there.
 // Words in too many minutes to be worth a lookup (STOP) are left out of the index; a search uses
 // the rest.
 import { createHash } from "node:crypto";
@@ -39,14 +41,16 @@ const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
 export const DESTINY = new Set(["dy", "dk"]);
 
 /** Map of published path -> text, from the transcripts of the streams in vods and the other tapes (newest first). */
-export function saidFiles(vods, transcripts, tapes = {}) {
+export function saidFiles(vods, transcripts, tapes = {}, edits = new Map()) {
   const files = new Map();
+  // One that's also here as a video chat embedded: the lines with the cuts.
+  transcripts = new Map([...transcripts].map(([id, text]) => [id, edits.get(id) ?? text]));
   const extra = Object.entries(tapes).filter(([id]) => transcripts.has(id)).map(([id, t]) => ({ id, start: t.start, cat: t.cat, t }));
   const streams = vods.filter((v) => transcripts.has(v.id)).map((v) => ({ id: v.id, start: v.start, cat: "dy" }))
     .concat(extra).sort((a, b) => b.start - a.start);
-  const meta = [];
-  for (const v of streams) {
-    const text = transcripts.get(v.id);
+  const meta = [], videos = [...edits.keys()].filter((id) => !streams.some((v) => v.id === id));
+  for (const v of [...streams, ...videos.map((id) => ({ id, cat: "", start: 0 }))]) {
+    const text = transcripts.get(v.id) ?? edits.get(v.id);
     const hours = new Map();
     let last = 0;
     for (const line of text.split("\n")) {
@@ -65,7 +69,7 @@ export function saidFiles(vods, transcripts, tapes = {}) {
     for (let i = 0; i < n; i++) files.set(`data/said/t/${v.id}/${i}.txt`, (hours.get(i) || []).join("\n"));
     meta.push([v.id, n, h, v.cat, v.start]);
   }
-  const all = index(files, "data/said/all/", meta, transcripts);
+  const all = index(files, "data/said/all/", meta.filter((m) => m[3]), transcripts);
   const destiny = index(files, "data/said/", meta.filter((m) => DESTINY.has(m[3])), transcripts);
   const v = hash([...files.values()].join("\u0000"));
   const info = {};
@@ -117,5 +121,7 @@ export async function saidFilesFrom(transcriptsDir, vodsPath) {
   const transcripts = new Map();
   for (const f of names) if (f.endsWith(".txt")) transcripts.set(f.slice(0, -4), await readFile(join(transcriptsDir, f), "utf8"));
   const tapes = JSON.parse(await readFile(join(transcriptsDir, "tapes.json"), "utf8").catch(() => "{}"));
-  return saidFiles(vods, transcripts, tapes);
+  const edits = new Map(), dir = join(transcriptsDir, "edits");
+  for (const f of await readdir(dir).catch(() => [])) if (f.endsWith(".txt")) edits.set(f.slice(0, -4), await readFile(join(dir, f), "utf8"));
+  return saidFiles(vods, transcripts, tapes, edits);
 }

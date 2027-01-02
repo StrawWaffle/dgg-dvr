@@ -28,12 +28,28 @@ export function stretches(cuts: Cut[], a = 0, b = Infinity): Stretch[] {
   }
   return out;
 }
+/** A cut at second `at` of the video: how much of the stream is left out there, in seconds (below 0: it goes back), from..to
+ * in real time. */
+export interface Gap { at: number; skip: number; from: number; to: number }
+export const gaps = (cuts: Cut[]): Gap[] => cuts.slice(1).flatMap(([at, , to], i) => {
+  const [a, b, m] = cuts[i]!, from = m + b - a, skip = Math.round(to - from);
+  return skip ? [{ at, skip, from, to }] : [];
+});
+const DAY = 6 * 3600; // further apart than this: another stream
+/** "9 SECONDS CUT"; `date` names the day of a moment, for a cut to another stream. */
+export function gapText({ skip, to }: Gap, date: (ts: number) => string): string {
+  const s = Math.abs(skip), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  if (s > DAY) return `CUT TO ${date(to)}`;
+  const long = s < 60 ? `${s} ${s === 1 ? "SECOND" : "SECONDS"}` : h ? `${h} H${m ? ` ${m} MIN` : ""}` : `${m} MIN${s % 60 ? ` ${s % 60} S` : ""}`;
+  return skip < 0 ? `BACK ${long}` : `${long} CUT`;
+}
 /** What to ask the chat logs for: these stretches, those near each other together (up to `most` seconds). */
-export function asks(list: Stretch[], most: number, near = 600): [from: number, to: number][] {
+export function asks(list: Pick<Stretch, "from" | "to">[], most: number, near = 600): [from: number, to: number][] {
   const out: [number, number][] = [];
   for (const { from, to } of [...list].sort((x, y) => x.from - y.from)) {
     const last = out.at(-1), a = Math.floor(from), b = Math.ceil(to);
-    if (last && a - last[1] <= near && Math.max(b, last[1]) - last[0] <= most) last[1] = Math.max(last[1], b); else out.push([a, b]);
+    if (last && a - last[1] <= near && Math.max(b, last[1]) - last[0] <= most) last[1] = Math.max(last[1], b);
+    else if (!last || b > last[1]) out.push([last ? Math.max(a, last[1]) : a, b]); // never the same second twice
   }
   return out;
 }

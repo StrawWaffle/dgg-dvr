@@ -1,16 +1,19 @@
 // SAID beside the video: the stream's transcript (the lines the search uses, data/said/t/<id>/<hour>.txt,
 // one per ~10 s), following playback. The playing line is marked and kept in view; scrolling the
 // list stops that until BACK TO NOW. A click on a line plays from there. The tab shows only for
-// tapes with a transcript: Destiny's YouTube uploads and Kick recordings (kick-<id>) alike.
+// tapes with a transcript: Destiny's YouTube uploads and Kick recordings (kick-<id>) alike. A video cut
+// from streams has its own, with a line where it was cut.
 import type { Line } from "../lib/query";
+import { gapText, gaps } from "../lib/cuts";
 import { fmt } from "../lib/time";
+import { stamp } from "../lib/zones";
 import { $ } from "../ui/dom";
 import { state } from "./state";
 import { setHasSaid, showSide, side } from "./chapters";
 
 const said = () => import("../lib/said"); // loaded as a tape opens, to see whether it has a transcript
 let lineAt: (list: Line[], t: number) => number = () => -1;
-let lines: Line[] = [];
+let lines: Line[] = [], rows: HTMLLIElement[] = []; // each line's
 let forId = "", loading = "", nowAt = -1, follow = true, ownScroll = 0;
 
 /** Called from open() for each new tape: is there a transcript? */
@@ -35,14 +38,19 @@ async function load(id: string) {
   let limited = false;
   const got = t ? (await Promise.all(Array.from({ length: t.hours }, (_, h) => lib.hour(id, h).catch((e) => { if (e instanceof lib.Refused) limited = true; return []; })))).flat() : [];
   if (state.vod?.id !== id) return;
-  lines = got; forId = id; nowAt = -1;
+  lines = got; forId = id; nowAt = -1; rows = [];
+  const cuts = gaps(state.vod.cuts ?? []);
   const list = $("read-list"), frag = document.createDocumentFragment();
   lines.forEach((l, i) => {
+    while (cuts.length && cuts[0]!.at <= l.t) {
+      const cut = document.createElement("li");
+      cut.className = "cut"; cut.textContent = gapText(cuts.shift()!, (ts) => stamp(ts).slice(0, 10)); frag.append(cut);
+    }
     const li = document.createElement("li"), b = document.createElement("button");
     b.type = "button"; b.dataset.i = String(i);
     const ts = document.createElement("span"); ts.className = "t"; ts.textContent = fmt(l.t);
     const x = document.createElement("span"); x.className = "x"; x.textContent = l.text;
-    b.append(ts, x); li.append(b); frag.append(li);
+    b.append(ts, x); li.append(b); frag.append(li); rows.push(li);
   });
   list.replaceChildren(frag);
   if (!lines.length) {
@@ -69,7 +77,7 @@ export function saidTick(t: number): void {
   if (i !== nowAt) {
     const first = nowAt === -1;
     list.querySelector("li.now")?.classList.remove("now");
-    const li = list.children[i];
+    const li = rows[i];
     li?.classList.add("now");
     nowAt = i;
     if (li && follow) scrollTo(li, first);
@@ -92,7 +100,7 @@ export function initSaid(): void {
   list.addEventListener("scroll", () => { if (performance.now() - ownScroll > 800) stop(); }, { passive: true });
   back.onclick = () => {
     follow = true; back.hidden = true;
-    const li = list.children[nowAt];
+    const li = rows[nowAt];
     if (li) scrollTo(li, false);
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asks, clockOf, cutChat, cutPolls, cutReads, editsFrom, momentAt, stretches, type Cut } from "../src/lib/cuts";
+import { asks, clockOf, cutChat, cutPolls, cutReads, editsFrom, gapText, gaps, momentAt, stretches, type Cut } from "../src/lib/cuts";
 
 // A teaser from later on, the start, a jump ahead, then 20 s from elsewhere, and another day.
 const CUTS: Cut[] = [[0, 30, 5000], [30, 130, 1000.4], [130, 200, 1200.4], [220, 300, 90000]];
@@ -18,7 +18,16 @@ describe("a video cut from streams", () => {
   });
   it("asks for stretches near each other at once", () => {
     expect(asks(stretches(CUTS), 1800)).toEqual([[1000, 1271], [5000, 5030], [90000, 90080]]);
-    expect(asks([{ from: 0, to: 1000, add: 0 }, { from: 1100, to: 2000, add: 0 }], 1800)).toEqual([[0, 1000], [1100, 2000]]);
+    expect(asks([{ from: 0, to: 1000 }, { from: 1100, to: 2000 }], 1800)).toEqual([[0, 1000], [1100, 2000]]);
+  });
+  it("never asks for a second twice", () => {
+    expect(asks([{ from: 0, to: 1700.5 }, { from: 1700.5, to: 1900 }, { from: 1750, to: 1800 }], 1800)).toEqual([[0, 1701], [1701, 1900]]);
+  });
+  it("says how much each cut leaves out", () => {
+    const g = gaps([...CUTS, [300, 310, 90089]]);
+    expect(g.map((x) => [x.at, x.skip])).toEqual([[30, -4030], [130, 100], [220, 88730], [300, 9]]);
+    expect(g.map((x) => gapText(x, (ts) => `D${ts}`))).toEqual(["BACK 1 H 7 MIN", "1 MIN 40 S CUT", "CUT TO D90000", "9 SECONDS CUT"]);
+    expect(gaps([[0, 10, 100], [10, 20, 110.2]])).toEqual([]);
   });
   it("polls and donations read out", () => {
     const start = clockOf(CUTS), s = stretches(CUTS);

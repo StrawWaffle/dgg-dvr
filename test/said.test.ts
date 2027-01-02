@@ -100,6 +100,17 @@ describe("transcript search", () => {
     expect(postings(files.get(`data/said/i/${shardOf(ix.shards, "ukraine")}.txt`)!, "ukraine")[0]).toBe(0); // the Kick copy is stream 0
   });
 
+  it("has the lines of a video cut from streams for the player, and leaves it out of the search", () => {
+    const files: Map<string, string> = saidFiles(vods, transcripts, {}, new Map([["cut", "3\tUkraine, cut down.\n3601\tMore."]]));
+    expect(files.get("data/said/t/cut/1.txt")).toBe("3601\tMore.");
+    expect(JSON.parse(files.get("data/said/streams.json")!).streams.map((s: unknown[]) => s.slice(0, 2))).toEqual([["new", 1], ["old", 2], ["cut", 2]]);
+    for (const dir of ["", "all/"]) {
+      const ix: SaidIndex = JSON.parse(files.get(`data/said/${dir}index.json`)!);
+      expect(ix.streams.map((s) => s[0])).toEqual(["new", "old"]);
+      expect(postings(files.get(`data/said/${dir}i/${shardOf(ix.shards, "ukraine")}.txt`)!, "ukraine")).toEqual([0, MINUTES, MINUTES + 1]);
+    }
+  });
+
   it("keeps the embedded channels out of the index for search access; admins' all/ has every stream", () => {
     const tapes = {
       "kick-dd": { cat: "dk", channel: "destiny", title: "Kick copy", start: 2500, end: 2600 },

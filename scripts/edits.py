@@ -9,6 +9,9 @@ and Kick's or our own for a stream YouTube's are missing for). Runs of N words t
 where the offset changes, the video was cut. Videos it can't place (no transcript of that stream yet) are tried again for
 RETRY days.
 
+What each says, for the player's SAID, goes to data/transcripts/edits/<id>.txt: its own captions, with a new line at each
+cut. In a folder of its own, so the search over the streams doesn't find everything twice.
+
 Captions come from YouTube, one track a video, PACE seconds apart and PER_RUN a run, newest first, back to FIRST;
 a refusal (429, a bot check) stops the run. They're kept in data/captions; what was tried is in data/edits.json.
 
@@ -183,6 +186,11 @@ class Streams:
         return self.runs
 
 
+def write_said(video, edit):
+    cap = json.loads((captions.CAPTIONS / f"{video}.en.json").read_text(encoding="utf8"))
+    return transcripts.save(f"edits/{video}", transcripts.vtt_words(cap["vtt"]), [a for a, _, _ in edit["c"]])
+
+
 def place(video, streams):
     """What edits.json says of a video whose captions are in, and how much of it was placed."""
     cap = json.loads((captions.CAPTIONS / f"{video}.en.json").read_text(encoding="utf8"))
@@ -214,8 +222,10 @@ def main():
         tried[v] = {"p": got["p"], "part": round(part, 2), "at": int(now)}
         if part >= COVERED:
             edits[v] = got
+            write_said(v, got)
         else:
             edits.pop(v, None)
+            (transcripts.OUT / "edits" / f"{v}.txt").unlink(missing_ok=True)
         save(TRIED, tried, indent=0)
         save(OUT, dict(sorted(edits.items(), key=lambda x: -x[1]["p"])), separators=(",", ":"))
         print(f"edits: {v} {part:.0%} in {len(got['c'])} pieces: {got['t'][:60]}", flush=True)
@@ -224,6 +234,9 @@ def main():
         for v in args[args.index("--again") + 1:] or [v for v in tried if here(v)]:
             search(v)
         return
+    for v in edits:
+        if here(v) and not (transcripts.OUT / "edits" / f"{v}.txt").exists():
+            write_said(v, edits[v])
     again = {v for v, x in tried.items() if x.get("part", 1) < 0.9 and now - x["p"] < RETRY * 86400 and now - x["at"] > 5 * 3600}
     for v in again:  # its stream's transcript may have come since
         if here(v):
