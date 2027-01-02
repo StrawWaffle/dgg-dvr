@@ -83,3 +83,24 @@ export function sheetNote(now, nowS) {
   }
   return { warn: false, text: `${n} ${n === 1 ? "row" : "rows"} in the sheet. ${read}` };
 }
+
+/** Kick's recording of a stream, from the site's kick-vods.json ([channel, start, end, deleted at, playlist, ...]): its id is in the stream's. */
+export function kickOf(stream, recordings, now) {
+  const r = recordings.find((x) => stream.id === "kick-" + /\/([\w-]+)\/media\//.exec(x[4])?.[1]);
+  return r && r[3] > now ? r[4] : null;
+}
+
+/** The YouTube upload with a stream in it, from the site's vods.json, and what to add to the recording's time: { id, shift }. An
+ * upload can join several recordings, with seconds of the stream missing at each join ([time in the upload, seconds]). */
+export function uploadOf(stream, vods) {
+  if (!stream.start) return null;
+  let best = null;
+  for (const v of vods) {
+    if (!v.start || !v.duration) continue;
+    let at = stream.start - v.start; // the recording's start in the upload
+    for (const [t, gone] of v.joins || []) if (at >= t + gone - 30) at -= gone;
+    if (at < -60 || at > v.duration - 60) continue;
+    if (!best || Math.abs(at) < Math.abs(best.shift)) best = { id: v.id, shift: at };
+  }
+  return best;
+}

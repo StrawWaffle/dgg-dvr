@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openDb } from "../src/db.ts";
-import { clock, parseClock, phrases, sameEnds, rowsText, sheetNote, startGap } from "../src/tag-lib.js";
+import { clock, kickOf, parseClock, phrases, sameEnds, rowsText, sheetNote, startGap, uploadOf } from "../src/tag-lib.js";
 import { setup, stream } from "./setup.ts";
 
 const words = (piece: number, t: number, text: string, w?: number[]) => ({ stream: "kick-rec1", piece, t, text, ...(w ? { w } : {}) });
@@ -152,4 +152,21 @@ test("Whisper's line takes the place of Kick's caption and isn't replaced by it,
   await ingest({ streams: [stream()], lines: [words(0, 1, "helo their"), words(1, 13, "next one")] });
   const { lines } = await (await req("/api/tag/lines?stream=kick-rec1", { cookie: admin })).json() as { lines: { piece: number; text: string }[] };
   assert.deepEqual(lines.sort((a, b) => a.piece - b.piece).map((l) => l.text), ["Hello there.", "next one"]);
+});
+
+test("a stream's video: Kick's recording until it's deleted, then the upload it's in", async () => {
+  const url = (id: string) => `https://stream.kick.com/a/ivs/v1/1/2/2027/1/1/21/36/${id}/media/hls/master.m3u8`;
+  const recs = [["someone", 1, 2, 900, url("other")], ["destiny", 1, 2, 900, url("rec1")]];
+  assert.equal(kickOf({ id: "kick-rec1" }, recs, 800), url("rec1"));
+  assert.equal(kickOf({ id: "kick-rec1" }, recs, 900), null);
+  assert.equal(kickOf({ id: "kick-rec" }, recs, 800), null);
+  // 15 and 16 Dec 2026: one upload of two recordings, 78 seconds missing between them.
+  const vods = [{ id: "joined", start: 1797366966, duration: 32972, joins: [[24212, 78]] }, { id: "next", start: 1797466966, duration: 5000 }, { id: "unknown", start: null, duration: 99 }];
+  assert.deepEqual(uploadOf({ start: 1797366966 }, vods), { id: "joined", shift: 0 });
+  assert.deepEqual(uploadOf({ start: 1797366966 + 24290 }, vods), { id: "joined", shift: 24212 });
+  assert.deepEqual(uploadOf({ start: 1797466968 }, vods), { id: "next", shift: 2 });
+  assert.equal(uploadOf({ start: 1797420000 }, vods), null);
+  const r = await setup().req("/tag/hls.js");
+  assert.match(r.headers.get("content-type")!, /javascript/);
+  assert.match(await r.text(), /Hls/);
 });

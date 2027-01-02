@@ -1,7 +1,8 @@
 // The tagging page, for the people who write the Last Week on Destiny sheet (role "editor") and
 // admins: the live transcript of Destiny's own streams, where a click on a line makes a row (time,
 // subject, topic) to paste into the sheet. Rows stay in the browser; nothing here writes to the sheet.
-//   GET /tag               the page (tag-lib.js, tag-client.js and tag-suggest.js, inlined)
+//   GET /tag               the page (tag-lib.js, tag-client.js, tag-suggest.js and tag-video.js, inlined)
+//   GET /tag/hls.js        what plays Kick's recordings there
 //   GET /api/tag/streams   Destiny's streams with a transcript, newest first
 //   GET /api/tag/lines     one stream's lines by cursor: stream=, since= (as /api/live/lines)
 // Only the channel "destiny" is answered: the other channels' transcripts are for admins (live.ts).
@@ -19,7 +20,10 @@ const CHANNEL = "destiny";
 const MAX_LINES = 2000; // about seven hours of a stream
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
-const SCRIPT = ["tag-lib", "tag-client", "tag-suggest"].map((n) => read(`./${n}.js`)).join("\n");
+const SCRIPT = ["tag-lib", "tag-client", "tag-suggest", "tag-video"].map((n) => read(`./${n}.js`)).join("\n");
+
+// Its own file at a fixed version: 300 KB only the page needs, kept by browsers for a week.
+const HLS = readFileSync(new URL("../node_modules/hls.js/dist/hls.light.min.js", import.meta.url), "utf8").replace(/\n\/\/# sourceMappingURL=.*\s*$/, "\n");
 
 export interface TagDeps { db: Db; env: Env; now: () => number; viewer: (c: Context) => Viewer | null }
 
@@ -45,6 +49,8 @@ export function tagRoutes(app: Hono, { db, env, now, viewer }: TagDeps) {
       worker: { lastSeen: seen, up },
     });
   });
+
+  app.get("/tag/hls.js", (c) => c.body(HLS, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=604800" }));
 
   app.get("/api/tag/lines", (c) => {
     if (!editor(c)) return c.json({ error: "LWOD editors only" }, 403);
@@ -128,7 +134,23 @@ button:focus-visible, select:focus-visible, a:focus-visible, #lines:focus-visibl
 .sug .more p { margin: 0 0 6px; }
 .sug .opts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .sug .opts button { padding: 4px 6px; font: 13px/1.3 system-ui, sans-serif; letter-spacing: 0; text-align: left; overflow-wrap: anywhere; }
+#player { margin-bottom: 10px; }
+#video { aspect-ratio: 16 / 9; max-height: 46vh; max-width: 100%; margin: 0 auto; background: #000; }
+#video video, #video iframe { width: 100%; height: 100%; display: block; border: 0; }
+#vbar, #vtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#vbar { margin-top: 6px; }
+#vbar button { padding: 6px 9px; }
+#vbar select { padding: 4px 6px; }
+#vtime { font: 13px/1 ui-monospace, monospace; color: var(--muted); margin: 0 4px; }
+.withvideo #lines { height: calc(54vh - 190px); min-height: 200px; }
+#lines > button.said { color: var(--vfd); }
+.fine .play { margin-left: auto; padding: 6px 9px; }
 @media (max-width: 900px) {
+  .withvideo, .withvideo > section:first-child { display: contents; } /* so the video stays at the top over the rows too */
+  .withvideo h2 { margin-top: 24px; }
+  .withvideo #player { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
+  #video { max-height: 34vh; }
+  .withvideo #lines { height: 40vh; }
   .withsug { max-height: none; }
   .cols { grid-template-columns: minmax(0, 1fr); }
   #lines { height: 48vh; min-height: 240px; }

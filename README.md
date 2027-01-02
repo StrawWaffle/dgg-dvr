@@ -339,6 +339,18 @@ with its time, a subject and a topic, to paste into the Last Week on Destiny she
   (Miami, 20 minutes either way), since the editors sometimes leave `youtu.be/TBD3` in until after the
   stream (24 Dec 2026: no live chapters at all); else a placeholder being filled in.
 
+### The stream's video
+
+Since 2 Jan 2027, above the transcript (`auth/src/tag-video.js`): Kick's recording, played by hls.js (`/tag/hls.js`, from the
+service's own `node_modules`), or its YouTube upload once Kick has deleted it, after about 30 days.
+
+- The recording is found by the id in the stream's own id: `/now.json` for the newest, else the site's `data/kick-vods.json`. The
+  upload is the one in `data/vods.json` whose time covers the stream's start, joins counted (`kickOf` and `uploadOf` in `tag-lib.js`).
+- A click on a line or a suggestion plays it from 3 seconds before. While he's live that only happens once the video has been
+  started: the editor is likely watching him elsewhere. Nothing of the video is loaded before it's asked for.
+- PLAY FROM HERE under a row, ROW HERE (R) makes one at the time playing, J and L go 10 seconds, K pauses. The line being said is lit.
+- HIDE VIDEO gives the transcript the room back; it and the volume are kept in the browser (`localStorage dvr:tagvideo`).
+
 ### Suggested rows, and Whisper's lines
 
 Since 2 Jan 2027 the tagging page also shows suggested rows, for the same people: a private service on the home server

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
+    "hls.js": "1.5.17",
     "hono": "4.13.23",
     "ws": "8.23.4"
   },

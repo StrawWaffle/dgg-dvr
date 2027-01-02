@@ -36,7 +36,8 @@ const PRIVACY = `<h2>PRIVACY</h2>
 <code>dvr_session</code>, for 30 days or until you sign out. Your browser also remembers that you may search
 (<code>dvr:said</code>), so the overview knows to show the search. Nothing from destiny.gg beyond your name and ID is asked for or kept.
 The site's admins see who has signed in. The tagging page keeps the rows you make in your browser
-(<code>dvr:tags</code>), not on the server. Signing out ends the session; to have your record removed, write to
+(<code>dvr:tags</code>), not on the server, and your volume there (<code>dvr:tagvideo</code>); its video comes from Kick, or from YouTube once
+Kick has deleted it, so they see your IP address. Signing out ends the session; to have your record removed, write to
 <a href="mailto:strawwaffle.dev@proton.me">strawwaffle.dev@proton.me</a>.</p>
 <p class="muted">Without signing in, each stream's transcript can still be read in its player, up to 20 different streams an hour from
 one address. To count that, the server holds your IP address and which transcripts you opened, in memory only, for an hour.
