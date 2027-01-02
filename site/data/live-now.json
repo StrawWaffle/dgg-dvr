@@ -1,5 +1,5 @@
 {
- "live": true,
+ "live": false,
  "start": 1798839428,
  "kick_start": 1798839428,
  "youtube": "v-Xq6W9Ksh0",
@@ -7,6 +7,7 @@
  "title": "bing chillin' | Vibe Codin' Session 4",
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2027/1/1/21/36/liNoQ3AMPZdP/media/hls/master.m3u8",
  "kick_id": "01a2d32f-63a0-7c68-bf15-bd8d29af6503",
+ "ended": 1798863755,
  "embeds": [
   {
    "channel": "dariusirl",
@@ -21,5 +22,5 @@
    "title": "Chill Stream, Attempting to Debate Destiny Again, Maybe Gaming Later"
   }
  ],
- "checked": 1798863562
+ "checked": 1798863755
 }
