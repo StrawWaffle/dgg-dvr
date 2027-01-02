@@ -1,7 +1,7 @@
 // The tagging page, for the people who write the Last Week on Destiny sheet (role "editor") and
 // admins: the live transcript of Destiny's own streams, where a click on a line makes a row (time,
 // subject, topic) to paste into the sheet. Rows stay in the browser; nothing here writes to the sheet.
-//   GET /tag               the page (tag-lib.js and tag-client.js, inlined)
+//   GET /tag               the page (tag-lib.js, tag-client.js and tag-suggest.js, inlined)
 //   GET /api/tag/streams   Destiny's streams with a transcript, newest first
 //   GET /api/tag/lines     one stream's lines by cursor: stream=, since= (as /api/live/lines)
 // Only the channel "destiny" is answered: the other channels' transcripts are for admins (live.ts).
@@ -13,16 +13,18 @@ import type { Db } from "./db.ts";
 import type { Env } from "./env.ts";
 import { WORKER_GONE_MS, linesSince, workerSeen } from "./live.ts";
 import { esc, shell } from "./pages.ts";
+import { suggestRoutes } from "./suggest.ts";
 
 const CHANNEL = "destiny";
 const MAX_LINES = 2000; // about seven hours of a stream
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
-const SCRIPT = `${read("./tag-lib.js")}\n${read("./tag-client.js")}`;
+const SCRIPT = ["tag-lib", "tag-client", "tag-suggest"].map((n) => read(`./${n}.js`)).join("\n");
 
 export interface TagDeps { db: Db; env: Env; now: () => number; viewer: (c: Context) => Viewer | null }
 
 export function tagRoutes(app: Hono, { db, env, now, viewer }: TagDeps) {
+  suggestRoutes(app, { db, env, now, viewer });
   const editor = (c: Context) => { const v = viewer(c); return v?.editor ? v : null; };
 
   app.get("/tag", (c) => {
@@ -111,7 +113,23 @@ header > a { margin-left: auto; }
 .step { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; }
 #copied { margin-top: 10px; }
 button:focus-visible, select:focus-visible, a:focus-visible, #lines:focus-visible { outline: 2px solid var(--vfd); outline-offset: -2px; }
+[hidden] { display: none !important; }
+#sugbar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 8px; }
+#sugbar button { padding: 6px 9px; }
+.withsug { max-height: calc(100vh - 290px); min-height: 280px; overflow-y: auto; border-top: 1px solid var(--line); }
+.sug { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.sug .s { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.sug .what { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 8px; text-align: left; background: none; border: 0; padding: 5px 4px; font: inherit; letter-spacing: 0; color: var(--muted); overflow-wrap: anywhere; }
+.sug .what:hover, .sug.open .what { color: var(--text); }
+.sug time { font: 13px/1.6 ui-monospace, monospace; }
+.sug b { font-weight: 600; color: var(--text); }
+.sug .s > button:not(.what) { padding: 6px 9px; }
+.sug .more { padding: 2px 4px 10px calc(9ch + 12px); overflow-wrap: anywhere; }
+.sug .more p { margin: 0 0 6px; }
+.sug .opts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.sug .opts button { padding: 4px 6px; font: 13px/1.3 system-ui, sans-serif; letter-spacing: 0; text-align: left; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
+  .withsug { max-height: none; }
   .cols { grid-template-columns: minmax(0, 1fr); }
   #lines { height: 48vh; min-height: 240px; }
   .tag .f { grid-template-columns: auto 84px 1fr auto; }

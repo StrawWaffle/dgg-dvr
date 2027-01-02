@@ -66,6 +66,13 @@ export function openDb(path: string): Db {
       UNIQUE (stream, piece)
     );
     CREATE INDEX IF NOT EXISTS live_lines_stream ON live_lines(stream, piece);
+    -- Rows suggested for the LWOD sheet (suggest.ts), a stream's latest set as sent.
+    CREATE TABLE IF NOT EXISTS live_suggest (
+      stream TEXT PRIMARY KEY REFERENCES live_streams(id) ON DELETE CASCADE,
+      upto REAL NOT NULL,              -- seconds into the recording the rows reach
+      rows TEXT NOT NULL,              -- JSON: suggest.ts's Suggestion[]
+      updated INTEGER NOT NULL
+    );
     -- Personal tokens for the admin API (scripts, agents). Only the hash is kept.
     CREATE TABLE IF NOT EXISTS api_tokens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,6 +127,7 @@ export function openDb(path: string): Db {
   };
   add("whitelist", "role", "TEXT NOT NULL DEFAULT 'search'");
   add("live_lines", "w", "TEXT");
+  add("live_lines", "via", "TEXT NOT NULL DEFAULT ''"); // 'whisper': kept when Kick's caption for the piece comes (again)
   add("users", "flairs", "TEXT NOT NULL DEFAULT ''"); // as destiny.gg names them (flair13 …), at the last sign-in: a room's chat shows them
   return db;
 }

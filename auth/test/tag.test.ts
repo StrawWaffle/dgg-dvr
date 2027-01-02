@@ -115,3 +115,41 @@ test("the sheet's warning", () => {
   assert.deepEqual([fine.warn, fine.text], [false, "1 row in the sheet. Sheet read just now."]);
   assert.match(sheetNote({ ...now, chapters_sheet: null }, 1000 + 1800)!.text, /30 minutes ago/);
 });
+
+const row = (over: Record<string, unknown> = {}) => ({ id: "a1", t: 60, subject: "Watching", topic: "A video", sure: true, why: ["Open in his browser: youtube.com"], options: ["Else"], voice: 3, ...over });
+
+test("suggested rows come from the home server only, and go to editors and admins only", async () => {
+  const { req, signIn, ingest, post } = setup();
+  await ingest({ streams: [stream(), stream({ id: "kick-other", channel: "someone", source: "embed" })], lines: [words(0, 1, "hello")] });
+  const admin = await signIn("1:Admin"), editor = await signIn("2:Editor"), searcher = await signIn("3:Searcher"), nobody = await signIn("4:Nobody");
+  await post("/api/whitelist", { username: "Editor", role: "editor" }, admin);
+  await post("/api/whitelist", { username: "Searcher" }, admin);
+  const send = (body: unknown, token = "i".repeat(40)) => req("/api/live/suggest", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const get = async (cookie?: string, id = "kick-rec1") => req(`/api/tag/suggestions?stream=${id}`, { cookie });
+
+  assert.deepEqual(await (await get(editor)).json(), { rows: [], upto: null, updated: null });
+  assert.equal((await send({ stream: "kick-rec1", upto: 100, rows: [row()] }, "x".repeat(40))).status, 401);
+  assert.equal((await post("/api/live/suggest", { stream: "kick-rec1", upto: 100, rows: [row()] }, admin)).status, 401);
+  assert.equal((await send({ stream: "kick-rec1", upto: 100, rows: [row()] })).status, 200);
+  for (const cookie of [editor, admin]) assert.deepEqual(((await (await get(cookie)).json()) as { rows: unknown[] }).rows, [row()]);
+  for (const cookie of [searcher, nobody, undefined]) assert.equal((await get(cookie)).status, 403);
+
+  // The next round replaces the set; another channel's stream, or one not known, isn't taken.
+  assert.equal((await send({ stream: "kick-rec1", upto: 400, rows: [row({ topic: "" }), row({ id: "b2", t: 300 })] })).status, 200);
+  assert.equal(((await (await get(editor)).json()) as { rows: unknown[]; upto: number }).rows.length, 2);
+  for (const s of ["kick-other", "kick-none"]) assert.equal((await send({ stream: s, upto: 1, rows: [] })).status, 404);
+  for (const bad of [row({ t: -1 }), row({ id: "a b" }), row({ why: [1] }), row({ subject: "" }), null]) assert.equal((await send({ stream: "kick-rec1", upto: 1, rows: [bad] })).status, 400);
+});
+
+test("Whisper's line takes the place of Kick's caption and isn't replaced by it, and says nothing about the caption worker", async () => {
+  const { req, signIn, ingest, advance } = setup();
+  const admin = await signIn("1:Admin");
+  await ingest({ streams: [stream()], lines: [words(0, 1, "helo their"), words(1, 13, "next")] });
+  advance(10 * 60_000);
+  await ingest({ streams: [], lines: [{ ...words(0, 1.2, "Hello there.", [0, 4]), via: "whisper" }] });
+  const streams = await (await req("/api/tag/streams", { cookie: admin })).json() as { worker: { up: boolean } };
+  assert.equal(streams.worker.up, false);
+  await ingest({ streams: [stream()], lines: [words(0, 1, "helo their"), words(1, 13, "next one")] });
+  const { lines } = await (await req("/api/tag/lines?stream=kick-rec1", { cookie: admin })).json() as { lines: { piece: number; text: string }[] };
+  assert.deepEqual(lines.sort((a, b) => a.piece - b.piece).map((l) => l.text), ["Hello there.", "next one"]);
+});

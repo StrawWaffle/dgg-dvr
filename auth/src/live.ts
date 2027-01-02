@@ -7,7 +7,7 @@
 //   GET  /live                     the page that shows them as they come
 //   GET/POST /api/tokens[/remove]  personal tokens for the API above (Authorization: Bearer <token>)
 // A line is one caption piece (~12.5 s on Kick). A piece sent again replaces its line under a new
-// id, so a reader following `since` gets the corrected line and should replace it by (stream, piece).
+// id (Whisper's, a few minutes later, takes the place of Kick's caption), so a reader following `since` gets the corrected line and should replace it by (stream, piece).
 // Its `w` has each word's own time, tenths of a second from t (null on lines from before 25 Dec 2026).
 import type { Context, Hono } from "hono";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -30,7 +30,7 @@ const MAX_STREAMS = 50, MAX_LINES = 2000, MAX_TEXT = 4000;
 
 export interface IngestStream { id: string; platform: string; channel: string; title: string; start: number | null;
   source: string; rank: number | null; live: boolean }
-export interface IngestLine { stream: string; piece: number; t: number; text: string; w: number[] | null }
+export interface IngestLine { stream: string; piece: number; t: number; text: string; w: number[] | null; via: string }
 
 const str = (v: unknown, max: number, re?: RegExp): string | null =>
   typeof v === "string" && v.length <= max && (!re || re.test(v)) ? v : null;
@@ -62,17 +62,17 @@ export function parseIngest(body: unknown): { streams: IngestStream[]; lines: In
     const w = l.w == null ? null : l.w;
     if (w && !(Array.isArray(w) && w.every((x) => Number.isInteger(x) && x >= 0 && x < 100_000)
       && w.length === (text ? text.split(" ").length : 0))) return "line's word times";
-    lines.push({ stream, piece, t, text, w: w as number[] | null });
+    lines.push({ stream, piece, t, text, w: w as number[] | null, via: l.via === "whisper" ? "whisper" : "" });
   }
   return { streams, lines };
 }
 
-function same(a: string, b: string): boolean {
+export function same(a: string, b: string): boolean {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-const bearer = (c: Context) => /^Bearer\s+(\S+)$/i.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
+export const bearer = (c: Context) => /^Bearer\s+(\S+)$/i.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
 
 interface LineRow { id: number; stream: string; piece: number; t: number; text: string; w: string | null; at: number | null }
 const LINE_COLS = `l.id, l.stream, l.piece, l.t, l.text, l.w, CASE WHEN s.start IS NULL THEN NULL ELSE s.start + l.t END AS at
@@ -136,14 +136,20 @@ export function liveRoutes(app: Hono, { db, env, now, viewer, sameOrigin }: Live
         rank = excluded.rank, live = excluded.live, updated_at = excluded.updated_at,
         ended_at = CASE WHEN excluded.live = 1 THEN NULL ELSE coalesce(ended_at, excluded.ended_at) END`);
     const drop = db.prepare("DELETE FROM live_lines WHERE stream = ? AND piece = ?");
-    const add = db.prepare("INSERT INTO live_lines (stream, piece, t, text, w, received) VALUES (?, ?, ?, ?, ?, ?)");
+    const whispered = db.prepare("SELECT 1 FROM live_lines WHERE stream = ? AND piece = ? AND via = 'whisper'");
+    const add = db.prepare("INSERT INTO live_lines (stream, piece, t, text, w, via, received) VALUES (?, ?, ?, ?, ?, ?, ?)");
     db.exec("BEGIN");
     try {
       for (const s of parsed.streams) {
         upsert.run(s.id, s.platform, s.channel, s.title, s.start, s.source, s.rank, s.live ? 1 : 0, t, t, s.live ? null : t);
       }
-      for (const l of parsed.lines) { drop.run(l.stream, l.piece); add.run(l.stream, l.piece, l.t, l.text, l.w?.length ? l.w.join(",") : null, t); }
-      db.prepare("INSERT INTO kv (k, v) VALUES ('worker_seen', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(String(t));
+      for (const l of parsed.lines) {
+        if (!l.via && whispered.get(l.stream, l.piece)) continue; // Kick's caption doesn't replace Whisper's
+        drop.run(l.stream, l.piece);
+        add.run(l.stream, l.piece, l.t, l.text, l.w?.length ? l.w.join(",") : null, l.via, t);
+      }
+      // The caption worker always says what it follows; lines alone (Whisper's) don't mean it's there.
+      if (parsed.streams.length) db.prepare("INSERT INTO kv (k, v) VALUES ('worker_seen', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(String(t));
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");

@@ -339,6 +339,19 @@ with its time, a subject and a topic, to paste into the Last Week on Destiny she
   (Miami, 20 minutes either way), since the editors sometimes leave `youtu.be/TBD3` in until after the
   stream (24 Dec 2026: no live chapters at all); else a placeholder being filled in.
 
+### Suggested rows, and Whisper's lines
+
+Since 2 Jan 2027 the tagging page also shows suggested rows, for the same people: a private service on the home server
+(stack `dvr-suggest`, its code isn't here) watches his stream while it's on and sends them.
+
+- `POST api/live/suggest` with `LIVE_INGEST_TOKEN`: `{stream, upto, rows}`, a stream's whole set every few minutes, replacing
+  the last. `GET api/tag/suggestions?stream=` for editors and admins. A row: `{id, t, subject, topic, sure, why, options, voice}`;
+  its id stays when a later round moves or changes it. Checked in `auth/src/suggest.ts`, drawn by `auth/src/tag-suggest.js`.
+- A suggestion becomes an ordinary row when it's added; what's left out is remembered in the browser (`localStorage dvr:suggest`).
+- The same service sends Whisper's words for his stream, two minutes at a time, as lines with `via: "whisper"`. They take the place
+  of Kick's captions for those pieces, which then don't replace them. It leaves finished half hours in
+  `data/cache/whisper/<recording>/`, where `whisper_kick.py` finds them, so it doesn't fetch that stream again.
+
 ## Stremio / Nuvio addon
 
 One addon, `https://dgg-dvr-stremio.strawwaffle.dev/manifest.json` (the same tunnel also answers as `kick-live.strawwaffle.dev`, the first address, which a tester has installed; both stay; links in answers use the address asked), answered by the home server
