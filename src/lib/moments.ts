@@ -164,6 +164,9 @@ export function pollAt(list: PollRow[], ts: number): { poll: PollRow; left: numb
 // ---------- TTS ----------
 /** data/tts/<month>.json: a donation being read out on stream: [unix start, seconds, donor ("" when chat didn't show it), cents, text, 1: not signed in]. */
 export type TtsRow = [start: number, secs: number, nick: string, cents: number, text: string, guest?: 1];
+/** Seconds from the player's log to the voice in the recording, the stream's own delay: measured against the
+ * recordings' sound for 64 read-outs in 17 streams (Dec 2026), 3 to 6.5 s, much the same all through one stream. */
+export const TTS_LAG = 5;
 const TTS_MIN = 3; // the shortest ones stay up long enough to read
 
 /** The donation being read out at ts. */

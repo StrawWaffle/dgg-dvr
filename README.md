@@ -84,7 +84,8 @@ replays screen opens. `site/data/app.json` says which format they're in:
   they're Linkers' (`linkers_events.py`, run once; pizza's OK): no deaths or pins, and TTS from 27 Jul on. `src/lib/events.ts` puts them among the chat's lines.
 - `tts.py`: `site/data/tts/<month>.json`, when each donation was read out on stream (often long after chat showed it), for the
   small TTS card over chat. From the archive's `/tts`, its live recorder's log of destiny.gg's TTS player since 1 Jan 2027, pauses
-  included; before that, from 27 Jul 2026, from destiny.gg's TTS pages (`tts.py <corpus.jsonl>`, run once), which don't know pauses.
+  included; before that, from 27 Jul 2026, from destiny.gg's TTS pages (`tts.py <corpus.jsonl>`, run once), which don't know pauses. The times are the player's; the voice is in the recording 3 to 6.5 s
+  later (the stream's delay), so the card waits `TTS_LAG` (5 s).
 - `emote_history.py`: mirrors dgg-archive's history of destiny.gg's emotes and
   flairs (every version of `emotes.css`, `flairs.css`, `flairs.json` with when
   it held, when each word was an emote, and every image) into

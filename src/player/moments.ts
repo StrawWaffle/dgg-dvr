@@ -4,8 +4,9 @@
 // nuke is on, or a small one while a donation is read out. Nukes and emotes come from the chat already loaded, so marks turn up as it loads;
 // polls from data/polls/<month>.json (scripts/polls.py) and read-outs from data/tts (scripts/tts.py), once per month asked for.
 import type { ChatMessage } from "../lib/types";
-import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, ttsAt, ttsWords, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
+import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, TTS_LAG, ttsAt, ttsWords, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
 import { dollars } from "../lib/events";
+import { wallAt } from "../lib/sync";
 import { $ } from "../ui/dom";
 import { icon } from "../ui/display";
 import { playing, shown, state, video, vod, wall } from "./state";
@@ -167,9 +168,10 @@ function openMenu(open: boolean) {
 
 // ---------- the card over chat ----------
 let cardFor = "", lastAt = 0;
-function drawCard(ts: number) {
+/** ts: where chat is; heard: the moment of the stream being heard, whatever chat's sync is set to. */
+function drawCard(ts: number, heard: number) {
   const card = $("moment-card");
-  const n = nukeAt(nukes, ts), p = n ? null : pollAt(polls, ts), r = n || p ? null : ttsAt(reads, ts), what = n ?? p?.poll ?? r;
+  const n = nukeAt(nukes, ts), p = n ? null : pollAt(polls, ts), r = n || p ? null : ttsAt(reads, heard - TTS_LAG), what = n ?? p?.poll ?? r;
   const jumped = ts < lastAt || ts > lastAt + 5;
   lastAt = ts;
   if (!what || what === dismissed) { if (!card.hidden) { card.hidden = true; cardFor = ""; } return; }
@@ -231,7 +233,7 @@ export function momentsTick(t: number): void {
     if (!$("emote-menu").hidden) fitEmotes($("emote-list"));
   }
   drawMarks();
-  drawCard(wall(t));
+  drawCard(wall(t), wallAt(vod(), 0, t));
 }
 
 /** The tape went (the miniplayer's close). */
