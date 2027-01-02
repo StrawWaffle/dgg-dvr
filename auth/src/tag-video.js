@@ -2,7 +2,7 @@
 // or its YouTube upload once Kick has deleted it. Comes after tag-suggest.js, in the same script, and wraps what's
 // before it: open, loadNow, pick, fine, sugGo, watchAt and drawLines.
 const DATA = "/dgg-dvr/data/";
-let vPrefs = {}; // { v: volume, m: muted, hide }, kept in this browser
+let vPrefs = {}; // { v: volume, m: muted, hide, q: picture height, 0 for automatic }, kept in this browser
 try { vPrefs = JSON.parse(localStorage.getItem("dvr:tagvideo")) || {}; } catch {}
 const vKeep = (p) => { Object.assign(vPrefs, p); try { localStorage.setItem("dvr:tagvideo", JSON.stringify(vPrefs)); } catch {} };
 const vp = { kind: null, video: null, hls: null, yt: null, shift: 0, pos: 0, started: false, finding: false, opening: 0, opened: null };
@@ -10,7 +10,9 @@ const vBox = el("div", { id: "video" }), vTime = el("span", { id: "vtime" }), vN
 const vBtn = (text, title, onclick) => el("button", { type: "button", textContent: text, title, onclick });
 const vSpeed = el("select", { title: "Speed", onchange: () => vRate() }, ...[1, 1.25, 1.5, 1.75, 2].map((x) => el("option", { value: x, textContent: x + "×" })));
 vSpeed.setAttribute("aria-label", "Speed");
-const vTools = el("span", { id: "vtools", hidden: true }, vBtn("−10 s", "Back 10 seconds (J)", () => vSeek(vNow() - 10)), vBtn("+10 s", "Forward 10 seconds (L)", () => vSeek(vNow() + 10)), vSpeed,
+const vQuality = el("select", { title: "Quality", hidden: true, onchange: () => { vKeep({ q: Number(vQuality.value) }); vLevel(); } });
+vQuality.setAttribute("aria-label", "Quality");
+const vTools = el("span", { id: "vtools", hidden: true }, vBtn("−10 s", "Back 10 seconds (J)", () => vSeek(vNow() - 10)), vBtn("+10 s", "Forward 10 seconds (L)", () => vSeek(vNow() + 10)), vSpeed, vQuality,
   vBtn("ROW HERE", "Make a row at the time playing (R)", () => vRow()), vTime);
 const vHide = vBtn("", "", () => { vKeep({ hide: !vPrefs.hide }); vShowBox(); vOpen().catch(() => {}); });
 function vShowBox() { vBox.hidden = !!vPrefs.hide; vHide.textContent = vPrefs.hide ? "SHOW VIDEO" : "HIDE VIDEO"; document.querySelector(".cols").classList.toggle("withvideo", !vPrefs.hide); }
@@ -20,6 +22,15 @@ vShowBox();
 const vNow = () => vp.kind === "kick" && vp.started ? vp.video.currentTime : vp.kind === "youtube" && vp.yt?.getCurrentTime ? vp.yt.getCurrentTime() - vp.shift : vp.pos;
 const vPlaying = () => vp.kind === "kick" ? !vp.video.paused : vp.kind === "youtube" && vp.yt?.getPlayerState?.() === 1;
 function vRate() { const r = Number(vSpeed.value); if (vp.video) vp.video.playbackRate = r; vp.yt?.setPlaybackRate?.(r); }
+/** The quality picked, else the best there is: what's on his screen has to be readable, whatever the player's size. */
+function vLevel() {
+  const q = vPrefs.q ?? Infinity, all = vp.hls.levels;
+  let n = -1; // automatic
+  if (q) all.forEach((l, i) => { if (n < 0 || Math.abs(Math.min(q, 9999) - l.height) < Math.abs(Math.min(q, 9999) - all[n].height)) n = i; });
+  vp.hls.nextLevel = n;
+  vQuality.replaceChildren(...[...all].sort((a, b) => b.height - a.height).map((l) => el("option", { value: l.height, textContent: l.height + "p" })), el("option", { value: 0, textContent: "Auto" }));
+  vQuality.value = n < 0 ? 0 : all[n].height; vQuality.hidden = false;
+}
 function vSeek(t, play = false) {
   t = Math.max(0, t); vp.pos = t;
   if (vp.kind === "kick") {
@@ -38,7 +49,7 @@ function vRow() { if (stream && vp.kind) plainPick({ t: Math.max(0, vNow()) }); 
 function vClose() {
   vp.opening++; vp.hls?.destroy(); vp.video?.pause(); try { vp.yt?.destroy?.(); } catch {}
   Object.assign(vp, { kind: null, video: null, hls: null, yt: null, started: false, pos: 0 });
-  vBox.replaceChildren(); vNote.textContent = vTime.textContent = ""; vTools.hidden = true;
+  vBox.replaceChildren(); vNote.textContent = vTime.textContent = ""; vTools.hidden = vQuality.hidden = true;
 }
 const vData = async (name) => { const r = await fetch(DATA + name); if (!r.ok) throw new Error(r.status); return r.json(); };
 /** The open stream's video, found again from the start: on opening it, and when the video is shown after all. */
@@ -82,9 +93,10 @@ async function vKick(src, mine) {
       } });
     }
   }
-  const hls = vp.hls = new Hls({ autoStartLoad: false, maxBufferLength: 20, maxMaxBufferLength: 60, capLevelToPlayerSize: true, pLoader: Growing });
+  const hls = vp.hls = new Hls({ autoStartLoad: false, maxBufferLength: 20, maxMaxBufferLength: 60, pLoader: Growing });
   // Nothing of the video is loaded until it's asked for; the play button asks too. A live stream then starts where it is now.
   video.addEventListener("play", () => { if (!vp.started) { vp.started = true; hls.startLoad(stream.live ? -1 : vp.pos); } });
+  hls.on(Hls.Events.MANIFEST_PARSED, vLevel);
   let tries = 0;
   hls.on(Hls.Events.ERROR, (_, d) => {
     if (!d.fatal || mine !== vp.opening) return;

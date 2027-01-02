@@ -349,7 +349,7 @@ service's own `node_modules`), or its YouTube upload once Kick has deleted it, a
 - A click on a line or a suggestion plays it from 3 seconds before. While he's live that only happens once the video has been
   started: the editor is likely watching him elsewhere. Nothing of the video is loaded before it's asked for.
 - PLAY FROM HERE under a row, ROW HERE (R) makes one at the time playing, J and L go 10 seconds, K pauses. The line being said is lit.
-- HIDE VIDEO gives the transcript the room back; it and the volume are kept in the browser (`localStorage dvr:tagvideo`).
+- It plays at the best quality unless another is picked. HIDE VIDEO gives the transcript the room back; these and the volume are kept in the browser (`localStorage dvr:tagvideo`).
 
 ### Suggested rows, and Whisper's lines
 
