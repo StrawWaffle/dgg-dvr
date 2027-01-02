@@ -1,7 +1,7 @@
 """site/data/tts/<month>.json: when each donation was read out on stream by destiny.gg's TTS player, for the
 replay's card. That's often not when chat showed it: the streamer pauses the player, and lets the queue play later.
 
-A row is [unix time, seconds, donor, cents, text] and 1 when the donor wasn't signed in and typed the name
+A row is [unix time, seconds, donor, cents, text, its number on destiny.gg/tts] and 1 when the donor wasn't signed in and typed the name
 themselves. A message that was paused has a row for each part. Donor and words are chat's own (site/data/events);
 a donation chat didn't show, or not yet, has no name.
 
@@ -80,7 +80,7 @@ def rows(got, shown):
     out = []
     for at, secs, clip, cents, text in got:
         d = shown.get(clip)
-        row = [round(at, 1), round(secs, 1), d[2] if d else "", d[5] if d else cents, (d[4] if d else text).strip()]
+        row = [round(at, 1), round(secs, 1), d[2] if d else "", d[5] if d else cents, (d[4] if d else text).strip(), int(clip.split("-")[0])]
         out.append(row + [1] if d and len(d) > 7 and d[7] else row)
     return out
 

@@ -766,11 +766,14 @@ body.resizing iframe { pointer-events: none; }
 #moment-card .opt.top { border-color: #6ef2c9; }
 #moment-card .x { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; background: none; border: 0; color: #9a9fa6; font: 18px/1 var(--mono); cursor: pointer; }
 #moment-card .x:hover { color: #edeef0; }
-/* A donation being read out: small, its words on two lines at most. */
+/* A donation being read out. */
 #moment-card.tts { padding: 6px 34px 7px 10px; }
 #moment-card.tts .h { color: #ffc53d; }
 #moment-card.tts .h span { min-width: 0; color: #edeef0; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#moment-card.tts .q { margin: 2px 0 0; color: #c9cdd3; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#moment-card.tts .h a { flex: none; margin-left: auto; color: #6ef2c9; font-size: 12px; text-decoration: none; padding: 4px; margin-block: -4px; }
+#moment-card.tts .h a:hover, #moment-card.tts .h a:focus-visible { text-decoration: underline; }
+#moment-card.tts .q { margin: 2px 0 0; max-height: 40vh; }
+#moment-card.tts .q .tag { color: #9a9fa6; }
 #moment-card.nuke { border-color: #ffc53d; }
 #moment-card.nuke .h { color: #ffc53d; }
 #moment-card .count { color: #ffc53d; font: 34px/1 var(--display); }

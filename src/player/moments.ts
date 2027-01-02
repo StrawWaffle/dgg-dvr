@@ -1,10 +1,10 @@
 // What chat did, shown with the tape (lib/moments.ts reads it): a row of marks over the activity
 // strip (nukes, polls, the moments an emote took over), the EMOTES key, which makes the strip count
 // the people using the emotes picked instead of messages, and a card over chat while a poll or a
-// nuke is on, or a small one while a donation is read out. Nukes and emotes come from the chat already loaded, so marks turn up as it loads;
+// nuke is on, or while a donation is read out. Nukes and emotes come from the chat already loaded, so marks turn up as it loads;
 // polls from data/polls/<month>.json (scripts/polls.py) and read-outs from data/tts (scripts/tts.py), once per month asked for.
 import type { ChatMessage } from "../lib/types";
-import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, TTS_LAG, ttsAt, ttsWords, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
+import { SLOT, hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, topEmotes, TTS_LAG, ttsAt, ttsParts, usersOf, type Nuke, type Peak, type PollRow, type Tally, type TtsRow } from "../lib/moments";
 import { dollars } from "../lib/events";
 import { wallAt } from "../lib/sync";
 import { $ } from "../ui/dom";
@@ -207,10 +207,13 @@ function drawCard(ts: number, heard: number) {
     });
     body.push(line("fine", [done ? `${total} votes${weighted ? ", weighted by sub tier" : ""}` : "", by ? `started by ${by}` : ""].filter(Boolean).join(" · ")));
   } else {
-    const [, , nick, cents, text, guest] = r!, head = line("h", "TTS"), who = document.createElement("span");
+    const [, , nick, cents, text, id, guest] = r!, head = line("h", "TTS"), who = document.createElement("span"), words = line("q", ""), a = document.createElement("a");
     who.textContent = [nick && guest ? `${nick} (not signed in)` : nick, cents ? dollars(cents) : ""].filter(Boolean).join(" · ");
-    head.append(who);
-    body.push(head, line("q", ttsWords(text)));
+    a.href = `https://www.destiny.gg/tts/${id}`; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "OPEN ↗"; a.title = "This TTS on destiny.gg";
+    a.setAttribute("aria-label", a.title);
+    head.append(who, a);
+    words.append(...ttsParts(text).map((p) => { const s = document.createElement("span"); s.textContent = p.text; if (p.tag) s.className = "tag"; return s; }));
+    body.push(head, words);
   }
   const x = document.createElement("button");
   x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");

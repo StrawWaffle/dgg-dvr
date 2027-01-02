@@ -162,8 +162,8 @@ export function pollAt(list: PollRow[], ts: number): { poll: PollRow; left: numb
 }
 
 // ---------- TTS ----------
-/** data/tts/<month>.json: a donation being read out on stream: [unix start, seconds, donor ("" when chat didn't show it), cents, text, 1: not signed in]. */
-export type TtsRow = [start: number, secs: number, nick: string, cents: number, text: string, guest?: 1];
+/** data/tts/<month>.json: a donation being read out on stream: [unix start, seconds, donor ("" when chat didn't show it), cents, text, its number on destiny.gg/tts, 1: not signed in]. */
+export type TtsRow = [start: number, secs: number, nick: string, cents: number, text: string, id: number, guest?: 1];
 /** Seconds from the player's log to the voice in the recording, the stream's own delay: measured against the
  * recordings' sound for 64 read-outs in 17 streams (Dec 2026), 3 to 6.5 s, much the same all through one stream. */
 export const TTS_LAG = 5;
@@ -174,8 +174,9 @@ export const ttsAt = (list: TtsRow[], ts: number): TtsRow | null => {
   const r = list.findLast(([a]) => a <= ts);
   return r && ts < r[0] + Math.max(r[1], TTS_MIN) ? r : null;
 };
-/** Its words, without the [voices] and <sounds>, unless there's nothing else. */
-export const ttsWords = (text: string): string => text.replace(/\[[^\]\n]{1,40}\]|<[^>\n]{1,40}>/g, " ").replace(/\s+/g, " ").trim() || text.trim();
+/** Its words, and the [voices] and <sounds> among them apart. */
+export const ttsParts = (text: string): { text: string; tag: boolean }[] =>
+  text.split(/(\[[^\]\n]{1,40}\]|<[^>\n]{1,40}>)/).map((t, i) => ({ text: t, tag: i % 2 === 1 })).filter((p) => p.text);
 
 /** The months (UTC, "2026-12") between two moments. */
 export function monthsOf(from: number, to: number): string[] {

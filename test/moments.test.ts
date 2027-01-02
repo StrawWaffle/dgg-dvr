@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clipParam, parseClip } from "../src/lib/links";
-import { hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, ttsAt, ttsWords, usersOf, type PollRow, type Tally } from "../src/lib/moments";
+import { hitBy, monthsOf, nukeAt, nukesIn, peaks, pollAt, tallyEmotes, ttsAt, ttsParts, usersOf, type PollRow, type Tally } from "../src/lib/moments";
 import type { ChatMessage } from "../src/lib/types";
 
 const say = (ts: number, nick: string, text: string, ...flairs: string[]): ChatMessage => ({ ts, n: 0, nick, text, flairs });
@@ -89,12 +89,11 @@ describe("a clip's link", () => {
 });
 
 describe("donations read out", () => {
-  const list: [number, number, string, number, string][] = [[100, .8, "a", 500, "hi"], [110, 20, "b", 500, "long"], [125, 5, "c", 500, "cut in"]];
+  const list: [number, number, string, number, string, number][] = [[100, .8, "a", 500, "hi", 1], [110, 20, "b", 500, "long", 2], [125, 5, "c", 500, "cut in", 3]];
   it("shows the one being read, the shortest for 3 s", () => {
     expect([99, 100, 102.9, 103, 110, 124, 126, 130].map((t) => ttsAt(list, t)?.[2] ?? null)).toEqual([null, "a", "a", null, "b", "b", "c", null]);
   });
-  it("leaves out voices and sounds, unless that's all there is", () => {
-    expect(ttsWords("[yoda] begun <silence> the  wars <3 have")).toBe("begun the wars <3 have");
-    expect(ttsWords("<door-knock>")).toBe("<door-knock>");
+  it("tells voices and sounds from the words", () => {
+    expect(ttsParts("[yoda] begun <silence> wars <3").map((p) => (p.tag ? `*${p.text}` : p.text))).toEqual(["*[yoda]", " begun ", "*<silence>", " wars <3"]);
   });
 });

@@ -37,7 +37,7 @@ class Tts(unittest.TestCase):
     def test_names_are_chats(self):
         shown = {"1-a": [5, "donation", "Don", [], "words", 700, "1-a", 1]}
         self.assertEqual(tts.rows([[T, 3.04, "1-a", 500, "x"], [T + 9, 2, "2-b", 500, "y "]], shown),
-                         [[round(T, 1), 3.0, "Don", 700, "words", 1], [round(T + 9, 1), 2, "", 500, "y"]])
+                         [[round(T, 1), 3.0, "Don", 700, "words", 1, 1], [round(T + 9, 1), 2, "", 500, "y", 2]])
 
     def test_write_replaces_only_since(self):
         was = tts.OUT
