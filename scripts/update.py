@@ -285,6 +285,7 @@ def main():
     script("polls.py")
     script("events.py")
     script("tts.py")
+    script("edits.py")
     step("publish", publish, push)
     step("publish transcripts", publish_transcripts, push, "Data: transcripts")
     # Kick's own captions for its recordings (Destiny's, anythingelse's, the embedded channels'), read
