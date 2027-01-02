@@ -8,13 +8,6 @@
  "kick_src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/0PMYoN0I2p4i/2027/1/1/21/36/liNoQ3AMPZdP/media/hls/master.m3u8",
  "kick_id": "01a2d32f-63a0-7c68-bf15-bd8d29af6503",
  "ended": 1798863755,
- "embeds": [
-  {
-   "channel": "dariusirl",
-   "src": "https://stream.kick.com/3c81249a5ce0/ivs/v1/196233775518/kEHWJnrYlW4z/2027/1/2/4/18/yk3unE2eNsfu/media/hls/master.m3u8",
-   "start": 1798863533,
-   "title": "Last Snark of the Year"
-  }
- ],
- "checked": 1798864433
+ "embeds": [],
+ "checked": 1798866460
 }
