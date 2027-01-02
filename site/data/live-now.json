@@ -16,11 +16,17 @@
    "title": "Happy New Snark"
   },
   {
+   "channel": "dggjams",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
+   "start": 1798741972,
+   "title": "DGG Radio"
+  },
+  {
    "channel": "dvdnzl",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/y9XbFcL5el92/2027/1/2/9/49/xZgrKVifeKDw/media/hls/master.m3u8",
    "start": 1798883360,
    "title": "DggL"
   }
  ],
- "checked": 1798886705
+ "checked": 1798887566
 }
