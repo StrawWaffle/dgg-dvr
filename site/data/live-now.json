@@ -10,6 +10,12 @@
  "ended": 1798863755,
  "embeds": [
   {
+   "channel": "chan-oz",
+   "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/fZfG6ul7gtQl/2027/1/2/9/54/StHJaDwgAoba/media/hls/master.m3u8",
+   "start": 1798883646,
+   "title": "Bideyo Gaymz"
+  },
+  {
    "channel": "dggjams",
    "src": "https://stream.kick.com/0f3cb0ebce7/ivs/v1/196233775518/khBd0TvI5oZs/2026/12/31/18/32/NbjQ6erurt0B/media/hls/master.m3u8",
    "start": 1798741972,
@@ -22,5 +28,5 @@
    "title": "DggL"
   }
  ],
- "checked": 1798887632
+ "checked": 1798887761
 }
